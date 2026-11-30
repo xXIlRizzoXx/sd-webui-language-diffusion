@@ -66,6 +66,8 @@ Hires. fix, Prompt S/R, Full, Tab or Automatic (see
 
 <img src="docs/img/14-forge-settings.jpg" alt="New Forge Neo settings translated: Moss-Image Skip Layer Guidance, reference image size, Alpha Threshold" width="100%" />
 
+<img src="docs/img/15-settings-markup.jpg" alt="Settings help lines and notes with bold words or links translated in full, markup kept" width="100%" />
+
 <img src="docs/img/05-languages.jpg" alt="Ten languages: the same screen in German, Japanese, Russian and Simplified Chinese" width="100%" />
 
 <img src="docs/img/06-inpaint.jpg" alt="img2img and inpaint: modes, canvas, ControlNet units and Extra networks translated" width="100%" />
@@ -1146,6 +1148,7 @@ Published releases, newest first. Full notes are on the
 
 | Version | Date | Type | Contents |
 |---|---|---|---|
+| v2.2.1 | 2026-11-30 | stable | Settings help lines and notes with bold words, links or line breaks (Forge Neo and AUTOMATIC1111) and the SD upscale description now translated, their markup kept; 2856 keys |
 | v2.2.0 | 2026-11-30 | stable | ADetailer Ultimate aligned to v26.2.0+plus.10 stable (subject guide, Masked content, YOLO-World / YOLOE classes, 1 megapixel, three new settings), until now only in v2.2.0-beta.1; the guide's LoRA menus keep None on AUTOMATIC1111 |
 | v2.2.0-beta.1 | 2026-11-25 | beta | ADetailer Ultimate v26.2.0+plus.10.beta.3 (subject guide, Masked content, YOLOE classes, 1 megapixel, three new settings); the guide's LoRA menus keep None on AUTOMATIC1111 |
 | v2.1.1 | 2026-11-25 | stable | Forge Neo core UI updated to 2026-11-22 (rewritten Extensions tab, JSON Builder page of Extra Networks, Moss-Image Skip Layer Guidance and other new settings); nested placeholders translated |
