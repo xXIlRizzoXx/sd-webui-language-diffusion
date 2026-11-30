@@ -34,7 +34,7 @@ Hires. fix, Prompt S/R, Full, Tab or Automatic (see
 
 | Author | Extension | Version checked | Translated |
 |---|---|---|:---:|
-| [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate) | v26.2.0+plus.10.beta.3 | **99.6 %** |
+| [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate) | v26.2.0+plus.10 | **99.6 %** |
 | [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [Metadata Removal](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) | v1.0.0 | **100 %** |
 | [AlUlkesh](https://github.com/AlUlkesh) | 📁 [Image Browser](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) | commit 4aff849 | **100 %** |
 
@@ -446,7 +446,7 @@ extension stays English if Language Diffusion isn't installed.
 | Extension | Strings | Languages | Status |
 |-----------|:-------:|:---------:|--------|
 | 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2183 | 10 | base coverage |
-| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10.beta.3 | 517 | **10 / 10** | ✅ verified |
+| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 517 | **10 / 10** | ✅ verified |
 | ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.0.0 | 39 | **10 / 10** | ✅ verified |
 | 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 115 | **10 / 10** | ✅ verified |
 
@@ -489,16 +489,18 @@ extension stays English if Language Diffusion isn't installed.
   detection(s). Click the boxes ...`) and the warnings that name a pasted
   detector that is not installed stay in English, like the other
   interpolated status messages.
-- ADetailer Ultimate beta: this branch covers the v26.2.0+plus.10.beta.3
-  beta, the same texts as beta.2 (the *Guide: several subjects, one LoRA each* panel with its subject
-  rows, choices, hints and fixed warnings, the *Masked content* option of
-  each tab with its hint and *[ADetailer] Masked content 1st* X/Y/Z axis,
-  the classes box for YOLO-World and YOLOE, the *1 megapixel* inpaint size
-  and the three new settings about the prompt saved in the image, the
-  transparency of the picture and the hires checkpoint), on top of every
-  v26.2.0+plus.9 string, whose plus.9 spellings stay for the stable
-  release. The guide's *Auto* choice, the example words of its subject
-  rows (typed into the prompt), the *None* shown in its LoRA menus (a
+- ADetailer Ultimate v26.2.0+plus.10: the *Guide: several subjects, one
+  LoRA each* panel with its subject rows, choices, hints and fixed
+  warnings, the *Masked content* option of each tab with its hint and
+  *[ADetailer] Masked content 1st* X/Y/Z axis, the classes box for
+  YOLO-World and YOLOE, the *1 megapixel* inpaint size and the three new
+  settings about the prompt saved in the image, the transparency of the
+  picture and the hires checkpoint are translated, on top of every
+  v26.2.0+plus.9 string; the plus.9 spellings of the texts plus.10
+  rewrote stay for whoever still runs plus.9. The warnings about a LoRA
+  the WebUI did not apply name the tab and the LoRA and stay in English,
+  like the other status lines built on the spot. The guide's *Auto*
+  choice, the example words of its subject rows (typed into the prompt), the *None* shown in its LoRA menus (a
   translated value could end up as a LoRA name) and the guide status lines
   built on the spot stay in English.
 

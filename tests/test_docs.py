@@ -272,6 +272,15 @@ class ReadmeBehaviourTests(unittest.TestCase):
                 with self.subTest(doc=os.path.basename(doc), target=target):
                     self.assertIn(target, anchors)
 
+    def test_stable_release_names_no_adetailer_beta_outside_the_releases_table(self):
+        # A stable release of Language Diffusion covers a stable ADetailer
+        # Ultimate (beta-only texts ship in a -beta pre-release): outside the
+        # history of the Releases table no ADetailer beta may be named.
+        head, tail = self.readme.split("\n## Releases", 1)
+        body = head + "\n## ".join([""] + tail.split("\n## ")[1:])
+        self.assertNotRegex(body, r"plus\.\d+\.beta")
+        self.assertIn("v26.2.0+plus.10 |", body)
+
     def test_coverage_includes_the_translated_extensions(self):
         trouble = _flat(_section(self.readme, "### Some parts of the UI are still in English"))
         limits = _flat(_section(self.readme, "### Known limitations"))

@@ -439,8 +439,8 @@ ADETAILER_PLUS9_BETA_XYZ_AXIS_LABELS = ["[ADetailer] Enable"] + [
     if tab > 1 or name in ADETAILER_PLUS9_FIRST_TAB_AXES
 ]
 
-# ADetailer Ultimate v26.2.0+plus.10.beta.2 and beta.3, the same texts (beta only, this branch ships as a
-# -beta pre-release): the subject guide, the classes box for YOLOE, the
+# ADetailer Ultimate v26.2.0+plus.10 (the texts arrived in beta.2; beta.3 and the
+# stable release add none a key can translate): the subject guide, the classes box for YOLOE, the
 # "Masked content" option of each tab with its axis, "1 megapixel" and three
 # settings with their hints as drawn "(hint)". Texts read only from the tags.
 ADETAILER_PLUS10_BETA = [
