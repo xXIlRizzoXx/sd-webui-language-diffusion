@@ -7,8 +7,10 @@
 // The page has: a Settings help line "(… <b>…</b> …)" as Forge draws it
 // (span.info), the same line inserted after load, a help line whose bold
 // word the WebUI already translated on its own, the SD upscale <p> block in
-// its gr.HTML wrapper, and two lines that must stay as they are (bold text
-// that is no key, and a plain text node that is a key).
+// its gr.HTML wrapper, the A1111 help line with a link (div.settings-comment
+// > span.info), the Forge Settings note in bold (OptionHTML, a gr.HTML
+// wrapper), and two lines that must stay as they are (bold text that is no
+// key, and a plain text node that is a key).
 "use strict";
 const fs = require("fs");
 const vm = require("vm");
@@ -142,6 +144,10 @@ const els = {
     // Its bold words are keys the WebUI translates on its own at load.
     resize: info("(disable <b>Upscale by</b> / <b>Resize to</b>)"),
     other: info("(a <b>bold</b> line that is no key)"),
+    // A1111 puts a help line in a div.settings-comment; this one holds a link.
+    gallery: info("(you can also manually enter any of themes from the <a href='https://huggingface.co/spaces/gradio/theme-gallery'>gallery</a>.)"),
+    // Forge's OptionHTML: the text right inside the gr.HTML wrapper.
+    note: new El("DIV", { class: "prose" }),
     plain: new El("SPAN", {}, [new Text("Width")]),
     // A help line text inside a label that also holds a checkbox: never rewritten.
     boxed: new El("LABEL"),
@@ -151,7 +157,10 @@ writes.delete(els.boxed);
 els.upscaleWrap.innerHTML =
     '<p align="center">Upscale the image by the selected <b>Scale Factor</b>;\n            use the <b>Width</b> and <b>Height</b> to set the tile size</p>';
 writes.delete(els.upscaleWrap);
-Object.values(els).forEach((e) => app.appendChild(e, true));
+els.note.innerHTML = "<b>Note:</b> Remember to change the setting before txt2img to clear the references";
+writes.delete(els.note);
+const comment = new El("DIV", { class: "settings-comment" }, [els.gallery]);
+Object.entries(els).forEach(([k, e]) => app.appendChild(k === "gallery" ? comment : e, true));
 els.upscaleP = els.upscaleWrap.children[0];
 pending.length = 0;
 

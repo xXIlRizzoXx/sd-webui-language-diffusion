@@ -33,6 +33,26 @@ UPSCALE = ('<p align="center">Upscale the image by the selected <b>Scale Factor<
 # Forge rewrote these two help lines (commit 9d444214): the old keys matched nothing.
 GONE = ["if empty, default to the <b>four</b> folders below", "if empty, default to the <b>two</b> folders below"]
 NEW = ["(override the following <b>five</b> settings below)", "(override the following <b>two</b> settings below)"]
+# A1111's only help line with markup: a link, inside a div.settings-comment.
+GALLERY = ("(you can also manually enter any of themes from the "
+           "<a href='https://huggingface.co/spaces/gradio/theme-gallery'>gallery</a>.)")
+# Forge's Settings notes (OptionHTML) are drawn as they are, with no parentheses.
+NOTE = "<b>Note:</b> Remember to change the setting before txt2img to clear the references"
+OPTION_HTML = [NOTE]
+# OptionHTML blocks with markup that have no key yet (start of their text):
+# long explanations over several lines; a new one in the WebUI fails the test.
+# Each one must still be in its WebUI, or the entry is stale.
+NO_KEY_YET = {
+    "forge": (
+        "Parameters for encoding videos in <b>H.264</b>",
+        "These settings allow you to enable PyTorch profiler",
+        "<b>Token Merging</b> speeds up the diffusion process",
+    ),
+    "a1111": (
+        "Those settings allow you to enable torch profiler",
+    ),
+}
+MARKUP = re.compile(r"<(b|strong|i|em|a|ins|code|u|br)\b")
 
 
 def plain(html):
@@ -64,14 +84,24 @@ def locales():
 
 class MarkupKeyTests(unittest.TestCase):
     def test_bold_keys_are_drawn_forms(self):
-        # A help line is drawn "(text)"; the only other block is SD upscale's <p>.
+        # A help line is drawn "(text)"; the other blocks are SD upscale's <p>
+        # and the Settings notes, drawn as they are.
         for code, data in locales().items():
             for key in data:
-                if "<b>" in key:
+                if "<b>" in key or key == GALLERY:
                     with self.subTest(locale=code, key=key[:40]):
-                        self.assertTrue(key.startswith("(") and key.endswith(")") or key.startswith("<p "), key)
-                        self.assertTrue(data[key].startswith(("(", "<p ")))
+                        if key in OPTION_HTML:
+                            self.assertTrue(data[key].startswith("<b>"), data[key])
+                        else:
+                            self.assertTrue(key.startswith("(") and key.endswith(")") or key.startswith("<p "), key)
+                            self.assertTrue(data[key].startswith(("(", "<p ")))
                         self.assertEqual(re.findall(r"</?\w+", data[key]), re.findall(r"</?\w+", key))
+
+    def test_link_keys_keep_their_address(self):
+        for code, data in locales().items():
+            with self.subTest(locale=code):
+                self.assertIn(GALLERY, data)
+                self.assertEqual(re.findall(r"<a [^>]*>", data[GALLERY]), re.findall(r"<a [^>]*>", GALLERY))
 
     def test_rewritten_help_lines(self):
         for code, data in locales().items():
@@ -82,20 +112,37 @@ class MarkupKeyTests(unittest.TestCase):
                     self.assertTrue(key in data, key)
                     self.assertIn("<b>", data[key])
 
-    @unittest.skipUnless(HOST_ROOT and os.path.isdir(os.path.join(HOST_ROOT or "", "modules_forge")),
-                         "no Forge Neo in LD_HOST_ROOT: help lines with markup not checked against it")
-    def test_every_forge_help_line_with_markup_is_a_key(self):
+    @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT or "", "modules", "shared_options.py")),
+                         "no WebUI in LD_HOST_ROOT: Settings texts with markup not checked against it")
+    def test_every_settings_text_with_markup_is_a_key(self):
+        # Help lines (.info) are drawn "(text)", notes (OptionHTML) as they are.
+        forge = os.path.isdir(os.path.join(HOST_ROOT, "modules_forge"))
+        left = NO_KEY_YET["forge" if forge else "a1111"]
+        unkeyed = set()
         found = []
         for path in (os.path.join(HOST_ROOT, "modules", "shared_options.py"),
                      os.path.join(HOST_ROOT, "modules_forge", "shared_options.py")):
+            if not os.path.isfile(path):
+                continue
             with open(path, encoding="utf-8") as f:
                 tree = ast.parse(f.read())
             for node in ast.walk(tree):
-                if (isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "info" and node.args
-                        and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)
-                        and re.search(r"<(b|strong|i|em|a|ins|code|u|br)\b", node.args[0].value)):
-                    found.append("(" + node.args[0].value + ")")
-        self.assertGreaterEqual(len(found), 20)
+                if not (isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant)
+                        and isinstance(node.args[0].value, str) and MARKUP.search(node.args[0].value)):
+                    continue
+                name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+                text = node.args[0].value
+                if name == "info":
+                    found.append("(" + text + ")")
+                elif name == "OptionHTML":
+                    hits = [s for s in left if text.strip().startswith(s)]
+                    if hits:
+                        unkeyed.update(hits)
+                    else:
+                        found.append(text.strip())
+        self.assertEqual(unkeyed, set(left), "NO_KEY_YET entry no longer in the WebUI")
+        self.assertGreaterEqual(len(found), 21 if forge else 1)
+        self.assertIn(NOTE if forge else GALLERY, found)
         for code, data in locales().items():
             for key in found:
                 with self.subTest(locale=code, key=key[:40]):
@@ -132,11 +179,18 @@ class MarkupScriptTests(unittest.TestCase):
                 self.assertEqual(load["other"]["writes"], 0)
                 self.assertEqual(load["plain"]["html"], loc["Width"])
                 self.assertEqual(load["plain"]["writes"], 0)
+                # A1111's help line with a link and Forge's bold note: once, markup kept.
+                for name, key in (("gallery", GALLERY), ("note", NOTE)):
+                    self.assertEqual(plain(load[name]["html"]), shown(loc[key], loc), name)
+                    self.assertEqual(load[name]["writes"], 1, name)
+                self.assertIn('<a href="https://huggingface.co/spaces/gradio/theme-gallery">', load["gallery"]["html"])
+                self.assertEqual(load["note"]["html"].count("<b>"), 1)
                 # A help line inside a label with a checkbox is never rewritten.
                 self.assertTrue(load["boxed"]["html"].startswith('<input type="checkbox">'))
                 self.assertEqual(load["boxed"]["writes"], 0)
                 # A second pass changes nothing.
-                for name in ("quick", "cpu", "resize", "upscaleWrap", "upscaleP", "other", "plain", "boxed", "late"):
+                for name in ("quick", "cpu", "resize", "upscaleWrap", "upscaleP", "other", "plain", "boxed", "late",
+                             "gallery", "note"):
                     self.assertEqual(again[name], late[name], name)
 
     def test_many_added_nodes_stay_cheap(self):
