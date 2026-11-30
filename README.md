@@ -659,6 +659,12 @@ it does not invent a new system. The flow is:
    Extra Networks sort button swaps its tooltip later on the same element
    (`Sort ascending` / `Sort descending`): a `MutationObserver` on the
    `title` attribute only translates such changes the same way.
+   Forge also draws a Settings help line as `<span class="info">(…)</span>`,
+   and some have a bold word or a link inside (`(pin to <b>Quicksettings</b>
+   is recommended if changed often)`): the markup splits the sentence into
+   several text nodes, so `localization.js` cannot match it. The same file
+   matches such a block on its whole text and writes the translation, bold
+   and links included.
 
 That's the entire system: the dictionaries and scripts above, plus the
 startup script described under
@@ -906,6 +912,16 @@ of [How it works internally](#how-it-works-internally)):
    attribute, handles tooltips the page changes later on the same element
    (the Extra Networks sort direction button).
 
+A third part translates help lines split by inline markup. A key whose
+markup is only inline formatting (`b`, `strong`, `i`, `em`, `a`, `ins`,
+`code`, `u`, `br`, or a whole `<p>` block) is matched on its text without
+the tags against the whole text of the element that holds the bold word or
+link; when they are the same, that element gets the translation, markup
+included. A bold word that `localization.js` already translated on its own
+is matched too. It writes only when the text is such a key and the result
+differs from what it last wrote on that element, so a second pass changes
+nothing. Settings help lines are keyed as drawn: `(…)`, with the markup.
+
 `aria-label` is left alone, as `localization.js` does. It adds no Gradio
 event listener and does nothing when no language is selected.
 
@@ -988,7 +1004,8 @@ stays consistent across locales:
 
 - **Preserve HTML markup.** Tags like `<b>`, `<a href="…">`, `<ins>`,
   `<br>` and the text inside `class="…"` attributes must remain
-  exactly as in the English source.
+  exactly as in the English source. A Settings help line is keyed as the WebUI draws it, in
+  parentheses: `(pin to <b>Quicksettings</b> is recommended if changed often)`.
 
 - **Preserve format specifiers.** `%s`, `%d`, `%.2f`, `{prompt}`,
   `{batch_count}`, etc. must remain unchanged and in the same position

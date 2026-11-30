@@ -141,7 +141,7 @@ class LocaleFileTests(unittest.TestCase):
             ("(When enabled, ADetailer's tab settings (detector, prompts, denoise, padding, etc.) are saved on every Generate click and restored at the next WebUI start. Cache file: extensions/<this-extension>/user_state.json. Disable to always start with the extension's defaults.)", "Generate"),
             ("Reset ADetailer settings — restores every option on this page (max tabs, save paths, bbox sort, manual mode, remember-last, etc.) to the value declared in the extension's source. Per-tab widget values saved in user_state.json are kept. To reset them, use Reset in the ADetailer panel; with Remember last-used settings enabled, the defaults are saved on the next Generate click.", "Generate"),
             ("(setting entries that appear at the top of page rather than in settings tab)", "Settings"),
-            ("settings that appear at the top of the page <b>instead of</b> in the Settings tab", "Settings"),
+            ("(settings that appear at the top of the page <b>instead of</b> in the Settings tab)", "Settings"),
             # (key, label, name as the English text writes it): the tab label is
             # "Generation", the hint calls it "Generate".
             ("(puts prompt and negative prompt inside the Generate tab, leaving more vertical space for the image on the right)", "Generation", "Generate"),
