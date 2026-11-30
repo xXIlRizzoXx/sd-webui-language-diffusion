@@ -148,6 +148,8 @@ const els = {
     gallery: info("(you can also manually enter any of themes from the <a href='https://huggingface.co/spaces/gradio/theme-gallery'>gallery</a>.)"),
     // Forge's OptionHTML: the text right inside the gr.HTML wrapper.
     note: new El("DIV", { class: "prose" }),
+    // A long Forge note: its first sentence is a key the WebUI translates at load.
+    profiler: new El("DIV", { class: "prose" }),
     plain: new El("SPAN", {}, [new Text("Width")]),
     // A help line text inside a label that also holds a checkbox: never rewritten.
     boxed: new El("LABEL"),
@@ -159,6 +161,13 @@ els.upscaleWrap.innerHTML =
 writes.delete(els.upscaleWrap);
 els.note.innerHTML = "<b>Note:</b> Remember to change the setting before txt2img to clear the references";
 writes.delete(els.note);
+els.profiler.innerHTML =
+    "These settings allow you to enable PyTorch profiler during generation.<br>\n" +
+    "Profiling allows you to see which code uses how much of the computer's resources.\n" +
+    "Each generation writes its own profile to one file, overwriting previous ones.\n" +
+    'The file can be viewed in <a href="chrome:tracing">Chrome</a> or on the <a href="https://ui.perfetto.dev/">Perfetto</a> website.\n' +
+    "<br><b>Warning:</b> Writing profile can take up to 30 seconds, and the file itself can be around 500MB in size.";
+writes.delete(els.profiler);
 const comment = new El("DIV", { class: "settings-comment" }, [els.gallery]);
 Object.entries(els).forEach(([k, e]) => app.appendChild(k === "gallery" ? comment : e, true));
 els.upscaleP = els.upscaleWrap.children[0];

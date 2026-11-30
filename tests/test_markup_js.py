@@ -38,20 +38,15 @@ GALLERY = ("(you can also manually enter any of themes from the "
            "<a href='https://huggingface.co/spaces/gradio/theme-gallery'>gallery</a>.)")
 # Forge's Settings notes (OptionHTML) are drawn as they are, with no parentheses.
 NOTE = "<b>Note:</b> Remember to change the setting before txt2img to clear the references"
-OPTION_HTML = [NOTE]
-# OptionHTML blocks with markup that have no key yet (start of their text):
-# long explanations over several lines; a new one in the WebUI fails the test.
-# Each one must still be in its WebUI, or the entry is stale.
-NO_KEY_YET = {
-    "forge": (
-        "Parameters for encoding videos in <b>H.264</b>",
-        "These settings allow you to enable PyTorch profiler",
-        "<b>Token Merging</b> speeds up the diffusion process",
-    ),
-    "a1111": (
-        "Those settings allow you to enable torch profiler",
-    ),
-}
+# Forge's profiler note over several lines: its first sentence is a key of its
+# own, which the WebUI translates before the whole block is matched.
+PROFILER = ("These settings allow you to enable PyTorch profiler during generation.<br>\n"
+            "Profiling allows you to see which code uses how much of the computer's resources.\n"
+            "Each generation writes its own profile to one file, overwriting previous ones.\n"
+            'The file can be viewed in <a href="chrome:tracing">Chrome</a> or on the '
+            '<a href="https://ui.perfetto.dev/">Perfetto</a> website.\n'
+            "<br><b>Warning:</b> Writing profile can take up to 30 seconds, and the file itself "
+            "can be around 500MB in size.")
 MARKUP = re.compile(r"<(b|strong|i|em|a|ins|code|u|br)\b")
 
 
@@ -90,8 +85,9 @@ class MarkupKeyTests(unittest.TestCase):
             for key in data:
                 if "<b>" in key or key == GALLERY:
                     with self.subTest(locale=code, key=key[:40]):
-                        if key in OPTION_HTML:
-                            self.assertTrue(data[key].startswith("<b>"), data[key])
+                        if not key.startswith(("(", "<p ")):
+                            # A Settings note (OptionHTML), drawn as it is: its tags are checked below.
+                            self.assertFalse(data[key].startswith("("), data[key][:40])
                         else:
                             self.assertTrue(key.startswith("(") and key.endswith(")") or key.startswith("<p "), key)
                             self.assertTrue(data[key].startswith(("(", "<p ")))
@@ -117,8 +113,6 @@ class MarkupKeyTests(unittest.TestCase):
     def test_every_settings_text_with_markup_is_a_key(self):
         # Help lines (.info) are drawn "(text)", notes (OptionHTML) as they are.
         forge = os.path.isdir(os.path.join(HOST_ROOT, "modules_forge"))
-        left = NO_KEY_YET["forge" if forge else "a1111"]
-        unkeyed = set()
         found = []
         for path in (os.path.join(HOST_ROOT, "modules", "shared_options.py"),
                      os.path.join(HOST_ROOT, "modules_forge", "shared_options.py")):
@@ -135,14 +129,11 @@ class MarkupKeyTests(unittest.TestCase):
                 if name == "info":
                     found.append("(" + text + ")")
                 elif name == "OptionHTML":
-                    hits = [s for s in left if text.strip().startswith(s)]
-                    if hits:
-                        unkeyed.update(hits)
-                    else:
-                        found.append(text.strip())
-        self.assertEqual(unkeyed, set(left), "NO_KEY_YET entry no longer in the WebUI")
-        self.assertGreaterEqual(len(found), 21 if forge else 1)
+                    found.append(text.strip())
+        self.assertGreaterEqual(len(found), 25 if forge else 2)
         self.assertIn(NOTE if forge else GALLERY, found)
+        if forge:
+            self.assertIn(PROFILER, found)
         for code, data in locales().items():
             for key in found:
                 with self.subTest(locale=code, key=key[:40]):
@@ -185,12 +176,18 @@ class MarkupScriptTests(unittest.TestCase):
                     self.assertEqual(load[name]["writes"], 1, name)
                 self.assertIn('<a href="https://huggingface.co/spaces/gradio/theme-gallery">', load["gallery"]["html"])
                 self.assertEqual(load["note"]["html"].count("<b>"), 1)
+                # A long note whose first sentence the WebUI translated on its own at load.
+                self.assertNotEqual(loc["These settings allow you to enable PyTorch profiler during generation."],
+                                    "These settings allow you to enable PyTorch profiler during generation.")
+                self.assertEqual(plain(load["profiler"]["html"]), shown(loc[PROFILER], loc))
+                self.assertEqual(load["profiler"]["writes"], 1)
+                self.assertEqual(load["profiler"]["html"].count("<a "), 2)
                 # A help line inside a label with a checkbox is never rewritten.
                 self.assertTrue(load["boxed"]["html"].startswith('<input type="checkbox">'))
                 self.assertEqual(load["boxed"]["writes"], 0)
                 # A second pass changes nothing.
                 for name in ("quick", "cpu", "resize", "upscaleWrap", "upscaleP", "other", "plain", "boxed", "late",
-                             "gallery", "note"):
+                             "gallery", "note", "profiler"):
                     self.assertEqual(again[name], late[name], name)
 
     def test_many_added_nodes_stay_cheap(self):

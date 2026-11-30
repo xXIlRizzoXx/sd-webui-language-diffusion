@@ -145,7 +145,7 @@ to **Stable Diffusion WebUI Forge — Neo**. It ships:
 
 - **Ten complete locale dictionaries** (Italian, Spanish, French, German,
   Simplified Chinese, Japanese, Brazilian Portuguese, Russian, Korean,
-  Polish), each translating 2852 UI strings end to end — labels,
+  Polish), each translating 2856 UI strings end to end — labels,
   dropdown choices, settings descriptions, tooltips, error messages,
   sub-tab names, modal text, for both the Forge Neo and the
   AUTOMATIC1111 1.10 core UI. Includes 517 keys covering the panel and
@@ -196,10 +196,10 @@ entry in the Quicksettings list — see [Uninstall](#uninstall).
 | 한국어 | `localizations/ko_KR.json` | 🇰🇷 | full seed translation |
 | Polski | `localizations/pl_PL.json` | 🇵🇱 | full seed translation |
 
-Each non-English JSON is approximately 255–364 KB and contains every
+Each non-English JSON is approximately 258–368 KB and contains every
 English UI string that Forge's localization system can match against,
 mapped to its translation in that locale — the Forge Neo and
-AUTOMATIC1111 core UI (2185 keys), ADetailer Ultimate (517 keys) and
+AUTOMATIC1111 core UI (2189 keys), ADetailer Ultimate (517 keys) and
 Metadata Removal + Image Browser (150 keys); extension keys are used only
 if that extension is installed and are harmless otherwise. The core UI
 keys cover both hosts end to end, Gradio's own texts and the built-in
@@ -445,7 +445,7 @@ extension stays English if Language Diffusion isn't installed.
 
 | Extension | Strings | Languages | Status |
 |-----------|:-------:|:---------:|--------|
-| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2185 | 10 | base coverage |
+| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2189 | 10 | base coverage |
 | ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 517 | **10 / 10** | ✅ verified |
 | ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.0.0 | 39 | **10 / 10** | ✅ verified |
 | 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 115 | **10 / 10** | ✅ verified |
@@ -689,16 +689,16 @@ sd-webui-language-diffusion/
 │   ├── forge_language_flags.js            ← flag decorator for the dropdown
 │   └── hints_i18n_patch.js                ← tooltip alias bridge, nested tooltips
 └── localizations/
-    ├── it_IT.json    ← Italiano                  ~281 KB
-    ├── es_ES.json    ← Español                   ~285 KB
-    ├── fr_FR.json    ← Français                  ~290 KB
-    ├── de_DE.json    ← Deutsch                   ~281 KB
-    ├── zh_CN.json    ← Simplified Chinese        ~255 KB
-    ├── ja_JP.json    ← 日本語                     ~298 KB
-    ├── pt_BR.json    ← Português (Brasil)        ~280 KB
-    ├── ru_RU.json    ← Русский                   ~364 KB
-    ├── ko_KR.json    ← 한국어                     ~282 KB
-    └── pl_PL.json    ← Polski                    ~275 KB
+    ├── it_IT.json    ← Italiano                  ~285 KB
+    ├── es_ES.json    ← Español                   ~288 KB
+    ├── fr_FR.json    ← Français                  ~293 KB
+    ├── de_DE.json    ← Deutsch                   ~285 KB
+    ├── zh_CN.json    ← Simplified Chinese        ~258 KB
+    ├── ja_JP.json    ← 日本語                     ~302 KB
+    ├── pt_BR.json    ← Português (Brasil)        ~284 KB
+    ├── ru_RU.json    ← Русский                   ~368 KB
+    ├── ko_KR.json    ← 한국어                     ~286 KB
+    └── pl_PL.json    ← Polski                    ~279 KB
 ```
 
 ### `install.py`
