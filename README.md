@@ -1129,6 +1129,7 @@ Published releases, newest first. Full notes are on the
 
 | Version | Date | Type | Contents |
 |---|---|---|---|
+| v2.2.0 | 2026-11-30 | stable | ADetailer Ultimate aligned to v26.2.0+plus.10 stable (subject guide, Masked content, YOLO-World / YOLOE classes, 1 megapixel, three new settings), until now only in v2.2.0-beta.1; the guide's LoRA menus keep None on AUTOMATIC1111 |
 | v2.2.0-beta.1 | 2026-11-25 | beta | ADetailer Ultimate v26.2.0+plus.10.beta.3 (subject guide, Masked content, YOLOE classes, 1 megapixel, three new settings); the guide's LoRA menus keep None on AUTOMATIC1111 |
 | v2.1.1 | 2026-11-25 | stable | Forge Neo core UI updated to 2026-11-22 (rewritten Extensions tab, JSON Builder page of Extra Networks, Moss-Image Skip Layer Guidance and other new settings); nested placeholders translated |
 | v2.1.0 | 2026-11-09 | stable | ADetailer Ultimate aligned to v26.2.0+plus.9 (option and button tooltips, tab swap and paste-into-every-tab, new settings, X/Y/Z axes up to the 15th tab); Forge Neo core UI updated to 2026-11-06 |
