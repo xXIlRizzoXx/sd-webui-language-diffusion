@@ -129,9 +129,11 @@ class NestedTitleScriptTests(unittest.TestCase):
                     # The page's write plus ours: no further round.
                     self.assertEqual(steps["toggled"]["writes"]["sortDir"], 3)
                     self.assertEqual(steps["toggled"]["rounds"], 2)
-                    # One title observer, on gradioApp(), title attribute only.
-                    self.assertEqual(steps["loaded"]["observers"], [[{"app": True, "options": {
-                        "attributes": True, "attributeFilter": ["title"], "subtree": True}}]])
+                    # On gradioApp(): one title observer, title attribute only,
+                    # and the fourth part's observer of text changes only.
+                    self.assertEqual(steps["loaded"]["observers"], [
+                        [{"app": True, "options": {"attributes": True, "attributeFilter": ["title"], "subtree": True}}],
+                        [{"app": True, "options": {"characterData": True, "subtree": True}}]])
 
     def test_titles_without_a_key_and_second_pass_are_left_alone(self):
         for flavour in FLAVOURS:

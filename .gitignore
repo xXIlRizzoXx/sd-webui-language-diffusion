@@ -16,7 +16,11 @@ Thumbs.db
 *.local.md
 *.tmp
 NOTES.md
+BUG.md
 ANALISI-*.md
+CLAUDE.md
+.claude/
+graphify-out/
 
 # Runtime state — created by scripts/language_diffusion_setup.py on
 # first install to remember that the quicksettings pin has been added.

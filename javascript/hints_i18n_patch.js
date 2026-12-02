@@ -401,3 +401,177 @@
         }
     }
 })();
+
+// Fourth part: texts with an emoji in them.
+//
+// localization.js of both hosts skips every text node that holds an emoji
+// (re_emoji in canBeTranslated), so a key such as Booru Tags Gacha's
+// "🎲 Set [gacha]" button or the Settings label "What directory the [📂]
+// button opens" never translated, unless another extension did it.
+//
+// Here a text node that holds an emoji (the host's own re_emoji) and whose
+// trimmed text is exactly a key gets its translation, under the same other
+// rules as the host: never in a script, style or textarea, nor in the menu
+// entries the host leaves alone (ignore_ids_for_localization). Runs on the
+// nodes each mutation adds and once on gradioApp() at DOMContentLoaded.
+// Writes only when the translation differs and is not itself a key, so the
+// written text is never matched again: a second pass, or ADetailer
+// Ultimate's own emoji script doing the same, finds no key and leaves it
+// alone. Nothing happens when no language is selected.
+//
+// The same part translates a text that Gradio rewrites in place: a button
+// whose value the server changes (Booru Tags Gacha's "Check sites", then
+// "Checking…") gets the new text on the text node already there (Svelte's
+// set_data), which adds no node, so neither localization.js nor onUiUpdate
+// sees it and the button went back to English. A MutationObserver on
+// gradioApp(), limited to text changes, translates such a text when it is
+// exactly a key, under the host's rules (no emoji, no number, never in a
+// script, style or textarea, nor in the menus the host leaves alone) and
+// never in an editable area (a code editor line the user types). A text that
+// is a translation is never translated again: the change caused by this
+// script's own write, or by localization.js, is left alone.
+
+(function () {
+    "use strict";
+
+    var has = Object.prototype.hasOwnProperty;
+    var re_emoji = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{1F9B0}-\u{1F9B3}]/u;
+    var re_num = /^[.\d]+$/;
+    // Built once per dictionary: window.localization is set once per page.
+    var cache = { loc: null, ok: false };
+    var shown = { loc: null, set: null };
+
+    function dict() {
+        var d = window.localization;
+        if (!d) return null;
+        if (cache.loc !== d) {
+            var ok = false;
+            for (var k in d) {
+                if (has.call(d, k)) {
+                    ok = true;
+                    break;
+                }
+            }
+            cache = { loc: d, ok: ok };
+        }
+        return cache.ok ? d : null;
+    }
+
+    // The host's own rules, but for the emoji.
+    function allowed(node) {
+        var parent = node.parentElement;
+        if (!parent) return false;
+        var type = parent.nodeName;
+        if (type === "SCRIPT" || type === "STYLE" || type === "TEXTAREA") return false;
+        if ((type === "OPTION" || type === "SPAN") && typeof ignore_ids_for_localization !== "undefined") {
+            var p = node;
+            for (var level = 0; level < 4; level++) {
+                p = p.parentElement;
+                if (!p) break;
+                if (ignore_ids_for_localization[p.id] === type) return false;
+            }
+        }
+        return true;
+    }
+
+    function translateText(node, loc) {
+        var raw = node.textContent;
+        if (!raw || !re_emoji.test(raw)) return;
+        var key = raw.trim();
+        if (!has.call(loc, key)) return;
+        var tl = loc[key];
+        if (typeof tl !== "string" || !tl || tl === key) return;
+        // A translation that is itself another key would change again.
+        if (has.call(loc, tl)) return;
+        if (!allowed(node)) return;
+        node.textContent = tl;
+    }
+
+    // Every translation of the dictionary: texts that are already translated.
+    function translations(loc) {
+        if (shown.loc !== loc) {
+            var set = Object.create(null);
+            for (var k in loc) {
+                if (has.call(loc, k) && typeof loc[k] === "string") set[loc[k]] = true;
+            }
+            shown = { loc: loc, set: set };
+        }
+        return shown.set;
+    }
+
+    // A text node whose text Gradio changed in place.
+    function translateChanged(node, loc) {
+        if (!node || node.nodeType !== 3) return;
+        var key = (node.textContent || "").trim();
+        if (!key || !has.call(loc, key) || translations(loc)[key]) return;
+        if (re_num.test(key) || re_emoji.test(key)) return;
+        var tl = loc[key];
+        if (typeof tl !== "string" || !tl || tl === key || has.call(loc, tl)) return;
+        if (!allowed(node) || node.parentElement.isContentEditable) return;
+        // Already shown ("Model:" -> "Model: "): writing it again would
+        // queue the same change forever.
+        if (node.textContent === tl) return;
+        node.textContent = tl;
+    }
+
+    function onTextChange(records) {
+        var loc = dict();
+        if (!loc) return;
+        try {
+            for (var i = 0; i < records.length; i++) {
+                if (records[i].type === "characterData") translateChanged(records[i].target, loc);
+            }
+        } catch (e) {
+            // Never break the page over a label.
+        }
+    }
+
+    function translateEmoji(root, loc) {
+        if (!root) return;
+        if (root.nodeType === 3) {
+            translateText(root, loc);
+            return;
+        }
+        if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+        var walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var n;
+        while ((n = walk.nextNode())) translateText(n, loc);
+    }
+
+    if (typeof onUiUpdate === "function") {
+        onUiUpdate(function (mutations) {
+            var loc = dict();
+            if (!loc || !mutations) return;
+            try {
+                for (var i = 0; i < mutations.length; i++) {
+                    var added = mutations[i].addedNodes || [];
+                    for (var j = 0; j < added.length; j++) translateEmoji(added[j], loc);
+                }
+            } catch (e) {
+                // Never break the page over a label.
+            }
+        });
+    }
+
+    function start() {
+        var loc = dict();
+        if (!loc || typeof gradioApp !== "function") return;
+        try {
+            var app = gradioApp();
+            translateEmoji(app, loc);
+            if (app && typeof MutationObserver === "function") {
+                new MutationObserver(onTextChange).observe(app, { characterData: true, subtree: true });
+            }
+        } catch (e) {
+            // Never break the page over a label.
+        }
+    }
+
+    if (typeof document !== "undefined" && document.addEventListener) {
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", start, { once: true });
+        } else {
+            start();
+        }
+    }
+})();

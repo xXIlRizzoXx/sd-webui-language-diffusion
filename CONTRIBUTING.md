@@ -135,8 +135,9 @@ Korean dialects, etc.):
        shows it over the raw code)
      - `FLAG_SVG` (add inline-SVG flag)
 4. Add the row to the locale table in the README.
-5. Add the new code to `EXPECTED_LOCALES` in `tests/test_locales.py`,
-   update the locale count and the locale lists in the README (the
+5. Add the new code to `EXPECTED_LOCALES` in `tests/test_locales.py`
+   (and the language's name for "trigger words" to `TRIGGER_WORDS` in
+   the same file), update the locale count and the locale lists in the README (the
    figures are checked by `tests/test_docs.py`), and run the unit
    tests from the repository folder, once per WebUI (Forge Neo and
    AUTOMATIC1111), with that WebUI's own Python and `LD_HOST_ROOT` set

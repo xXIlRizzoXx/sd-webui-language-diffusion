@@ -16,6 +16,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from html import unescape
 
 from _host import HOST_ROOT
 from test_flags_js import NODE
@@ -47,7 +48,67 @@ PROFILER = ("These settings allow you to enable PyTorch profiler during generati
             '<a href="https://ui.perfetto.dev/">Perfetto</a> website.\n'
             "<br><b>Warning:</b> Writing profile can take up to 30 seconds, and the file itself "
             "can be around 500MB in size.")
+# Forge's Settings lists (OptionInfo(...).html), inserted after load in a
+# div.settings-comment: one key per <li>, the choice name in bold.
+FORGE_STYLES = "<b>Ignore:</b> keep prompt and styles dropdown as it is"
+FORGE_EMPHASIS = ["<b>None</b>: disable Emphasis and treat parentheses as literal characters",
+                  "<b>No norm</b>: implementation without normalization (for SD1/SDXL only)"]
+FORGE_PREVIEW = "<b>Approx NN</b>: legacy preview method"
+FORGE_LAYOUT = "<b>Default:</b> the original Automatic1111 layout"
+FORGE_LISTS = [FORGE_STYLES] + FORGE_EMPHASIS + [FORGE_PREVIEW, FORGE_LAYOUT]
 MARKUP = re.compile(r"<(b|strong|i|em|a|ins|code|u|br)\b")
+# Community extensions (PR #1): blocks split by inline markup, as the live page
+# draws them (live check of 01/12/2026). Markdown renders `x` as <code>x</code>,
+# **x** as <strong>x</strong> and _x_ as <em>x</em>.
+TIPO_AFTER = ("Prompt upsampling will be applied to <strong>all images in batch</strong>, <strong>after</strong> "
+              "sd-dynamic-promps and the webui's styles feature are applied")
+TIPO_BEFORE = ("Prompt upsampling will be applied to <strong>only the first image in batch</strong>, "
+               "<strong>before</strong> sd-dynamic-promps and the webui's styles feature are applied")
+# Booru Tags Gacha writes its placeholder guide in Russian: ru_RU keeps it as it is.
+GACHA = [
+    "<code>[gacha]</code> — <strong>Полный арт (Художник + Персонаж + Теги)</strong>. "
+    "Каждый кадр в Batch получает полностью случайную уникальную карту!",
+    "<code>[gacha-oa]</code> — <strong>ТОЛЬКО имя автора/художника</strong> (Only Artist). "
+    "Остальной текст промпта остается общим для всех кадров.",
+    "<code>[gacha-wa]</code> — <strong>Без художника</strong> (персонаж + все общие теги).",
+    "<code>[gacha-oc]</code> — <strong>Только имя персонажа</strong> (Only Character).",
+    "<code>[gacha-gen]</code> — <strong>Только общие теги</strong> (Only General tags).",
+    "<code>[gacha-all]</code> — Все теги без фильтрации.",
+    "Совет: Чтобы получить 4 совершенно разные картинки в батче, нажмите кнопку "
+    "<code>🎲 Set [gacha] (Full Roll per Image)</code> или напишите в окне промпта только <code>[gacha]</code>!",
+]
+CIVITAI_TIP = ("Tip: You can save your choices as defaults by selecting the options you'd like and then going to "
+               "<code>Settings -&gt; Other -&gt; Defaults</code> and hitting <code>Apply</code>!")
+TAC_README = ('(See <a href="https://github.com/DominikDoom/a1111-sd-webui-tagcomplete#-features" target="_blank">'
+              "README</a> for supported extensions)")
+TAC_STYLES = ("(Suggests style names from the webui dropdown with '$'. Currently requires a secondary extension like "
+              '<a href="https://github.com/SirVeggie/extension-style-vars" target="_blank">style-vars</a> '
+              "to actually apply the styles before generating.)")
+# Civitai Helper's Batch Download list: one key per item as Gradio 4 (Forge
+# Neo) draws it, the line breaks of the last item kept in the text, and the
+# last item as Gradio 3.41 (A1111) draws it, every line break a <br>.
+CIVITAI_ALLFILES = "<code>AllFiles</code>: Downloads all model files, including unsupported files, from a model."
+CIVITAI_ALLVERSIONS = "<code>AllVersions</code>: Downloads every version of a model."
+CIVITAI_SUBFOLDER = ("<code>Subfolder</code>: Downloads the model files to a specified subdirectory of the model type "
+                     "folder. A lora with <code>Subfolder=style</code> will download to <code>models/Lora/style</code>. "
+                     "This option will fail if the subfolder does not already exist.\ne.g., "
+                     "<code>https://civitai.com/models/XXXXXX::AllFiles::AllModels</code> would download every file "
+                     "from every version of a model with ID <code>XXXXXX</code>.\nParameters are not case-senstive.")
+CIVITAI_SUBFOLDER_G3 = CIVITAI_SUBFOLDER.replace("\n", "<br>")
+CIVITAI_BATCH = [CIVITAI_ALLFILES, CIVITAI_ALLVERSIONS, CIVITAI_SUBFOLDER, CIVITAI_SUBFOLDER_G3]
+# Its paragraph, a single text node in Gradio 4 and two lines split by a <br> in Gradio 3.41.
+CIVITAI_PARA = ("Add URLs to the textbox, one per line, or enter them individually to the helper form to download "
+                'multiple models. You can also add additional parameters by adding "::" after the URL, followed by a '
+                "parameter.\nCurrently supported parameters:")
+# Tag Autocomplete's Dropdown help lines: A1111 draws them (Forge Neo does not).
+TAC_FREQUENCY = ("(<b>Logarithmic (weak)</b>: Will respect the base order and slightly prefer often used tags; "
+                 "<b>Logarithmic (strong)</b>: Same as Logarithmic (weak), but with a stronger bias; "
+                 "<b>Usage first</b>: Will list used tags by frequency before all others)")
+TAC_KEYWORDS = ("(Will use &amp; prefer the native activation keywords settable in the extra networks UI. Other "
+                'functionality requires the <a href="https://github.com/mix1009/model-keyword" target="_blank">'
+                "model-keyword</a> extension to be installed, but will work with it disabled.)")
+COMMUNITY_MARKUP = ([TIPO_AFTER, TIPO_BEFORE] + GACHA + [CIVITAI_TIP, TAC_README, TAC_STYLES] + CIVITAI_BATCH
+                    + [TAC_FREQUENCY, TAC_KEYWORDS])
 
 
 def plain(html):
@@ -67,6 +128,12 @@ def shown(html, loc):
         t = part.strip()
         out.append(part.replace(t, loc[t]) if t and not part.startswith("<") and isinstance(loc.get(t), str) else part)
     return plain("".join(out))
+
+
+def code_texts(html):
+    """The texts in <code> of a value, a colon after a parameter name dropped:
+    "<code>Subfolder:</code>" names the parameter Subfolder."""
+    return [re.sub(r"\s*[:：]$", "", t) for t in re.findall(r"<code>(.*?)</code>", html)]
 
 
 def locales():
@@ -93,6 +160,78 @@ class MarkupKeyTests(unittest.TestCase):
                             self.assertTrue(data[key].startswith(("(", "<p ")))
                         self.assertEqual(re.findall(r"</?\w+", data[key]), re.findall(r"</?\w+", key))
 
+    def test_community_blocks_split_by_markup_are_keys(self):
+        # Seen in English (or Russian) on the live page: TIPO's timing line,
+        # Booru Tags Gacha's placeholder guide, Civitai Helper's browser tip,
+        # two Tag Autocomplete help lines with a link.
+        gacha_tip = GACHA[-1]
+        for code, data in locales().items():
+            set_button = "<code>%s</code>" % data["🎲 Set [gacha]"]
+            for key in COMMUNITY_MARKUP:
+                with self.subTest(locale=code, key=key[:40]):
+                    self.assertIn(key, data)
+                    value = data[key]
+                    self.assertEqual(re.findall(r"<[^>]*>", value), re.findall(r"<[^>]*>", key))
+                    self.assertEqual(value, value.strip())
+                    # Every placeholder, as many times as the key has it.
+                    self.assertEqual(sorted(re.findall(r"\[gacha[\w-]*\]", value)),
+                                     sorted(re.findall(r"\[gacha[\w-]*\]", key)))
+                    if code == "ru_RU" and key in GACHA and key != gacha_tip:
+                        self.assertEqual(value, key)  # the guide is written in Russian
+                    else:
+                        self.assertNotEqual(value, key)
+            with self.subTest(locale=code, key="tips name today's controls"):
+                # The Booru tip names the button as it is now ("🎲 Set [gacha]",
+                # not the old "(Full Roll per Image)" one), translated as the
+                # fourth part draws the button (tests/test_emoji_js.py); the Civitai tip the
+                # translated Settings > Other > Defaults path and Apply button.
+                self.assertIn(set_button, data[gacha_tip])
+                self.assertNotIn("Full Roll", data[gacha_tip])
+                path = " -&gt; ".join(data[k] for k in ("Settings", "Other", "Defaults"))
+                self.assertIn("<code>%s</code>" % path, data[CIVITAI_TIP])
+                self.assertIn("<code>%s</code>" % data["Apply"], data[CIVITAI_TIP])
+            with self.subTest(locale=code, key="Batch Download parameters and Dropdown help lines"):
+                # Parameter names, paths and the example address stay as typed
+                # (the colon after a name may sit inside its <code>, see
+                # test_code_texts_in_translations_are_no_keys); the bold choice
+                # names are the translated menu choices.
+                for key in CIVITAI_BATCH:
+                    self.assertEqual(code_texts(data[key]), re.findall(r"<code>(.*?)</code>", key))
+                self.assertEqual(data[CIVITAI_SUBFOLDER_G3], data[CIVITAI_SUBFOLDER].replace("\n", "<br>"))
+                self.assertEqual(re.findall(r"<b>(.*?)</b>", data[TAC_FREQUENCY]),
+                                 [data[k] for k in ("Logarithmic (weak)", "Logarithmic (strong)", "Usage first")])
+                self.assertEqual(re.findall(r">([^<]*)</a>", data[TAC_KEYWORDS]), ["model-keyword"])
+            with self.subTest(locale=code, key="plain TIPO lines"):
+                self.assertTrue(data["Settings:"].startswith(data["Settings"]), data["Settings:"])
+                self.assertNotEqual(data["Settings:"], "Settings:")
+                gguf = data["gguf device: cpu (cuda have reproducibility issue)"]
+                self.assertTrue(gguf.startswith("gguf device"), gguf)
+                self.assertNotIn("reproducibility", gguf)
+        # The words each dictionary already uses: "etiqueta(s)" for tags in
+        # Spanish, "батч" for batch in Russian.
+        es, ru = locales()["es_ES"], locales()["ru_RU"]
+        for key in GACHA:
+            self.assertNotRegex(es[key], r"\b[Tt]ags?\b")
+        for key in (TIPO_AFTER, TIPO_BEFORE):
+            self.assertIn("батч", ru[key])
+            self.assertNotIn("batch", ru[key])
+
+    def test_code_texts_in_translations_are_no_keys(self):
+        # The third part writes a translation with innerHTML and the WebUI's
+        # localization.js then translates each new text node whose whole
+        # text is a key, <code> included. A parameter name such as Civitai
+        # Helper's <code>Subfolder</code> must not be one ("Subfolder" is the
+        # label of its folder menu), or the page shows the translated name,
+        # which the extension ignores: the colon goes inside the <code>.
+        for code, data in locales().items():
+            for key, value in data.items():
+                if "<code>" not in key or not isinstance(value, str):
+                    continue
+                for text in re.findall(r"<code>([^<]*)</code>", value):
+                    t = unescape(text).strip()
+                    with self.subTest(locale=code, key=key[:40], code=t):
+                        self.assertFalse(t in data and data[t] != t, "the WebUI renames <code>%s</code>" % t)
+
     def test_link_keys_keep_their_address(self):
         for code, data in locales().items():
             with self.subTest(locale=code):
@@ -111,7 +250,9 @@ class MarkupKeyTests(unittest.TestCase):
     @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT or "", "modules", "shared_options.py")),
                          "no WebUI in LD_HOST_ROOT: Settings texts with markup not checked against it")
     def test_every_settings_text_with_markup_is_a_key(self):
-        # Help lines (.info) are drawn "(text)", notes (OptionHTML) as they are.
+        # Help lines (.info) are drawn "(text)", notes (OptionHTML) as they are,
+        # and the lists added with .html() one <li> at a time (Forge's lists
+        # put the choice names in bold).
         forge = os.path.isdir(os.path.join(HOST_ROOT, "modules_forge"))
         found = []
         for path in (os.path.join(HOST_ROOT, "modules", "shared_options.py"),
@@ -121,19 +262,47 @@ class MarkupKeyTests(unittest.TestCase):
             with open(path, encoding="utf-8") as f:
                 tree = ast.parse(f.read())
             for node in ast.walk(tree):
-                if not (isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant)
-                        and isinstance(node.args[0].value, str) and MARKUP.search(node.args[0].value)):
+                if not (isinstance(node, ast.Call) and node.args):
+                    continue
+                arg = node.args[0]
+                if isinstance(arg, ast.JoinedStr) and all(isinstance(v, ast.Constant) for v in arg.values):
+                    text = "".join(v.value for v in arg.values)  # an f-string with nothing to fill
+                elif isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    text = arg.value
+                else:
+                    continue
+                if not MARKUP.search(text):
                     continue
                 name = getattr(node.func, "attr", getattr(node.func, "id", ""))
-                text = node.args[0].value
                 if name == "info":
                     found.append("(" + text + ")")
                 elif name == "OptionHTML":
                     found.append(text.strip())
+                elif name == "html":
+                    found.extend(li.strip() for li in re.findall(r"<li>(.*?)</li>", text, re.S) if MARKUP.search(li))
+        # Forge's Emphasis Mode list, built from the emphasis classes.
+        path = os.path.join(HOST_ROOT, "backend", "text_processing", "emphasis.py")
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                source = f.read()
+            self.assertIn("<b>{x.name}</b>: {x.description}", source)
+            tree = ast.parse(source)
+            fields = {}
+            for cls in tree.body:
+                if isinstance(cls, ast.ClassDef):
+                    fields[cls.name] = {t.targets[0].id: t.value.value for t in cls.body
+                                        if isinstance(t, ast.Assign) and isinstance(t.targets[0], ast.Name)
+                                        and isinstance(t.value, ast.Constant)}
+            options = next(n.value for n in tree.body if isinstance(n, (ast.Assign, ast.AnnAssign))
+                           and getattr(n.targets[0] if isinstance(n, ast.Assign) else n.target, "id", "") == "options")
+            for item in options.elts:
+                found.append("<b>%s</b>: %s" % (fields[item.id]["name"], fields[item.id]["description"]))
         self.assertGreaterEqual(len(found), 25 if forge else 2)
         self.assertIn(NOTE if forge else GALLERY, found)
         if forge:
             self.assertIn(PROFILER, found)
+            for item in FORGE_LISTS:
+                self.assertIn(item, found)
         for code, data in locales().items():
             for key in found:
                 with self.subTest(locale=code, key=key[:40]):
@@ -158,6 +327,12 @@ class MarkupScriptTests(unittest.TestCase):
                     self.assertEqual(load[name]["html"].count("<b>"), key.count("<b>"), name)
                     self.assertEqual(load[name]["writes"], 1, name)
                 self.assertEqual(plain(late["late"]["html"]), shown(loc[LATE], loc))
+                # Forge's Settings lists inserted later: each <li> once, its bold kept.
+                for name, key in (("forgeStyles", FORGE_STYLES), ("forgePreview", FORGE_PREVIEW),
+                                  ("forgeNone", FORGE_EMPHASIS[0]), ("forgeNoNorm", FORGE_EMPHASIS[1])):
+                    self.assertEqual(plain(late[name]["html"]), shown(loc[key], loc), name)
+                    self.assertEqual(late[name]["html"].count("<b>"), 1, name)
+                    self.assertEqual(late[name]["writes"], 1, name)
                 self.assertEqual(plain(load["upscaleWrap"]["html"]), shown(loc[UPSCALE], loc))
                 self.assertTrue(load["upscaleWrap"]["html"].startswith('<p align="center">'))
                 self.assertEqual(load["upscaleP"]["writes"], 1)
@@ -182,12 +357,55 @@ class MarkupScriptTests(unittest.TestCase):
                 self.assertEqual(plain(load["profiler"]["html"]), shown(loc[PROFILER], loc))
                 self.assertEqual(load["profiler"]["writes"], 1)
                 self.assertEqual(load["profiler"]["html"].count("<a "), 2)
+                # Community blocks: once, code and bold kept; Russian stays Russian in ru_RU.
+                for name, key in (("gachaLi", GACHA[1]), ("civitaiTip", CIVITAI_TIP), ("tipoEm", TIPO_AFTER),
+                                  ("tacInfo", TAC_README), ("gachaTip", GACHA[-1])):
+                    if loc[key] == key:
+                        self.assertEqual(load[name]["writes"], 0, name)
+                        self.assertEqual(plain(load[name]["html"]), plain(key), name)
+                    else:
+                        self.assertEqual(plain(load[name]["html"]), shown(loc[key], loc), name)
+                        self.assertEqual(load[name]["writes"], 1, name)
+                    self.assertEqual(load[name]["html"].count("<code>"), key.count("<code>"), name)
+                self.assertNotEqual(loc["Apply"], "Apply")
+                # Markdown's _..._ / *...*: the <em> gets the translation, its <p> stays as it is.
+                for name in ("tipoP", "gachaTipP"):
+                    self.assertEqual(load[name]["writes"], 0, name)
+                    self.assertTrue(load[name]["html"].startswith("<em>"), name)
+                self.assertIn('<a href="https://github.com/DominikDoom/a1111-sd-webui-tagcomplete#-features" '
+                              'target="_blank">', load["tacInfo"]["html"])
+                # Civitai Helper's Batch Download list in both hosts' forms and
+                # Tag Autocomplete's A1111 help lines: once, markup kept.
+                for name, key in (("civAllFiles", CIVITAI_ALLFILES), ("civAllVersions", CIVITAI_ALLVERSIONS),
+                                  ("civSubfolder", CIVITAI_SUBFOLDER), ("civSubfolderG3", CIVITAI_SUBFOLDER_G3),
+                                  ("tacFrequency", TAC_FREQUENCY), ("tacKeywords", TAC_KEYWORDS)):
+                    self.assertEqual(plain(load[name]["html"]), shown(loc[key], loc), name)
+                    self.assertEqual(load[name]["writes"], 1, name)
+                    for tag in ("<code>", "<b>", "<br>", "<a "):
+                        self.assertEqual(load[name]["html"].count(tag), key.count(tag), (name, tag))
+                self.assertIn('<a href="https://github.com/mix1009/model-keyword" target="_blank">',
+                              load["tacKeywords"]["html"])
+                # The parameter names on the page, after the WebUI's own pass:
+                # English as the extension reads them ("::Subfolder=style").
+                for name, key in (("civAllFiles", CIVITAI_ALLFILES), ("civAllVersions", CIVITAI_ALLVERSIONS),
+                                  ("civSubfolder", CIVITAI_SUBFOLDER), ("civSubfolderG3", CIVITAI_SUBFOLDER_G3)):
+                    for step in (load, again):
+                        self.assertEqual(code_texts(step[name]["html"]), re.findall(r"<code>(.*?)</code>", key), name)
+                # Its paragraph is left to the WebUI, a whole text node per line in each host.
+                first, second = CIVITAI_PARA.split("\n")
+                self.assertEqual(unescape(load["civParaG4"]["html"]), loc[CIVITAI_PARA])
+                self.assertEqual([unescape(p) for p in load["civParaG3"]["html"].split("<br>")], [loc[first], loc[second]])
+                for name in ("civParaG4", "civParaG3"):
+                    self.assertEqual(load[name]["writes"], 0, name)
                 # A help line inside a label with a checkbox is never rewritten.
                 self.assertTrue(load["boxed"]["html"].startswith('<input type="checkbox">'))
                 self.assertEqual(load["boxed"]["writes"], 0)
                 # A second pass changes nothing.
                 for name in ("quick", "cpu", "resize", "upscaleWrap", "upscaleP", "other", "plain", "boxed", "late",
-                             "gallery", "note", "profiler"):
+                             "gallery", "note", "profiler", "gachaLi", "civitaiTip", "tipoP", "tipoEm",
+                             "tacInfo", "gachaTipP", "gachaTip", "civParaG4", "civParaG3", "civList", "civAllFiles",
+                             "civAllVersions", "civSubfolder", "civSubfolderG3", "tacFrequency", "tacKeywords",
+                             "forgeStyles", "forgePreview", "forgeNone", "forgeNoNorm"):
                     self.assertEqual(again[name], late[name], name)
 
     def test_many_added_nodes_stay_cheap(self):

@@ -19,15 +19,16 @@
 
 Measured on the source code of each version: the share of the interface texts
 the WebUI's localization can translate that Language Diffusion translates, in
-all 10 languages. Texts no dictionary can reach (inline markup, text built on
-the spot, the browser's own dialogs) are not counted. The few left in English
-are kept on purpose: Stable Diffusion terms and short labels such as
-Hires. fix, Prompt S/R, Full, Tab or Automatic (see
+all 10 languages. Texts no dictionary can reach (text built on the spot, the
+browser's own dialogs) are not counted; blocks split by inline markup (bold
+words, links) are translated as whole blocks but are not counted either. The
+few left in English are kept on purpose: Stable Diffusion terms and short
+labels such as Hires. fix, Prompt S/R, Full, Tab or Automatic (see
 [Not translated](#not-translated-kept-in-english-on-purpose)).
 
 | WebUI | Version checked | Translated |
 |---|---|:---:|
-| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) | 2026-11-22 (6d5aa3bc) | **98.8 %** |
+| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) | 2026-12-01 (1d8acfe7) | **98.8 %** |
 | 🌐 [AUTOMATIC1111](https://github.com/AUTOMATIC1111/stable-diffusion-webui) | 1.10.1 | **99.1 %** |
 
 **Translated extensions**, by author:
@@ -37,6 +38,28 @@ Hires. fix, Prompt S/R, Full, Tab or Automatic (see
 | [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate) | v26.2.0+plus.10 | **99.6 %** |
 | [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [Metadata Removal](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) | v1.0.0 | **100 %** |
 | [AlUlkesh](https://github.com/AlUlkesh) | 📁 [Image Browser](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) | commit 4aff849 | **100 %** |
+| [DominikDoom](https://github.com/DominikDoom) | 🤝 [Tag Autocomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) | commit 42ad4a3 | **100 %** |
+| [KohakuBlueleaf](https://github.com/KohakuBlueleaf) | 🤝 [TIPO / DanTagGen](https://github.com/KohakuBlueleaf/z-tipo-extension) | commit 549a433 | **97.9 %** |
+| [LeonWGal](https://github.com/LeonWGal) | 🤝 [Agent Scheduler](https://github.com/LeonWGal/agent-scheduler-neo) | commit f14b0b8 | **97.4 %** |
+| [LeonWGal](https://github.com/LeonWGal) | 🤝 [Anima Ref Adapter](https://github.com/LeonWGal/anima-ref-adapter-neo) | commit 4ae0bce | **96.7 %** |
+| [LeonWGal](https://github.com/LeonWGal) | 🤝 [Booru Tags Gacha](https://github.com/LeonWGal/booru-tags-gacha) | commit f4414c0 | **100 %** |
+| [zixaphir](https://github.com/zixaphir) | 🤝 [Civitai Helper](https://github.com/zixaphir/Stable-Diffusion-Webui-Civitai-Helper) | commit 93ca8af | **100 %** |
+
+🤝 = community extension. What is left in English are the short words kept
+English on purpose, because a key renames its text anywhere on the page:
+*Key*, *Restart*, *Advanced*, *full* / *partial* and *Shuffle* (another
+extension or the WebUI shows them with another meaning). The paging words
+*Page* / *of* / *to* of Agent Scheduler's task grid stay English for the
+same reason; they come from the grid library bundled in its script, whose
+texts are not counted (its empty-list message and page size label are
+translated). The choices of
+Agent Scheduler's checkpoint menu (*Current Checkpoint*, *Runtime
+Checkpoint*, hidden by default) also stay English and are not counted: the
+extension reads them back as text when it queues a task. So does the label
+of TIPO's *Tag Prompt* box: Tag Autocomplete finds that box by its English
+label to offer tag completion there. Notifications that
+an extension draws outside the Gradio page, such as Agent Scheduler's,
+cannot be reached by any dictionary and are not counted.
 
 ---
 
@@ -96,21 +119,21 @@ Hires. fix, Prompt S/R, Full, Tab or Automatic (see
 > - Sign up to maintain your locale long-term if you'd like to —
 >   open an issue saying "I want to maintain `xx_XX`".
 >
-> Files to focus on, sorted by how much they would benefit from a
-> fresh native pass:
+> Files to review (all ten have the same keys; the measured coverage is
+> in [Translation coverage](#-translation-coverage)):
 >
-> | Locale | File | Coverage | What's needed |
-> |---|---|---|---|
-> | 🇮🇹 Italiano | [`it_IT.json`](localizations/it_IT.json) | ~88% | review polish |
-> | 🇪🇸 Español | [`es_ES.json`](localizations/es_ES.json) | ~88% | review polish |
-> | 🇫🇷 Français | [`fr_FR.json`](localizations/fr_FR.json) | ~88% | review polish |
-> | 🇩🇪 Deutsch | [`de_DE.json`](localizations/de_DE.json) | ~88% | review polish |
-> | 🇨🇳 简体中文 | [`zh_CN.json`](localizations/zh_CN.json) | ~88% | review polish |
-> | 🇯🇵 日本語 | [`ja_JP.json`](localizations/ja_JP.json) | ~88% | review polish |
-> | 🇧🇷 Português | [`pt_BR.json`](localizations/pt_BR.json) | ~88% | review polish, fresh translation |
-> | 🇷🇺 Русский | [`ru_RU.json`](localizations/ru_RU.json) | ~89% | review polish, fresh translation |
-> | 🇰🇷 한국어 | [`ko_KR.json`](localizations/ko_KR.json) | ~89% | review polish, fresh translation |
-> | 🇵🇱 Polski | [`pl_PL.json`](localizations/pl_PL.json) | ~88% | review polish, fresh translation |
+> | Locale | File | What's needed |
+> |---|---|---|
+> | 🇮🇹 Italiano | [`it_IT.json`](localizations/it_IT.json) | review polish |
+> | 🇪🇸 Español | [`es_ES.json`](localizations/es_ES.json) | review polish |
+> | 🇫🇷 Français | [`fr_FR.json`](localizations/fr_FR.json) | review polish |
+> | 🇩🇪 Deutsch | [`de_DE.json`](localizations/de_DE.json) | review polish |
+> | 🇨🇳 简体中文 | [`zh_CN.json`](localizations/zh_CN.json) | review polish |
+> | 🇯🇵 日本語 | [`ja_JP.json`](localizations/ja_JP.json) | review polish |
+> | 🇧🇷 Português | [`pt_BR.json`](localizations/pt_BR.json) | review polish |
+> | 🇷🇺 Русский | [`ru_RU.json`](localizations/ru_RU.json) | review polish |
+> | 🇰🇷 한국어 | [`ko_KR.json`](localizations/ko_KR.json) | review polish |
+> | 🇵🇱 Polski | [`pl_PL.json`](localizations/pl_PL.json) | review polish |
 >
 > **Don't know a listed language but want to add a new one?** See
 > [Adding a brand-new language](#adding-a-brand-new-language).
@@ -147,7 +170,7 @@ to **Stable Diffusion WebUI Forge — Neo**. It ships:
 
 - **Ten complete locale dictionaries** (Italian, Spanish, French, German,
   Simplified Chinese, Japanese, Brazilian Portuguese, Russian, Korean,
-  Polish), each translating 2856 UI strings end to end — labels,
+  Polish), each translating 3488 UI strings end to end — labels,
   dropdown choices, settings descriptions, tooltips, error messages,
   sub-tab names, modal text, for both the Forge Neo and the
   AUTOMATIC1111 1.10 core UI. Includes 517 keys covering the panel and
@@ -198,11 +221,12 @@ entry in the Quicksettings list — see [Uninstall](#uninstall).
 | 한국어 | `localizations/ko_KR.json` | 🇰🇷 | full seed translation |
 | Polski | `localizations/pl_PL.json` | 🇵🇱 | full seed translation |
 
-Each non-English JSON is approximately 258–368 KB and contains every
+Each non-English JSON is approximately 311–442 KB and contains every
 English UI string that Forge's localization system can match against,
 mapped to its translation in that locale — the Forge Neo and
-AUTOMATIC1111 core UI (2189 keys), ADetailer Ultimate (517 keys) and
-Metadata Removal + Image Browser (150 keys); extension keys are used only
+AUTOMATIC1111 core UI (2205 keys), ADetailer Ultimate (517 keys),
+Metadata Removal + Image Browser (150 keys) and six community
+extensions (616 keys); extension keys are used only
 if that extension is installed and are harmless otherwise. The core UI
 keys cover both hosts end to end, Gradio's own texts and the built-in
 extensions included, down to the hover tooltips that the hosts draw inside
@@ -422,7 +446,9 @@ entries are kept.
 - **All visible labels**: input fields, sliders, dropdowns, radio
   buttons, checkboxes, accordions.
 - **Dropdown choice values**: e.g. "Just resize" / "Crop and resize" /
-  "Resize and fill" / "Just resize (latent upscale)".
+  "Resize and fill" / "Just resize (latent upscale)", in the open list
+  (the closed box can show the picked choice in English, see
+  [Known limitations](#known-limitations)).
 - **Settings page**: section names, every setting label, every setting
   description and info text.
 - **Buttons**: Generate, Interrupt, Skip, Save, Send to img2img / inpaint
@@ -443,14 +469,20 @@ extensions themselves are never modified: every translation lives here,
 so installing or removing an extension can't affect it, and the
 extension stays English if Language Diffusion isn't installed.
 
-⭐ = first-party (same author as Language Diffusion).
+⭐ = first-party (same author as Language Diffusion). 🤝 = community extension.
 
 | Extension | Strings | Languages | Status |
 |-----------|:-------:|:---------:|--------|
-| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2189 | 10 | base coverage |
+| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2205 | 10 | base coverage |
 | ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 517 | **10 / 10** | ✅ verified |
 | ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.0.0 | 39 | **10 / 10** | ✅ verified |
 | 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 115 | **10 / 10** | ✅ verified |
+| 🤝 [**Agent Scheduler**](https://github.com/LeonWGal/agent-scheduler-neo) (Forge Neo fork) commit f14b0b8 | 55 | **10 / 10** | ✅ verified |
+| 🤝 [**Booru Tags Gacha**](https://github.com/LeonWGal/booru-tags-gacha) commit f4414c0 | 155 | **10 / 10** | ✅ verified |
+| 🤝 [**Anima Ref Adapter**](https://github.com/LeonWGal/anima-ref-adapter-neo) commit 4ae0bce | 86 | **10 / 10** | ✅ verified |
+| 🤝 [**TIPO / DanTagGen**](https://github.com/KohakuBlueleaf/z-tipo-extension) commit 549a433 | 52 | **10 / 10** | ✅ verified |
+| 🤝 [**Civitai Helper**](https://github.com/zixaphir/Stable-Diffusion-Webui-Civitai-Helper) commit 93ca8af | 123 | **10 / 10** | ✅ verified |
+| 🤝 [**Tag Autocomplete**](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) commit 42ad4a3 (settings and suggestion popup; also the copy bundled in Lobe Theme Neo) | 145 | **10 / 10** | ✅ verified |
 
 **Languages** (all 10 covered for every extension above):
 🇮🇹 Italiano · 🇪🇸 Español · 🇫🇷 Français · 🇩🇪 Deutsch · 🇨🇳 简体中文 ·
@@ -461,8 +493,37 @@ extension stays English if Language Diffusion isn't installed.
   only in a beta of an extension ship in a separate beta pre-release of
   Language Diffusion. See [Releases](#releases) for what each published
   release covers.
+- 🤝 = community extension. The dictionaries of the first five were
+  contributed by [LeonWGal](https://github.com/LeonWGal)
+  ([PR #1](https://github.com/xXIlRizzoXx/sd-webui-language-diffusion/pull/1)),
+  then checked against each extension's source and reviewed in all 10
+  languages; Civitai Helper was then completed and Tag Autocomplete added
+  the same way. In the *Strings* column a text is counted under the
+  extension that shows it (Agent Scheduler only reads some of TIPO's
+  labels, so they count under TIPO); a text shared by several of these
+  extensions is counted once, under the first of them in the table, so the
+  six rows add up to the community keys. One-word texts that the WebUI or
+  another extension also shows with another meaning stay English on
+  purpose, since a key translates its text anywhere on the page: *full* /
+  *partial*, *Key*, *Shuffle*, *Advanced*, *Auto* and *Restart*. The
+  paging words *Page* / *of* / *to* of Agent Scheduler's task grid stay
+  English too; its empty-list message and page size label are translated.
+  Agent Scheduler's pop-up notifications are drawn outside the Gradio page,
+  where no dictionary can reach them, and stay English too. The choices of
+  Agent Scheduler's checkpoint menu (*Current Checkpoint*, *Runtime
+  Checkpoint*, hidden by default) and the label of TIPO's *Tag Prompt* box
+  stay English as well: Agent Scheduler reads the choices back as text
+  when it queues a task, and Tag Autocomplete finds that box by its
+  English label to offer tag completion there. The browser's own
+  confirmation and input dialogs of Civitai Helper (remove or rename a
+  model, download a new version) and Agent Scheduler (clear the queue or
+  the history, queue with a task name) are drawn by the browser outside
+  the page, where no dictionary can reach them, and stay English too.
+  The choice shown in a closed dropdown of these extensions can stay
+  English after you pick it in the translated list: see
+  [Known limitations](#known-limitations).
 - **10 / 10** = every translatable string of that extension is translated
-  in all 10 languages (the exceptions are listed below).
+  in all 10 languages (the exceptions are listed in these notes).
 - **verified** = every string was checked against the extension's
   source and cross-checked for consistency across the locales. Like the
   rest of the dictionaries, the translations are machine-assisted and
@@ -584,19 +645,19 @@ it does not invent a new system. The flow is:
    Each JSON file is registered under its filename stem (`it_IT`,
    `es_ES`, ...) and added to the **Localization** dropdown options.
 
-2. **When you pick a language and reload**: Forge serializes the
+3. **When you pick a language and reload**: Forge serializes the
    selected JSON into a global JavaScript object,
    `window.localization = {english_string: translated_string, ...}`,
    and injects it into the page.
 
-3. **DOM translation pass**: Forge's stock script
+4. **DOM translation pass**: Forge's stock script
    `javascript/localization.js` walks the entire DOM tree and replaces
    any text node whose value matches a key in `window.localization`
    with the corresponding translated value. This happens once on page
    load, then again whenever the DOM changes (it uses a
    `MutationObserver`).
 
-4. **Flag decoration**: this extension's
+5. **Flag decoration**: this extension's
    `javascript/forge_language_flags.js` runs on page load. It finds
    the **Localization** dropdown (by its element id
    `setting_localization`), then:
@@ -622,7 +683,7 @@ it does not invent a new system. The flow is:
    is **no** document-wide observer, so tab switches in the UI stay
    smooth.
 
-5. **Tooltip fix**: Forge's `javascript/hints.js` builds a `titles`
+6. **Tooltip fix**: Forge's `javascript/hints.js` builds a `titles`
    dictionary at startup, keyed by the **English** label of each
    tooltip-bearing control. About 1 s after an element is added or
    changed (a debounced DOM observer), it looks up
@@ -648,7 +709,7 @@ it does not invent a new system. The flow is:
    labels, and `hints.js` translates the tooltip text itself through
    `localization[titles[...]]`.
 
-6. **Nested tooltips**: `localization.js` translates the `title` only of
+7. **Nested tooltips**: `localization.js` translates the `title` only of
    the node a DOM change adds, then walks the text nodes under it. HTML
    that the hosts insert as one block (the Forge canvas toolbar, the
    Extra Networks buttons, the image viewer, the VRAM usage line, the
@@ -666,7 +727,14 @@ it does not invent a new system. The flow is:
    is recommended if changed often)`): the markup splits the sentence into
    several text nodes, so `localization.js` cannot match it. The same file
    matches such a block on its whole text and writes the translation, bold
-   and links included.
+   and links included. Both hosts' `localization.js` also skip every text
+   with an emoji in it (`🎲 Set [gacha]`, `What directory the [📂] button
+   opens`): the same file translates those texts when they are exactly a
+   key, so they do not depend on another extension. A text that Gradio
+   rewrites on the node already there (a button whose value the server
+   changes, such as Booru Tags Gacha's `Check sites` / `Checking…`) adds no
+   node, so `localization.js` never sees it: the same file watches such
+   text changes and translates the new text when it is exactly a key.
 
 That's the entire system: the dictionaries and scripts above, plus the
 startup script described under
@@ -691,16 +759,16 @@ sd-webui-language-diffusion/
 │   ├── forge_language_flags.js            ← flag decorator for the dropdown
 │   └── hints_i18n_patch.js                ← tooltip alias bridge, nested tooltips
 └── localizations/
-    ├── it_IT.json    ← Italiano                  ~285 KB
-    ├── es_ES.json    ← Español                   ~288 KB
-    ├── fr_FR.json    ← Français                  ~293 KB
-    ├── de_DE.json    ← Deutsch                   ~285 KB
-    ├── zh_CN.json    ← Simplified Chinese        ~258 KB
-    ├── ja_JP.json    ← 日本語                     ~302 KB
-    ├── pt_BR.json    ← Português (Brasil)        ~284 KB
-    ├── ru_RU.json    ← Русский                   ~368 KB
-    ├── ko_KR.json    ← 한국어                     ~286 KB
-    └── pl_PL.json    ← Polski                    ~279 KB
+    ├── it_IT.json    ← Italiano                  ~342 KB
+    ├── es_ES.json    ← Español                   ~347 KB
+    ├── fr_FR.json    ← Français                  ~353 KB
+    ├── de_DE.json    ← Deutsch                   ~343 KB
+    ├── zh_CN.json    ← Simplified Chinese        ~311 KB
+    ├── ja_JP.json    ← 日本語                     ~364 KB
+    ├── pt_BR.json    ← Português (Brasil)        ~341 KB
+    ├── ru_RU.json    ← Русский                   ~442 KB
+    ├── ko_KR.json    ← 한국어                     ~344 KB
+    └── pl_PL.json    ← Polski                    ~335 KB
 ```
 
 ### `install.py`
@@ -899,7 +967,7 @@ The script is idempotent and re-entrant. If Forge ever repopulates
 hot-swap feature), running `attempt()` again just overwrites the
 aliases with the same values — no double-injection, no leaks.
 
-The same file also translates tooltips nested in inserted HTML (step 6
+The same file also translates tooltips nested in inserted HTML (step 7
 of [How it works internally](#how-it-works-internally)):
 
 1. An `onUiUpdate` callback looks at every element **below** each node
@@ -923,6 +991,23 @@ included. A bold word that `localization.js` already translated on its own
 is matched too. It writes only when the text is such a key and the result
 differs from what it last wrote on that element, so a second pass changes
 nothing. Settings help lines are keyed as drawn: `(…)`, with the markup.
+
+A fourth part translates texts with an emoji in them, which both hosts'
+`localization.js` skip on purpose (its `re_emoji` test): Booru Tags Gacha's
+buttons such as `🎲 Set [gacha]`, and Settings labels such as `What
+directory the [📂] button opens`. A text node that holds an emoji and whose
+trimmed text is exactly a key gets its translation, under the host's other
+rules (never in a script, style or text box, nor in the menus the host leaves
+alone). It writes only when the translation differs and is not itself a key,
+so a second pass, or another extension that does the same (ADetailer
+Ultimate), finds nothing left to do. The same part also watches, with a
+`MutationObserver` on `gradioApp()` limited to text changes, the texts
+Gradio rewrites in place (a button whose value the server changes, such
+as Booru Tags Gacha's `Check sites` / `Checking…`): the new text gets its
+translation under the same rules, never in an editable area, and a text
+that is already a translation, or already shows it (`Model:` translated as
+the same word plus a space), is left alone, so its own writes and
+`localization.js`'s never loop.
 
 `aria-label` is left alone, as `localization.js` does. It adds no Gradio
 event listener and does nothing when no language is selected.
@@ -1118,8 +1203,10 @@ below uses Dutch, `nl_NL`):
 
 6. (Optional) Open a PR adding the new locale to this extension so
    other users benefit. Before opening it, add the new code to
-   `EXPECTED_LOCALES` in `tests/test_locales.py`, update the locale
-   count and the locale lists in this README (the figures are checked
+   `EXPECTED_LOCALES` in `tests/test_locales.py` (and the language's
+   name for "trigger words" to `TRIGGER_WORDS` in the same file),
+   update the locale count and the locale lists in this README (the
+   figures are checked
    by `tests/test_docs.py`), and run the unit tests from the
    repository folder, once per WebUI, with that WebUI's own Python and
    `LD_HOST_ROOT` set to that WebUI's folder (Node.js on `PATH` for the
@@ -1240,6 +1327,23 @@ with the WebUI fork name and version.
   *Reset ADetailer settings* and the preset preview summary under
   *Saved presets* (Markdown built around the preset's values) stay
   English: they are not missing translations.
+- Agent Scheduler's pop-up notifications are drawn outside the Gradio page,
+  where no dictionary can reach them: they stay English and are not
+  missing translations.
+- The choices *Current Checkpoint* / *Runtime Checkpoint* of Agent
+  Scheduler's checkpoint menu and the label of TIPO's *Tag Prompt* box
+  stay English by design: Agent Scheduler reads the choices back as text,
+  and Tag Autocomplete finds that box by its English label.
+- The browser's own confirmation and input dialogs of Civitai Helper
+  (remove or rename a model, download a new version) and Agent Scheduler
+  (clear the queue or the history, queue with a task name) are drawn by
+  the browser outside the page, where no dictionary can reach them: they
+  stay English and are not missing translations.
+- The choice shown in a closed dropdown (for example in Booru Tags Gacha,
+  TIPO, Civitai Helper or Agent Scheduler) can stay English after you
+  pick it in the translated list; the open list is translated and the
+  value sent is the same. This is a known limit, not a missing
+  translation: see [Known limitations](#known-limitations).
 - Some labels are constructed at runtime from translated fragments —
   let me know which ones,
   [open an issue](https://github.com/xXIlRizzoXx/sd-webui-language-diffusion/issues).
@@ -1317,6 +1421,25 @@ Then, if you don't want the dropdown in the top bar, open
   other extensions (third-party node packs, custom scripts) are
   unaffected and remain in their original language.
 
+- **The choice shown in a closed dropdown.** The open list of a
+  dropdown is translated, but the choice shown in the closed box is the
+  text of its input field, which the WebUI's translation never touches:
+  Gradio writes the English choice back into it each time you pick one
+  or leave the box. So the closed box can show in English the choice you
+  just picked in the translated list (in the menus of Booru Tags Gacha,
+  TIPO, Civitai Helper or Agent Scheduler, for example). On Forge Neo,
+  ADetailer Ultimate, when installed, translates these boxes once when
+  the page loads (and those of its own panel again after each pick);
+  without it they show English from the start. On AUTOMATIC1111 it does
+  not (it looks only for the Gradio 4 dropdowns of Forge Neo), so there
+  these boxes show English from the start, with or without it. Only the
+  text in the box differs: the value sent to the WebUI is the same.
+  Language Diffusion does not rewrite the boxes of the community
+  extensions, because some of them read that text back (Agent
+  Scheduler, for example); on AUTOMATIC1111 it rewrites only those of the
+  ADetailer panels and of Settings > ADetailer
+  (see `javascript/adetailer_ordinal_i18n.js`).
+
 - **Translation quality.** The seed translations are machine-assisted
   with manual sanity passes. They are correct enough to ship but will
   benefit from native-speaker refinement — see
@@ -1363,6 +1486,10 @@ the MIT copyright and permission notice; contributions back are
 appreciated.
 
 ### Translation contributors
+
+- [LeonWGal](https://github.com/LeonWGal): the Agent Scheduler, Booru Tags
+  Gacha, Anima Ref Adapter, TIPO / DanTagGen and Civitai Helper
+  dictionaries ([PR #1](https://github.com/xXIlRizzoXx/sd-webui-language-diffusion/pull/1)).
 
 > _Native-speaker reviewers will be acknowledged here as they help
 > improve the locale dictionaries. Open an

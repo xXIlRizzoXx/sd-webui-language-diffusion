@@ -1,16 +1,20 @@
 // Runs javascript/hints_i18n_patch.js on a tiny fake DOM that understands
 // innerHTML, with a stand-in for the WebUI's localization.js (it translates
-// a text node only when its whole trimmed text is a key), and prints the
+// a text node only when its whole trimmed text is a key, and skips text with
+// an emoji, as both hosts do), and prints the
 // innerHTML of every test element after each step, one JSON object per step.
 // usage: node markup_sim.js <patch.js> <locale.json>
 //
 // The page has: a Settings help line "(… <b>…</b> …)" as Forge draws it
-// (span.info), the same line inserted after load, a help line whose bold
+// (span.info), the same line inserted after load with two Forge Settings
+// lists (bold choice names, one <li> each), a help line whose bold
 // word the WebUI already translated on its own, the SD upscale <p> block in
 // its gr.HTML wrapper, the A1111 help line with a link (div.settings-comment
 // > span.info), the Forge Settings note in bold (OptionHTML, a gr.HTML
-// wrapper), and two lines that must stay as they are (bold text that is no
-// key, and a plain text node that is a key).
+// wrapper), community extension blocks (Civitai Helper's Batch Download
+// help as both hosts' Gradio draw it, Tag Autocomplete's help lines), and
+// two lines that must stay as they are (bold text that is no key, and a
+// plain text node that is a key).
 "use strict";
 const fs = require("fs");
 const vm = require("vm");
@@ -150,6 +154,32 @@ const els = {
     note: new El("DIV", { class: "prose" }),
     // A long Forge note: its first sentence is a key the WebUI translates at load.
     profiler: new El("DIV", { class: "prose" }),
+    // Community extensions: a Booru Tags Gacha guide line (code + strong, written
+    // in Russian) and the Civitai Helper browser tip, whose <code>Apply</code>
+    // the WebUI translates on its own at load.
+    gachaLi: new El("LI"),
+    civitaiTip: new El("P"),
+    // TIPO's timing line and Booru's final tip: markdown _..._ / *...*, an <em>
+    // inside a <p>; and a Tag Autocomplete help line with a link.
+    tipoP: new El("P"),
+    gachaTipP: new El("P"),
+    tacInfo: info('(See <a href="https://github.com/DominikDoom/a1111-sd-webui-tagcomplete#-features" target="_blank">' +
+        "README</a> for supported extensions)"),
+    // Civitai Helper's Batch Download help (gr.Markdown): its paragraph and
+    // list as Gradio 4 (Forge Neo) draws them, line breaks kept in the text,
+    // and as Gradio 3.41 (A1111) draws them, every line break a <br>.
+    civParaG4: new El("P"),
+    civParaG3: new El("P"),
+    civList: new El("UL"),
+    civSubfolderG3: new El("LI"),
+    // Tag Autocomplete's Dropdown help lines, drawn by A1111 only: bold choice
+    // names, and a link after a bare "&" (the HTML as the extension writes it).
+    tacFrequency: info("(<b>Logarithmic (weak)</b>: Will respect the base order and slightly prefer often used tags; " +
+        "<b>Logarithmic (strong)</b>: Same as Logarithmic (weak), but with a stronger bias; " +
+        "<b>Usage first</b>: Will list used tags by frequency before all others)"),
+    tacKeywords: info("(Will use & prefer the native activation keywords settable in the extra networks UI. Other " +
+        'functionality requires the <a href="https://github.com/mix1009/model-keyword" target="_blank">model-keyword</a> ' +
+        "extension to be installed, but will work with it disabled.)"),
     plain: new El("SPAN", {}, [new Text("Width")]),
     // A help line text inside a label that also holds a checkbox: never rewritten.
     boxed: new El("LABEL"),
@@ -168,9 +198,49 @@ els.profiler.innerHTML =
     'The file can be viewed in <a href="chrome:tracing">Chrome</a> or on the <a href="https://ui.perfetto.dev/">Perfetto</a> website.\n' +
     "<br><b>Warning:</b> Writing profile can take up to 30 seconds, and the file itself can be around 500MB in size.";
 writes.delete(els.profiler);
+els.gachaLi.innerHTML =
+    "<code>[gacha-oa]</code> — <strong>ТОЛЬКО имя автора/художника</strong> (Only Artist). " +
+    "Остальной текст промпта остается общим для всех кадров.";
+writes.delete(els.gachaLi);
+els.civitaiTip.innerHTML =
+    "Tip: You can save your choices as defaults by selecting the options you'd like and then going to " +
+    "<code>Settings -&gt; Other -&gt; Defaults</code> and hitting <code>Apply</code>!";
+writes.delete(els.civitaiTip);
+els.tipoP.innerHTML =
+    "<em>Prompt upsampling will be applied to <strong>all images in batch</strong>, <strong>after</strong> " +
+    "sd-dynamic-promps and the webui's styles feature are applied</em>";
+writes.delete(els.tipoP);
+els.gachaTipP.innerHTML =
+    "<em>Совет: Чтобы получить 4 совершенно разные картинки в батче, нажмите кнопку " +
+    "<code>🎲 Set [gacha] (Full Roll per Image)</code> или напишите в окне промпта только <code>[gacha]</code>!</em>";
+writes.delete(els.gachaTipP);
+const civPara =
+    'Add URLs to the textbox, one per line, or enter them individually to the helper form to download multiple models. ' +
+    'You can also add additional parameters by adding "::" after the URL, followed by a parameter.\n' +
+    "Currently supported parameters:";
+const civSubfolder =
+    "<code>Subfolder</code>: Downloads the model files to a specified subdirectory of the model type folder. " +
+    "A lora with <code>Subfolder=style</code> will download to <code>models/Lora/style</code>. " +
+    "This option will fail if the subfolder does not already exist.\n" +
+    "e.g., <code>https://civitai.com/models/XXXXXX::AllFiles::AllModels</code> would download every file from every " +
+    "version of a model with ID <code>XXXXXX</code>.\nParameters are not case-senstive.";
+els.civParaG4.innerHTML = civPara;
+writes.delete(els.civParaG4);
+els.civParaG3.innerHTML = civPara.replace("\n", "<br>");
+writes.delete(els.civParaG3);
+els.civList.innerHTML =
+    "\n<li><code>AllFiles</code>: Downloads all model files, including unsupported files, from a model.</li>\n" +
+    "<li><code>AllVersions</code>: Downloads every version of a model.</li>\n" +
+    "<li>" + civSubfolder + "</li>\n";
+writes.delete(els.civList);
+els.civSubfolderG3.innerHTML = civSubfolder.replace(/\n/g, "<br>");
+writes.delete(els.civSubfolderG3);
 const comment = new El("DIV", { class: "settings-comment" }, [els.gallery]);
 Object.entries(els).forEach(([k, e]) => app.appendChild(k === "gallery" ? comment : e, true));
 els.upscaleP = els.upscaleWrap.children[0];
+els.tipoEm = els.tipoP.children[0];
+els.gachaTip = els.gachaTipP.children[0];
+[els.civAllFiles, els.civAllVersions, els.civSubfolder] = els.civList.children;
 pending.length = 0;
 
 const uiUpdate = [];
@@ -188,12 +258,14 @@ const document = {
         return { nextNode: () => (i < nodes.length ? nodes[i++] : null) };
     },
 };
-// The WebUI's localization.js: whole text nodes only, never across tags.
+// The WebUI's localization.js: whole text nodes only, never across tags,
+// never a text with an emoji (re_emoji).
+const reEmoji = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{1F9B0}-\u{1F9B3}]/u;
 function localizeTextNodes(root) {
     const w = document.createTreeWalker(root);
     for (let n; (n = w.nextNode()); ) {
         const t = n.textContent.trim();
-        if (t && window.localization[t] !== undefined) n.textContent = n.textContent.replace(t, window.localization[t]);
+        if (t && !reEmoji.test(t) && window.localization[t] !== undefined) n.textContent = n.textContent.replace(t, window.localization[t]);
     }
 }
 const window = {
@@ -239,9 +311,26 @@ docListeners.filter((l) => l.t === "DOMContentLoaded").forEach((l) => l.cb());
 flush();
 report("load");
 
-// Step 2: a help line inserted after load (Settings drawn later).
+// Step 2: a help line inserted after load (Settings drawn later), and two
+// Forge Settings lists (OptionInfo(...).html) as ui_settings_hints.js inserts
+// them: a div.settings-comment filled before it is added, bold choice names.
 els.late = info("(in megapixels; only affect <b>X/Y/Z Plot</b>)");
 app.appendChild(els.late);
+const forgeStyles = new El("DIV", { class: "settings-comment" });
+forgeStyles.innerHTML =
+    "\n<ul style='margin-left: 1.5em'>\n<li><b>Ignore:</b> keep prompt and styles dropdown as it is</li>\n" +
+    "<li><b>Approx NN</b>: legacy preview method</li>\n</ul>\n                ";
+const forgeEmphasis = new El("DIV", { class: "settings-comment" });
+forgeEmphasis.innerHTML =
+    "\n        <ul style='margin-left: 1.5em'><li>\n            " +
+    "<b>None</b>: disable Emphasis and treat parentheses as literal characters</li><li>" +
+    "<b>No norm</b>: implementation without normalization (for SD1/SDXL only)\n        </li></ul>\n            ";
+[forgeStyles, forgeEmphasis].forEach((e) => writes.delete(e));
+pending.splice(pending.length - 2);
+[els.forgeStyles, els.forgePreview] = forgeStyles.children[0].children;
+[els.forgeNone, els.forgeNoNorm] = forgeEmphasis.children[0].children;
+app.appendChild(forgeStyles);
+app.appendChild(forgeEmphasis);
 flush();
 report("late");
 

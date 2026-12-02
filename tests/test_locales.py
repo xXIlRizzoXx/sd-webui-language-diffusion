@@ -11,10 +11,18 @@ import os
 import re
 import unittest
 
+from _host import HOST_ROOT
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCALE_DIR = os.path.join(REPO, "localizations")
 FLAGS_JS = os.path.join(REPO, "javascript", "forge_language_flags.js")
 EXPECTED_LOCALES = {"it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR", "ru_RU", "ko_KR", "pl_PL"}
+# Each language's name for "trigger words" (a new language adds its own).
+TRIGGER_WORDS = {"it_IT": "parole trigger", "es_ES": "palabras trigger", "fr_FR": "mots trigger",
+                 "de_DE": "Trigger-Wörter", "zh_CN": "触发词", "ja_JP": "トリガーワード", "pt_BR": "palavras trigger",
+                 "ru_RU": "триггерные слова", "ko_KR": "트리거 단어", "pl_PL": "słowa trigger"}
+TAC_TEXT_AREAS_JS = ("extensions", "a1111-sd-webui-tagcomplete", "javascript", "_textAreas.js")
+AGENT_SCHEDULER_JS = ("extensions", "agent-scheduler-neo", "javascript", "agent-scheduler.iife.js")
 
 
 def _no_duplicates(pairs):
@@ -200,7 +208,8 @@ class LocaleFileTests(unittest.TestCase):
         # localization.js trims the text node and writes the bare value back,
         # so a space the layout needs ("Time taken: <span>", "<b>A</b> and
         # <b>B</b>", "images <a>[wiki]</a>") must be part of the value.
-        trailing = ["Time taken:",
+        # "Model:" is Civitai Helper's "<b>Model: <a>name</a></b>" line.
+        trailing = ["Time taken:", "Model:",
                     "Train an embedding or Hypernetwork; you must specify a directory with a set of 1:1 ratio images"]
         for code, (_, data) in self.locales.items():
             for key in trailing:
@@ -461,6 +470,254 @@ class LocaleFileTests(unittest.TestCase):
                         self.assertIn(word, label)
                 ending = data["Preferred VAE: refresh"][len(data["Preferred VAE"]):]
                 self.assertEqual(data["Preferred VAE / Text Encoder: refresh"], label + ending)
+
+    def test_community_extension_keys_skip_words_shared_with_the_webui(self):
+        # PR #1 (LeonWGal) added Agent Scheduler, Booru Tags Gacha, Anima Ref
+        # Adapter, TIPO and Civitai Helper. A key matches its text anywhere on
+        # the page, so these one-word texts stay out: they would also rename
+        # the WebUI's own controls (precision full/half/autocast, the
+        # Shuffle ControlNet type, Image Browser's Key/Value table, Forge
+        # Couple's Basic/Advanced/Mask, the Restart sampler) or leave a
+        # choice group half translated (Anima's full/partial).
+        for code, (_, data) in self.locales.items():
+            for key in ("full", "partial", "Key", "Shuffle", "Advanced", "Restart", "Auto"):
+                with self.subTest(locale=code, key=key):
+                    self.assertNotIn(key, data)
+            for key in ("Agent Scheduler", "Booru Tags Gacha", "Ref 1", "Reference 4", "TIPO",
+                        "Add an interface for browsing Civitai and downloading models within WebUI",
+                        "Browse and Search Civitai", "Tag Autocomplete", "Lobe Autocomplete",
+                        "Show live tag translation below prompt",
+                        "Upsample with the seed of the image being generated, so the prompt tracks the image "
+                        "instead of needing its own seed."):
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(key, data)
+
+    def test_agent_scheduler_checkpoint_choices_stay_english(self):
+        # Agent Scheduler's enqueue script reads the value of its (hidden by
+        # default) checkpoint menu and compares it with "Current Checkpoint";
+        # ADetailer Ultimate's script writes the translation of every key into
+        # the value of the page's dropdown inputs, so a key would enqueue the
+        # translated text as the checkpoint name instead of the chosen model.
+        for code, (_, data) in self.locales.items():
+            for key in ("Current Checkpoint", "Runtime Checkpoint"):
+                with self.subTest(locale=code, key=key):
+                    self.assertNotIn(key, data)
+
+    def test_agent_scheduler_grid_texts_are_translated(self):
+        # Agent Scheduler's task lists are a data grid bundled in its script,
+        # drawn inside the Gradio page: the empty-list overlay (the normal
+        # state of the queue) and the page size label need a key. The paging
+        # words Page / of / to stay English on purpose, like the other
+        # one-word texts. The texts are also read from the host's bundle when
+        # Agent Scheduler is installed.
+        texts = {"noRowsToShow": "No Rows To Show", "pageSizeSelectorLabel": "Page Size:"}
+        path = os.path.join(HOST_ROOT, *AGENT_SCHEDULER_JS) if HOST_ROOT else ""
+        if path and os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                source = f.read()
+            for name, text in texts.items():
+                with self.subTest(bundle=name):
+                    self.assertIn(f'("{name}","{text}")', source)
+        for code, (_, data) in self.locales.items():
+            for text in texts.values():
+                with self.subTest(locale=code, key=text):
+                    self.assertTrue(text in data, f"{text!r} is not a key")
+                    self.assertNotEqual(data[text], text)
+            with self.subTest(locale=code, key="Page Size: colon"):
+                self.assertRegex(data.get("Page Size:", ""), r"[:：]$")
+            for word in ("Page", "of", "to"):
+                with self.subTest(locale=code, word=word):
+                    self.assertFalse(word in data, f"{word!r} is a key")
+
+    def test_tag_autocomplete_label_selectors_stay_english(self):
+        # Tag Autocomplete finds the text boxes of extensions without an
+        # elem_id (TIPO's "Tag Prompt" box, for example) by comparing the
+        # text of the label next to them with an English selector, once,
+        # after the page is translated: a key for that label stops the tag
+        # completion in that box. The selectors are also read from the
+        # host's Tag Autocomplete when it is installed. Image Browser's two
+        # keyword search labels are keys since an earlier release and are
+        # not covered here.
+        selectors = {"Found tags", "Tag Prompt"}
+        path = os.path.join(HOST_ROOT, *TAC_TEXT_AREAS_JS) if HOST_ROOT else ""
+        if path and os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                source = f.read()
+            blocks = re.findall(r'"hasIds"\s*:\s*false\s*,\s*"selectors"\s*:\s*\[(.*?)\]', source, re.S)
+            self.assertTrue(blocks)
+            for block in blocks:
+                selectors.update(re.findall(r'"([^"]+)"', block))
+        selectors -= {"Filename keyword search", "EXIF keyword search"}
+        for code, (_, data) in self.locales.items():
+            for text in sorted(selectors):
+                with self.subTest(locale=code, text=text):
+                    self.assertFalse(text in data, f"{text!r} is a key")
+            # The placeholder of TIPO's box is not a selector: it stays translated.
+            with self.subTest(locale=code, text="placeholder"):
+                self.assertTrue("Tag Prompt for TIPO (Put Tags to Prompt region)" in data)
+            # TIPO's setting that hides the box names it as the page shows it.
+            with self.subTest(locale=code, text="setting"):
+                setting = data["Disable extra input for TIPO, Natural Language Prompt and Tag Prompt will be hidden. "
+                               "(UI Reload Needed)"]
+                self.assertIn("Tag Prompt", setting)
+                self.assertIn(data["Natural Language Prompt"], setting)
+
+    def test_community_settings_info_lines_keep_their_parentheses(self):
+        # Forge and A1111 render OptionInfo(...).info(text) as
+        # <span class='info'>(text)</span>, so the key must carry the
+        # parentheses. Booru Tags Gacha's info lines were added bare and
+        # never matched anything on the page.
+        for code, (_, data) in self.locales.items():
+            for text in ("Account login name. Required together with API key for unlimited tags.",
+                         "Optional username.",
+                         "Comma-separated tags to always exclude from booru search rolls.",
+                         "Comma-separated tags to strip from prompts during generation or prompt transfer.",
+                         "When checked, every generation automatically rolls distinct tags for every image "
+                         "in your batch."):
+                with self.subTest(locale=code, text=text[:30]):
+                    self.assertIn("(" + text + ")", data)
+                    self.assertNotIn(text, data)
+                    self.assertTrue(data["(" + text + ")"].startswith("("))
+                    self.assertTrue(data["(" + text + ")"].endswith(")"))
+
+    def test_any_is_shared_by_tags_logic_and_booru_rating_without_clashing_with_all(self):
+        # One key serves Forge's Tags Logic radio (any / all) and the Rating
+        # menu of Booru Tags Gacha (any / safe / ...): the wording must fit
+        # both, and never be the word used for "all".
+        for code, (_, data) in self.locales.items():
+            with self.subTest(locale=code):
+                self.assertNotEqual(data["any"], data["all"])
+
+    def test_community_extension_messages_and_states_are_translated(self):
+        # Inventory of 27/11/2026: texts the six community extensions show but
+        # the first dictionaries missed (pop-up messages, the Check sites table
+        # of Booru Tags Gacha, the [Anima Ref] X/Y/Z axes, grid tooltips, the
+        # Tag Autocomplete popup). Placeholders and line breaks must survive.
+        keep = {
+            "Prompt set to [gacha]! Every image in your batch will receive a unique random roll.": "[gacha]",
+            "Added [gacha-wa] (Without Artist / Без автора)! Batch images will get unique tags & character, "
+            "keeping your artist untouched.": "[gacha-wa]",
+            "[Anima Ref] SnapRef Weight": "[Anima Ref] ",
+            "✓ Applied: ER SDE / Simple / 30 steps / CFG 4.5": "ER SDE",
+            "✨ Frequent tag. Ctrl/Cmd + click to reset usage count.": "✨",
+            "] Do not use this option if you have made changes with the metadata editor without backing up "
+            "your data!!": "] ",
+        }
+        plain = ("Run", "Requeue", "Queue with all checkpoints", "Signed in", "Rate limited", "Unsupported engine",
+                 "Checking site APIs and saved credentials…", "Select an Anima checkpoint to use Anima Ref Adapter.",
+                 "Original Prompt Loaded.", "Scanning...", "New Version:", "Custom tag", "Wildcard file")
+        # Anima Ref Adapter's preset badge, "Custom" once a slider is moved by hand.
+        badges = ("Balanced", "Turbo / Fast", "Strong likeness", "High guidance", "Custom")
+        multiline = [k for k in self.locales["it_IT"][1] if "\n" in k and k.startswith(("stitch: glue", "Add URLs"))]
+        for code, (_, data) in self.locales.items():
+            for key in plain:
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(key, data)
+            for key in badges:
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(key, data)
+                    self.assertNotEqual(data[key], key)
+            for key, part in keep.items():
+                with self.subTest(locale=code, key=key[:30]):
+                    self.assertIn(key, data)
+                    self.assertIn(part, data[key])
+            self.assertEqual(len(multiline), 2)
+            for key in multiline:
+                with self.subTest(locale=code, key=key[:30]):
+                    self.assertEqual(data[key].count("\n"), key.count("\n"))
+            for word in ("stitch:", "attention:", "blend:"):
+                with self.subTest(locale=code, word=word):
+                    self.assertIn(word, data[multiline[0] if multiline[0].startswith("stitch") else multiline[1]])
+
+    def test_markdown_lines_are_keys_for_gradio_3_too(self):
+        # Gradio 4 (Forge Neo) keeps a single line break of a gr.Markdown
+        # paragraph inside one text node; Gradio 3.41 (A1111) turns it into
+        # <br>, so each line is a text node of its own and needs its own key,
+        # with the same words as the matching line of the whole key.
+        civitai = [k for k in self.locales["it_IT"][1] if k.startswith("Add URLs") and "\n" in k]
+        self.assertEqual(len(civitai), 1)
+        for code, (_, data) in self.locales.items():
+            for key in civitai:
+                lines = data[key].split("\n")
+                for i, line in enumerate(key.split("\n")):
+                    with self.subTest(locale=code, line=line[:30]):
+                        self.assertIn(line, data)
+                        self.assertEqual(data[line], lines[i])
+
+    def test_anima_status_line_label_is_translated(self):
+        # Anima Ref Adapter's status line is "**Active references** · Ref 1":
+        # the bold label is a whole text node, in each language's word for
+        # the references.
+        for code, (_, data) in self.locales.items():
+            with self.subTest(locale=code):
+                self.assertIn("Active references", data)
+                self.assertNotEqual(data["Active references"], "Active references")
+                self.assertIn(data["References"].lower(), data["Active references"].lower())
+
+    def test_trigger_words_have_one_name_per_language(self):
+        # Civitai Helper and Tag Autocomplete are installed together: the same
+        # words must have the same name in both, as the core's LoRA triggers.
+        keys = ("Add Trigger Words", "Add trigger words to prompt",
+                "Try to add known trigger words for LORA/LyCO models",
+                "Fetch trigger words from CivitAI if not found in local .json")
+        for code, (_, data) in self.locales.items():
+            term = TRIGGER_WORDS.get(code)
+            with self.subTest(locale=code):
+                self.assertIsNotNone(term, "add this language's name for trigger words to TRIGGER_WORDS "
+                                           "in tests/test_locales.py")
+            for key in keys if term else ():
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(term, data[key])
+        # Agent Scheduler's Polish bookmark filter, like its buttons and setting.
+        pl = self.locales["pl_PL"][1]
+        for key in ("Bookmarked", "Bookmark", "Unbookmark", "Auto delete queue history (bookmarked tasks excluded)"):
+            with self.subTest(key=key):
+                self.assertIn("zakład", pl[key])
+
+    def test_a_new_language_gets_a_hint_not_a_key_error(self):
+        # A contributor adding a language copies a dictionary under a new
+        # code: the per-language check must fail once, saying what to add.
+        class NewLanguage(LocaleFileTests):
+            locales = dict(self.locales, xx_XX=self.locales["it_IT"])
+
+        result = unittest.TestResult()
+        NewLanguage("test_trigger_words_have_one_name_per_language").run(result)
+        self.assertEqual(result.errors, [])
+        new = [text for test, text in result.failures if "xx_XX" in test.id()]
+        self.assertEqual(len(new), 1)
+        self.assertIn("TRIGGER_WORDS", new[0])
+
+    def test_korean_particles_after_markup_match_the_last_syllable(self):
+        # A particle right after </code> or </b> agrees with the syllable
+        # before the tag: 을/은/이/과/으로 after a final consonant, 를/는/가/와/로
+        # after a vowel (로 also after ㄹ).
+        pattern = re.compile(r"([가-힣])</(?:code|b|strong|em|a|i|u)>(을|를|은|는|이|가|과|와|으로|로)(?![가-힣])")
+        after_consonant = {"을": True, "를": False, "은": True, "는": False, "이": True, "가": False,
+                           "과": True, "와": False}
+        for key, value in self.locales["ko_KR"][1].items():
+            for m in pattern.finditer(value):
+                final = (ord(m.group(1)) - 0xAC00) % 28
+                particle = m.group(2)
+                with self.subTest(key=key[:40], text=m.group(0)):
+                    if particle in ("로", "으로"):
+                        self.assertEqual(particle == "로", final in (0, 8))
+                    else:
+                        self.assertEqual(after_consonant[particle], final != 0)
+
+    def test_korean_tipo_length_choices_use_the_noun_form_of_each_verb(self):
+        # TIPO's length radios (very short / short / long / very long, "long"
+        # picked by default): the noun form of 짧다 is 짧음 and of 길다 is 긺
+        # (the stem's ㄹ stays before ㅁ); 김 is another word (seaweed).
+        for code, (_, data) in self.locales.items():
+            for key in ("very short", "short", "long", "very long"):
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(key, data)
+        ko = self.locales["ko_KR"][1]
+        self.assertEqual(ko["short"], "짧음")
+        self.assertEqual(ko["long"], "긺")
+        for size in ("short", "long"):
+            with self.subTest(key="very " + size):
+                self.assertEqual(ko["very " + size], "매우 " + ko[size])
 
 if __name__ == "__main__":
     unittest.main()

@@ -144,7 +144,6 @@ FORGE_SINCE_MAY = [
     "Model Arch",
     "Preferred VAE / Text Encoder",
     "Batch Cond/Uncond",
-    "Delay before a prompt edit is sent to Gradio",
     "Show filenames without folder in the VAE / Text Encoder dropdown",
     "(if empty, save in the txt2img folder above)",
     "(requires specfic Edit LoRA)",
@@ -153,7 +152,6 @@ FORGE_SINCE_MAY = [
     '(for "Generate forever")',
     "(enable Edit ; disable img2img)",
     "(do both positive and negative denoising in the same batch ; increase speed & VRAM usage)",
-    "(in ms ; reduce lag when typing prompts, may also affect Extensions that react to the prompt inputs)",
     "(if disabled, modules under subdirectories will be listed like sdxl/clip-l-anime.safetensors)",
     "Show All Pages",
     "Show Single Page",
@@ -265,6 +263,13 @@ FORGE_SINCE_OCTOBER = [
     "global caption",
     "meta tags (comma separated)",
     "e.g. LoRA",
+]
+
+# Forge Neo strings renamed in December 2026 (1d8acfe7): the paste_safe_guard
+# setting. The setting "Delay before a prompt edit is sent to Gradio" and its
+# help line were removed then; their keys stay for the earlier versions.
+FORGE_SINCE_DECEMBER = [
+    'Block "Read generation parameters" (↙️) when the negative prompt is not empty',
 ]
 
 # Core strings shown by both hosts: the Generate / Interrupt right-click menu
@@ -612,6 +617,26 @@ def _settings_hints(root):
 _JS_STRING = r"""(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')"""
 
 
+def _settings_labels(root):
+    """Plain-text labels of the host's OptionInfo(...) settings (second argument or label=)."""
+    found = set()
+    for path in _host_sources(root, ("modules", "modules_forge", "scripts", "extensions-builtin")):
+        if not path.endswith(".py"):
+            continue
+        try:
+            tree = ast.parse(_read(path))
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and _name(node.func) == "OptionInfo":
+                label = _label_kwarg(node)
+                if label is None and len(node.args) > 1 and isinstance(node.args[1], ast.Constant):
+                    label = node.args[1].value
+                if isinstance(label, str) and label.strip():
+                    found.add(label.strip())
+    return found
+
+
 def _hints_js_tooltips(root):
     """Tooltip texts of the `titles` table in the host's javascript/hints.js.
 
@@ -945,6 +970,9 @@ class HostStringKeyTests(unittest.TestCase):
                 for word in ("object", "character", "text", "caption", "MP", "AR"):
                     self.assertNotIn(word, data)
 
+    def test_forge_strings_added_since_december_are_keys(self):
+        self.assertTranslated(FORGE_SINCE_DECEMBER)
+
     def test_older_spellings_used_by_a1111_are_kept(self):
         self.assertTranslated(A1111_STILL_USED)
 
@@ -957,6 +985,17 @@ class HostStringKeyTests(unittest.TestCase):
         self.assertGreater(len(hints), 20)
         keyed = sorted(h for h in hints if h in self.locales["it_IT"])
         self.assertTranslated(["(%s)" % h for h in keyed])
+
+    @unittest.skipUnless(HOST_ROOT and os.path.isdir(os.path.join(HOST_ROOT, "modules")),
+                         "LD_HOST_ROOT not set: host settings labels not checked")
+    def test_host_settings_labels_are_keys(self):
+        # Every Settings label of this host, so a label renamed upstream cannot
+        # stay English unnoticed (technical names may keep the English value).
+        labels = _settings_labels(HOST_ROOT)
+        self.assertGreater(len(labels), 100)
+        for code, data in sorted(self.locales.items()):
+            with self.subTest(locale=code):
+                self.assertEqual(sorted(label for label in labels if label not in data), [])
 
     @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, "javascript", "hints.js")),
                          "LD_HOST_ROOT not set: host hints.js not checked")
@@ -1174,7 +1213,8 @@ class HostStringKeyTests(unittest.TestCase):
         # Guards the lists above against typos: each string of this host must
         # appear verbatim (a hint without its parentheses) in its sources.
         if _is_forge(HOST_ROOT):
-            expected = (FORGE_RESIZE_MODE + FORGE_MERGER + FORGE_SINCE_MAY + FORGE_SINCE_OCTOBER + FORGE_REFINER_INFO + BOTH_HOSTS_CORE
+            expected = (FORGE_RESIZE_MODE + FORGE_MERGER + FORGE_SINCE_MAY + FORGE_SINCE_OCTOBER + FORGE_SINCE_DECEMBER
+                        + FORGE_REFINER_INFO + BOTH_HOSTS_CORE
                         + BOTH_HOSTS_HTML + FORGE_HTML + FORGE_TITLES)
         else:
             expected = A1111_STRINGS + BOTH_HOSTS_CORE + A1111_CHOICES + HYPERTILE_XYZ_AXIS_LABELS + BOTH_HOSTS_HTML + A1111_HTML

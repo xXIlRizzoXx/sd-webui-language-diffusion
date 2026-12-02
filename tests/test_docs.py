@@ -16,6 +16,8 @@ README = os.path.join(REPO, "README.md")
 FLAGS_JS = os.path.join(REPO, "javascript", "forge_language_flags.js")
 NEW_LANGUAGE_TEMPLATE = os.path.join(REPO, ".github", "ISSUE_TEMPLATE", "new-language.md")
 LOCALE_FILES = sorted(glob.glob(os.path.join(REPO, "localizations", "*.json")))
+# The Languages column of a fully translated extension: "**N / N**".
+ALL_LOCALES = re.escape("**%d / %d**" % (len(LOCALE_FILES), len(LOCALE_FILES)))
 
 NUMBER_WORDS = {
     "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
@@ -74,10 +76,54 @@ class ReadmeFiguresTests(unittest.TestCase):
         stated = re.findall(r"translating (\d+) UI strings", self.flat)
         self.assertEqual([int(n) for n in stated], [len(self.keys)])
         self.assertNotIn("roughly", " ".join(re.findall(r"\S+ \S+ UI strings", self.flat)))
-        parts = re.search(r"core UI \((\d+) keys\), ADetailer Ultimate \((\d+) keys\) and "
-                          r"Metadata Removal \+ Image Browser \((\d+) keys\)", self.flat)
+        parts = re.search(r"core UI \((\d+) keys\), ADetailer Ultimate \((\d+) keys\), "
+                          r"Metadata Removal \+ Image Browser \((\d+) keys\) and six "
+                          r"community extensions \((\d+) keys\)", self.flat)
         self.assertIsNotNone(parts)
         self.assertEqual(sum(int(n) for n in parts.groups()), len(self.keys))
+
+    def test_community_rows_add_up_to_the_community_keys(self):
+        # A text shared by several community extensions is counted once, under
+        # the first of them in the table: the rows split the community keys.
+        community = re.search(r"six community extensions \((\d+) keys\)", self.flat)
+        self.assertIsNotNone(community)
+        table = _section(self.readme, "### Translated extensions")
+        rows = re.findall(r"^\| 🤝 .*? \| (\d+) \| %s" % ALL_LOCALES, table, re.M)
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(sum(int(n) for n in rows), int(community.group(1)))
+
+    def test_community_rows_count_each_text_under_the_extension_that_draws_it(self):
+        # The split of the community keys, one row per extension. Agent
+        # Scheduler only reads TIPO's labels (Custom Prompt Format, Natural
+        # Language Prompt, custom) to find TIPO's fields: TIPO draws them, so
+        # they count under TIPO. Update this split with the README rows.
+        split = {"Agent Scheduler": 55, "Booru Tags Gacha": 155, "Anima Ref Adapter": 86,
+                 "TIPO / DanTagGen": 52, "Civitai Helper": 123, "Tag Autocomplete": 145}
+        table = _section(self.readme, "### Translated extensions")
+        rows = dict(re.findall(r"^\| 🤝 \[\*\*(.+?)\*\*\].*? \| (\d+) \| %s" % ALL_LOCALES, table, re.M))
+        self.assertEqual({name: int(n) for name, n in rows.items()}, split)
+
+    def test_language_columns_match_the_locale_files(self):
+        # The Languages column, its legend, "all N covered" and the badge
+        # state the number of locales without a word after it: a language
+        # added without updating them must fail here.
+        n = len(LOCALE_FILES)
+        table = _section(self.readme, "### Translated extensions")
+        cells = [line.split("|")[3].strip() for line in table.splitlines()
+                 if line.startswith("| ") and not line.startswith("| Extension ")]
+        self.assertTrue(cells)
+        for cell in cells:
+            with self.subTest(column=cell):
+                self.assertIn(cell, (str(n), "**%d / %d**" % (n, n)))
+        legend = re.findall(r"^- \*\*(\d+) / (\d+)\*\* =", table, re.M)
+        covered = re.findall(r"\(all (\d+) covered", table)
+        badge = re.findall(r"badge/languages-(\d+)-", self.readme)
+        for name, found in (("legend", legend), ("covered", covered), ("badge", badge)):
+            with self.subTest(figure=name):
+                self.assertTrue(found)
+                for figure in found:
+                    numbers = figure if isinstance(figure, tuple) else (figure,)
+                    self.assertEqual({int(x) for x in numbers}, {n})
 
     def test_adetailer_key_figure_is_the_same_everywhere(self):
         figures = set(re.findall(r"Includes (\d+) keys covering the panel", self.flat))
@@ -90,17 +136,18 @@ class ReadmeFiguresTests(unittest.TestCase):
         self.assertEqual([int(n) for n in stated], [len(self.keys)])
 
     def test_file_sizes_match_the_locale_files(self):
-        sizes = {os.path.basename(p): _published_kib(p) for p in LOCALE_FILES}
+        # Every figure is the published size rounded to the nearest KB.
+        sizes = {os.path.basename(p): int(_published_kib(p) + 0.5) for p in LOCALE_FILES}
         span = re.search(r"approximately (\d+)\D(\d+) KB", self.flat)
         self.assertIsNotNone(span)
         low, high = int(span.group(1)), int(span.group(2))
-        self.assertLessEqual(abs(low - min(sizes.values())), 3)
-        self.assertLessEqual(abs(high - max(sizes.values())), 3)
+        self.assertEqual(low, min(sizes.values()))
+        self.assertEqual(high, max(sizes.values()))
         tree = dict(re.findall(r"(\w\w_\w\w\.json) .*?~(\d+) KB", self.readme))
         self.assertEqual(set(tree), set(sizes))
         for name, kib in sizes.items():
             with self.subTest(file=name):
-                self.assertLessEqual(abs(int(tree[name]) - kib), 3)
+                self.assertEqual(int(tree[name]), kib)
 
 
 class ReadmeBehaviourTests(unittest.TestCase):
@@ -170,7 +217,8 @@ class ReadmeBehaviourTests(unittest.TestCase):
         self.assertTrue(targets)
         for code in targets:
             with self.subTest(code=code):
-                self.assertNotIn(code, shipped)
+                self.assertNotIn(code, shipped,
+                                 "the recipe's example language is now shipped: use another example")
                 self.assertIn('"%s":' % code, section)
         reference = _flat(_section(self.readme, "### `javascript/forge_language_flags.js`"))
         self.assertFalse("raw locale codes like" in reference)
@@ -190,7 +238,9 @@ class ReadmeBehaviourTests(unittest.TestCase):
         section = _section(self.readme, "### Translated extensions")
         rows = [line for line in section.splitlines()
                 if line.startswith("| ") and "core UI" not in line and "Extension" not in line]
-        self.assertEqual(len(rows), 3)
+        # ADetailer Ultimate, Metadata Removal, Image Browser and the six
+        # community extensions (PR #1, Civitai Helper, Tag Autocomplete).
+        self.assertEqual(len(rows), 9)
         for row in rows:
             with self.subTest(row=row[:60]):
                 self.assertRegex(row.split("|")[1], r"\bv\d+\.\d+\.\d+|\bcommit [0-9a-f]{7}\b")
@@ -241,6 +291,25 @@ class ReadmeBehaviourTests(unittest.TestCase):
                 self.assertIn("`EXPECTED_LOCALES` in `tests/test_locales.py`", recipe)
                 self.assertIn("tests/test_docs.py", recipe)
 
+    def test_new_language_recipes_name_every_test_locale_map(self):
+        # A per-language map of tests/test_locales.py (one holding the
+        # Italian entry) fails the tests of a new language until it gets
+        # that language's entry: both new-language recipes must name it.
+        source = _read(os.path.join(REPO, "tests", "test_locales.py"))
+        maps = []
+        for m in re.finditer(r"^([A-Z_]+) = \{(.*?)\}$", source, re.MULTILINE | re.DOTALL):
+            if re.search(r'"it_IT"\s*:', m.group(2)):
+                maps.append(m.group(1))
+        self.assertIn("TRIGGER_WORDS", maps)
+        recipes = {
+            "README": _flat(_section(self.readme, "## Adding a brand-new language")),
+            "CONTRIBUTING": _flat(_section(_read(os.path.join(REPO, "CONTRIBUTING.md")), "## Tier D")),
+        }
+        for doc, recipe in recipes.items():
+            for name in maps:
+                with self.subTest(doc=doc, map=name):
+                    self.assertIn("`%s`" % name, recipe)
+
     def test_new_language_recipes_name_every_locale_map(self):
         # Every per-locale map in the picker script (the ones holding the
         # Italian entry) must be in both new-language recipes.
@@ -281,6 +350,23 @@ class ReadmeBehaviourTests(unittest.TestCase):
         self.assertNotRegex(body, r"plus\.\d+\.beta")
         self.assertIn("v26.2.0+plus.10 |", body)
 
+    def test_coverage_table_lists_every_translated_extension_with_a_percentage(self):
+        # The README opens with the measured coverage: every extension of the
+        # Translated extensions table needs its row there, grouped by author
+        # with the first-party extensions first.
+        top = _section(self.readme, "## 📊 Translation coverage")
+        listed = re.findall(r"^\| [⭐📁🤝] \[\*\*(.+?)\*\*\]", _section(self.readme, "### Translated extensions"), re.M)
+        self.assertGreaterEqual(len(listed), 9)
+        rows = [line for line in top.splitlines() if line.startswith("| [")]
+        for name in listed:
+            with self.subTest(extension=name):
+                row = [line for line in rows if "[" + name + "]" in line]
+                self.assertEqual(len(row), 1)
+                self.assertRegex(row[0], r"\*\*\d{1,3}(?:\.\d)? %\*\*")
+        authors = [line.split("|")[1].strip() for line in rows]
+        self.assertTrue(authors[0].startswith("[xXIlRizzoXx]"))
+        self.assertEqual(authors, sorted(authors, key=lambda a: (not a.startswith("[xXIlRizzoXx]"), a.lower())))
+
     def test_coverage_includes_the_translated_extensions(self):
         trouble = _flat(_section(self.readme, "### Some parts of the UI are still in English"))
         limits = _flat(_section(self.readme, "### Known limitations"))
@@ -306,6 +392,116 @@ class ReadmeBehaviourTests(unittest.TestCase):
             for part in ("ADetailer Guide", "tab-count pill", "confirmation dialog", "preset preview"):
                 with self.subTest(section=heading, part=part):
                     self.assertIn(part, section)
+
+    def test_notifications_outside_the_page_are_documented_where_users_look(self):
+        # The troubleshooting entry sends users to Translated extensions for
+        # the parts that stay English by design: pop-up notifications drawn
+        # outside the Gradio page (Agent Scheduler's) must be listed there too.
+        for heading in ("### Translated extensions", "### Some parts of the UI are still in English"):
+            section = _flat(_section(self.readme, heading))
+            with self.subTest(section=heading):
+                self.assertRegex(section, r"Agent Scheduler's pop-up notifications[^.]*outside the Gradio page")
+
+    def test_closed_dropdown_choice_in_english_is_documented(self):
+        # Gradio writes the English choice back into a closed dropdown's input
+        # after a pick or a blur, and the WebUI never translates input values:
+        # the open list is translated, the closed box may not be.
+        limits = _flat(_section(self.readme, "### Known limitations"))
+        self.assertRegex(limits, r"closed dropdown\W+The open list[^.]*translated")
+        self.assertRegex(limits, r"value sent to the WebUI is the same")
+        # ADetailer Ultimate re-translates only Gradio 4 inputs (role="listbox"):
+        # on AUTOMATIC1111 (Gradio 3) the closed boxes of the other extensions
+        # stay English even with it, and Language Diffusion rewrites only the
+        # ADetailer ones there (adetailer_ordinal_i18n.js).
+        self.assertRegex(limits, r"On Forge Neo, ADetailer Ultimate[^.]*translates these boxes")
+        self.assertRegex(limits, r"On AUTOMATIC1111 it does not[^.]*English from the start")
+        self.assertRegex(limits, r"on AUTOMATIC1111 it rewrites only those of the ADetailer panels")
+        self.assertNotIn("Language Diffusion does not rewrite these boxes", limits)
+        translated = _flat(_section(self.readme, "### Translated"))
+        self.assertIn("(#known-limitations)", translated)
+
+    def test_closed_dropdown_choice_is_documented_where_users_look(self):
+        # The troubleshooting entry tells users to open an issue for English
+        # text, except for the parts listed in Translated extensions: both
+        # must name the closed dropdown limit and link to Known limitations.
+        for heading in ("### Translated extensions", "### Some parts of the UI are still in English"):
+            section = _flat(_section(self.readme, heading))
+            with self.subTest(section=heading):
+                self.assertRegex(section, r"closed dropdown[^.]*English")
+                self.assertIn("(#known-limitations)", section)
+
+    def test_browser_dialogs_are_documented_where_users_look(self):
+        # confirm() / prompt() windows are drawn by the browser, outside the
+        # page: no dictionary reaches them (Civitai Helper's remove, rename and
+        # new-version download; Agent Scheduler's clear queue / history and
+        # task name), so both places users are sent to must name them.
+        for heading in ("### Translated extensions", "### Some parts of the UI are still in English"):
+            section = _flat(_section(self.readme, heading))
+            with self.subTest(section=heading):
+                self.assertRegex(section, r"browser's own confirmation and input dialogs of Civitai Helper"
+                                          r"[^.]*Agent Scheduler[^.]*outside the page")
+
+    def test_grid_paging_words_kept_english_are_documented(self):
+        # Agent Scheduler's task grid shows "1 to 3 of 3" and "Page 1 of 1":
+        # those one-word texts stay English, so both lists of the short words
+        # kept English must name them.
+        for heading in ("## 📊 Translation coverage", "### Translated extensions"):
+            section = _flat(_section(self.readme, heading))
+            with self.subTest(section=heading):
+                self.assertRegex(section, r"\*Page\* / \*of\* / \*to\*[^.]*Agent Scheduler's task grid")
+
+    def test_texts_read_back_by_other_code_are_documented_where_users_look(self):
+        # Agent Scheduler reads its checkpoint choices back as text and Tag
+        # Autocomplete finds TIPO's box by its English label: they stay English
+        # by design, so both places users are sent to must name them.
+        for heading in ("### Translated extensions", "### Some parts of the UI are still in English"):
+            section = _flat(_section(self.readme, heading))
+            for text in ("*Current Checkpoint*", "*Runtime Checkpoint*", "*Tag Prompt*"):
+                with self.subTest(section=heading, text=text):
+                    self.assertIn(text, section)
+
+    def test_step_references_point_at_the_named_step(self):
+        # Markdown numbers an ordered list by position: the source numbers
+        # must be 1..n, and "step N" must be the step the sentence means.
+        internals = _section(self.readme, "## How it works internally")
+        steps = re.findall(r"^(\d+)\. \*\*(.+?)\*\*", internals, re.M)
+        self.assertEqual([int(n) for n, _ in steps], list(range(1, len(steps) + 1)))
+        ref = re.search(r"tooltips nested in inserted HTML \(step (\d+) of "
+                        r"\[How it works internally\]", self.flat)
+        self.assertIsNotNone(ref)
+        self.assertTrue(steps[int(ref.group(1)) - 1][1].startswith("Nested tooltips"))
+
+    def test_local_notes_and_tool_files_are_ignored(self):
+        # The bug list, the notes and the local tool files never ship: the
+        # repository's own .gitignore must exclude them, not only a clone's
+        # .git/info/exclude or a global ignore file.
+        lines = set(_read(os.path.join(REPO, ".gitignore")).splitlines())
+        for entry in ("NOTES.md", "BUG.md", "ANALISI-*.md", "CLAUDE.md", ".claude/", "graphify-out/"):
+            with self.subTest(entry=entry):
+                self.assertIn(entry, lines)
+
+    def test_review_banner_has_no_stale_coverage_figures(self):
+        # Every locale has the same keys: the measured coverage is the table at
+        # the top, not an estimate per locale in the review banner.
+        self.assertEqual(re.findall(r"~\d+ ?%", self.readme), [])
+        self.assertNotIn("fresh translation", self.readme)
+
+    def test_coverage_intro_does_not_call_inline_markup_unreachable(self):
+        # Blocks split by inline markup are translated whole (hints_i18n_patch.js):
+        # they are left out of the count, but not because no dictionary reaches them.
+        intro = _flat(_section(self.readme, "## 📊 Translation coverage"))
+        self.assertNotRegex(intro, r"no dictionary can reach[^.;]*inline markup")
+        self.assertRegex(intro, r"inline markup[^.;]*translated as whole blocks")
+
+    def test_pull_request_credits_are_links(self):
+        # GitHub links "@name" and "#1" only in issues and comments, not in a
+        # README: credits must be Markdown links, and the contributors section
+        # must name the contributors of merged pull requests.
+        self.assertEqual(re.findall(r"(?<![\[\w])@\w+ \(PR #\d+\)", self.flat), [])
+        self.assertEqual(re.findall(r"(?<!\[)PR #\d+(?!\]\()", self.flat), [])
+        contributors = _flat(_section(self.readme, "### Translation contributors"))
+        self.assertRegex(contributors, r"\[[^\]]+\]\(https://github\.com/[^)]+\)[^>]*?"
+                                       r"\[PR #\d+\]\(https://github\.com/[^)]+/pull/\d+\)")
 
     def test_leftover_settings_are_described_the_same_everywhere(self):
         # Both the saved code and the pin outlive the extension; on Gradio 4
