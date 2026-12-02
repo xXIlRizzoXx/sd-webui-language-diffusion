@@ -91,6 +91,10 @@ cannot be reached by any dictionary and are not counted.
 
 <img src="docs/img/15-settings-markup.jpg" alt="Settings help lines and notes with bold words or links translated in full, markup kept" width="100%" />
 
+<img src="docs/img/16-community-extensions.jpg" alt="Six community extensions translated: the TIPO panel, the Anima Ref Adapter reference settings and the Tag Autocomplete settings, in Italian" width="100%" />
+
+<img src="docs/img/17-coverage.jpg" alt="Translation coverage: Forge Neo 98.8 % and AUTOMATIC1111 99.1 %, ADetailer Ultimate 99.6 % and Metadata Removal 100 % first, then the community extensions by author, each in all 10 languages" width="100%" />
+
 <img src="docs/img/05-languages.jpg" alt="Ten languages: the same screen in German, Japanese, Russian and Simplified Chinese" width="100%" />
 
 <img src="docs/img/06-inpaint.jpg" alt="img2img and inpaint: modes, canvas, ControlNet units and Extra networks translated" width="100%" />
@@ -1235,6 +1239,7 @@ Published releases, newest first. Full notes are on the
 
 | Version | Date | Type | Contents |
 |---|---|---|---|
+| v2.3.0 | 2026-12-02 | stable | Six community extensions translated in all 10 languages: Agent Scheduler, Booru Tags Gacha, Anima Ref Adapter (first dictionaries by LeonWGal, [PR #1](https://github.com/xXIlRizzoXx/sd-webui-language-diffusion/pull/1)), TIPO / DanTagGen, Civitai Helper and Tag Autocomplete; texts an extension changes while in use and emoji labels translated; Forge Neo 2026-12-01; 3488 keys |
 | v2.2.1 | 2026-11-30 | stable | Settings help lines and notes with bold words, links or line breaks (Forge Neo and AUTOMATIC1111) and the SD upscale description now translated, their markup kept; 2856 keys |
 | v2.2.0 | 2026-11-30 | stable | ADetailer Ultimate aligned to v26.2.0+plus.10 stable (subject guide, Masked content, YOLO-World / YOLOE classes, 1 megapixel, three new settings), until now only in v2.2.0-beta.1; the guide's LoRA menus keep None on AUTOMATIC1111 |
 | v2.2.0-beta.1 | 2026-11-25 | beta | ADetailer Ultimate v26.2.0+plus.10.beta.3 (subject guide, Masked content, YOLOE classes, 1 megapixel, three new settings); the guide's LoRA menus keep None on AUTOMATIC1111 |

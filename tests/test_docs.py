@@ -248,7 +248,7 @@ class ReadmeBehaviourTests(unittest.TestCase):
     def test_releases_table_lists_the_published_versions(self):
         section = _section(self.readme, "## Releases")
         versions = re.findall(r"^\| \*{0,2}(v\d+\.\d+\.\d+(?:-beta\.\d+)?)", section, re.MULTILINE)
-        for version in ("v1.0.0", "v1.1.0", "v1.1.1", "v1.1.2", "v2.2.0", "v2.2.1"):
+        for version in ("v1.0.0", "v1.1.0", "v1.1.1", "v1.1.2", "v2.2.0", "v2.2.1", "v2.3.0"):
             with self.subTest(version=version):
                 self.assertIn(version, versions)
         self.assertTrue("[Releases](#releases)" in self.readme)
