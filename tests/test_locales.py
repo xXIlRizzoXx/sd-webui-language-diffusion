@@ -687,6 +687,32 @@ class LocaleFileTests(unittest.TestCase):
         self.assertEqual(len(new), 1)
         self.assertIn("TRIGGER_WORDS", new[0])
 
+    def test_unload_buttons_do_not_read_as_downloads(self):
+        # Settings > Actions shows them next to "Download localization
+        # template"; scaricare / descargar mean both download and unload.
+        for code, (_, data) in self.locales.items():
+            verb = data["Download"].lower()
+            with self.subTest(locale=code):
+                self.assertIn(verb, data["Download localization template"].lower())
+            for key in ("Unload All Models", "Unload SD checkpoint to RAM"):
+                with self.subTest(locale=code, key=key):
+                    self.assertNotIn(verb, data[key].lower())
+
+    def test_russian_opacity_is_not_called_transparency(self):
+        # прозрачность is the opposite of opacity: the viewer's sliders go
+        # from 0 (invisible) to 1 (solid).
+        ru = self.locales["ru_RU"][1]
+        for key in ("[Lightbox]: tool bar opacity", "[Lightbox]: control icon unfocused opacity",
+                    "Full page image viewer: tool bar opacity",
+                    "Full page image viewer: control icon unfocused opacity"):
+            with self.subTest(key=key):
+                self.assertIn(key, ru)
+        for key, value in ru.items():
+            if "opacity" in key.lower():
+                with self.subTest(key=key):
+                    self.assertRegex(value.lower(), r"\bнепрозрачност")
+                    self.assertNotRegex(value.lower(), r"\bпрозрачност")
+
     def test_korean_particles_after_markup_match_the_last_syllable(self):
         # A particle right after </code> or </b> agrees with the syllable
         # before the tag: 을/은/이/과/으로 after a final consonant, 를/는/가/와/로
