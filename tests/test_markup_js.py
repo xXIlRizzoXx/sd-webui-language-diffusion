@@ -56,7 +56,33 @@ FORGE_EMPHASIS = ["<b>None</b>: disable Emphasis and treat parentheses as litera
 FORGE_PREVIEW = "<b>Approx NN</b>: legacy preview method"
 FORGE_LAYOUT = "<b>Default:</b> the original Automatic1111 layout"
 FORGE_LISTS = [FORGE_STYLES] + FORGE_EMPHASIS + [FORGE_PREVIEW, FORGE_LAYOUT]
-MARKUP = re.compile(r"<(b|strong|i|em|a|ins|code|u|br)\b")
+MARKUP = re.compile(r"<(b|strong|i|em|a|ins|code|u|br|abbr)\b")
+# The Settings > VAE note of each host: two <abbr>, each with its own tooltip.
+VAE_A1111 = ("<abbr title='Variational autoencoder'>VAE</abbr> is a neural network that transforms a standard "
+             "<abbr title='red/green/blue'>RGB</abbr>\n"
+             "image into latent space representation and back. Latent space representation is what stable "
+             "diffusion is working on during sampling\n"
+             "(i.e. when the progress bar is between empty and full). For txt2img, VAE is used to create a "
+             "resulting image after the sampling is finished.\n"
+             "For img2img, VAE is used to process user's input image before the sampling, and to create an image "
+             "after sampling.")
+VAE_FORGE = ("<abbr title='Variational AutoEncoder'>VAE</abbr> is a neural network that transforms a standard "
+             "<abbr title='Red/Green/Blue'>RGB</abbr>\n"
+             "image to and from latent space representation. Latent space is what Stable Diffusion works on "
+             "during generation. For txt2img, VAE is used\n"
+             "to create the resulting image after the sampling is finished. For img2img, VAE is additionally used "
+             "to process user's input image before the sampling.")
+# A1111 only: the note of the builtin Hypertile extension, the first line of the
+# Train tab (inside a <p style>) and the img2img alternative test's list item.
+HYPERTILE = ("<a href='https://github.com/tfernd/HyperTile'>Hypertile</a> optimizes the self-attention layer "
+             "within U-Net and VAE models,\n"
+             "    resulting in a reduction in computation time ranging from 1 to 4 times. The larger the "
+             "generated image is, the greater the\n"
+             "    benefit.")
+TRAIN_WIKI = ("See <b><a "
+              'href="https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/Textual-Inversion">wiki</a></b> '
+              "for detailed explanation.")
+CFG_ITEM = "<code>CFG Scale</code> should be 2 or lower."
 # Community extensions (PR #1): blocks split by inline markup, as the live page
 # draws them (live check of 01/12/2026). Markdown renders `x` as <code>x</code>,
 # **x** as <strong>x</strong> and _x_ as <em>x</em>.
@@ -232,6 +258,17 @@ class MarkupKeyTests(unittest.TestCase):
                     with self.subTest(locale=code, key=key[:40], code=t):
                         self.assertFalse(t in data and data[t] != t, "the WebUI renames <code>%s</code>" % t)
 
+    def test_core_notes_keep_their_markup(self):
+        # The third part writes the whole block, so the <abbr> tooltips come
+        # from the value: they must be the translated ones.
+        for code, data in locales().items():
+            for key in (VAE_A1111, VAE_FORGE, HYPERTILE, TRAIN_WIKI, CFG_ITEM):
+                with self.subTest(locale=code, key=key[:40]):
+                    self.assertIn(key, data)
+                    tags = [re.sub(r"title='([^']*)'", lambda m: "title='%s'" % data[m.group(1)], t)
+                            for t in re.findall(r"<[^>]*>", key)]
+                    self.assertEqual(sorted(re.findall(r"<[^>]*>", data[key])), sorted(tags))
+
     def test_link_keys_keep_their_address(self):
         for code, data in locales().items():
             with self.subTest(locale=code):
@@ -255,8 +292,12 @@ class MarkupKeyTests(unittest.TestCase):
         # put the choice names in bold).
         forge = os.path.isdir(os.path.join(HOST_ROOT, "modules_forge"))
         found = []
-        for path in (os.path.join(HOST_ROOT, "modules", "shared_options.py"),
-                     os.path.join(HOST_ROOT, "modules_forge", "shared_options.py")):
+        paths = [os.path.join(HOST_ROOT, "modules", "shared_options.py"),
+                 os.path.join(HOST_ROOT, "modules_forge", "shared_options.py")]
+        if not forge:
+            # A1111's Hypertile adds its Settings section from a builtin extension.
+            paths += sorted(glob.glob(os.path.join(glob.escape(HOST_ROOT), "extensions-builtin", "*", "scripts", "*.py")))
+        for path in paths:
             if not os.path.isfile(path):
                 continue
             with open(path, encoding="utf-8") as f:
@@ -299,10 +340,13 @@ class MarkupKeyTests(unittest.TestCase):
                 found.append("<b>%s</b>: %s" % (fields[item.id]["name"], fields[item.id]["description"]))
         self.assertGreaterEqual(len(found), 25 if forge else 2)
         self.assertIn(NOTE if forge else GALLERY, found)
+        self.assertIn(VAE_FORGE if forge else VAE_A1111, found)
         if forge:
             self.assertIn(PROFILER, found)
             for item in FORGE_LISTS:
                 self.assertIn(item, found)
+        else:
+            self.assertIn(HYPERTILE, found)
         for code, data in locales().items():
             for key in found:
                 with self.subTest(locale=code, key=key[:40]):
@@ -351,6 +395,18 @@ class MarkupScriptTests(unittest.TestCase):
                     self.assertEqual(load[name]["writes"], 1, name)
                 self.assertIn('<a href="https://huggingface.co/spaces/gradio/theme-gallery">', load["gallery"]["html"])
                 self.assertEqual(load["note"]["html"].count("<b>"), 1)
+                # The core notes: once, links and code kept, the <abbr> tooltips translated.
+                for name, key in (("vaeA1111", VAE_A1111), ("vaeForge", VAE_FORGE), ("hypertile", HYPERTILE),
+                                  ("trainWiki", TRAIN_WIKI), ("cfgItem", CFG_ITEM)):
+                    self.assertEqual(plain(load[name]["html"]), shown(loc[key], loc), name)
+                    self.assertEqual(load[name]["writes"], 1, name)
+                    self.assertEqual(load[name]["html"].count("<abbr "), key.count("<abbr "), name)
+                    self.assertEqual(re.findall(r'title="([^"]*)"', load[name]["html"]),
+                                     [loc[t] for t in re.findall(r"title='([^']*)'", key)], name)
+                    self.assertEqual(re.findall(r'href="([^"]*)"', load[name]["html"]),
+                                     re.findall(r"href=['\"]([^'\"]*)['\"]", key), name)
+                # An <abbr> that is no part of a key stays as it is (Extensions table).
+                self.assertEqual(load["abbrTh"]["writes"], 0)
                 # A long note whose first sentence the WebUI translated on its own at load.
                 self.assertNotEqual(loc["These settings allow you to enable PyTorch profiler during generation."],
                                     "These settings allow you to enable PyTorch profiler during generation.")
@@ -405,7 +461,8 @@ class MarkupScriptTests(unittest.TestCase):
                              "gallery", "note", "profiler", "gachaLi", "civitaiTip", "tipoP", "tipoEm",
                              "tacInfo", "gachaTipP", "gachaTip", "civParaG4", "civParaG3", "civList", "civAllFiles",
                              "civAllVersions", "civSubfolder", "civSubfolderG3", "tacFrequency", "tacKeywords",
-                             "forgeStyles", "forgePreview", "forgeNone", "forgeNoNorm"):
+                             "forgeStyles", "forgePreview", "forgeNone", "forgeNoNorm", "vaeA1111", "vaeForge",
+                             "hypertile", "trainWiki", "cfgItem", "abbrTh"):
                     self.assertEqual(again[name], late[name], name)
 
     def test_many_added_nodes_stay_cheap(self):

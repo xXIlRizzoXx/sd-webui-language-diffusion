@@ -174,7 +174,7 @@ to **Stable Diffusion WebUI Forge — Neo**. It ships:
 
 - **Ten complete locale dictionaries** (Italian, Spanish, French, German,
   Simplified Chinese, Japanese, Brazilian Portuguese, Russian, Korean,
-  Polish), each translating 3488 UI strings end to end — labels,
+  Polish), each translating 3495 UI strings end to end — labels,
   dropdown choices, settings descriptions, tooltips, error messages,
   sub-tab names, modal text, for both the Forge Neo and the
   AUTOMATIC1111 1.10 core UI. Includes 517 keys covering the panel and
@@ -225,10 +225,10 @@ entry in the Quicksettings list — see [Uninstall](#uninstall).
 | 한국어 | `localizations/ko_KR.json` | 🇰🇷 | full seed translation |
 | Polski | `localizations/pl_PL.json` | 🇵🇱 | full seed translation |
 
-Each non-English JSON is approximately 311–442 KB and contains every
+Each non-English JSON is approximately 315–448 KB and contains every
 English UI string that Forge's localization system can match against,
 mapped to its translation in that locale — the Forge Neo and
-AUTOMATIC1111 core UI (2205 keys), ADetailer Ultimate (517 keys),
+AUTOMATIC1111 core UI (2212 keys), ADetailer Ultimate (517 keys),
 Metadata Removal + Image Browser (150 keys) and six community
 extensions (616 keys); extension keys are used only
 if that extension is installed and are harmless otherwise. The core UI
@@ -482,7 +482,7 @@ extension stays English if Language Diffusion isn't installed.
 
 | Extension | Strings | Languages | Status |
 |-----------|:-------:|:---------:|--------|
-| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2205 | 10 | base coverage |
+| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2212 | 10 | base coverage |
 | ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 517 | **10 / 10** | ✅ verified |
 | ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.0.0 | 39 | **10 / 10** | ✅ verified |
 | 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 115 | **10 / 10** | ✅ verified |
@@ -768,16 +768,16 @@ sd-webui-language-diffusion/
 │   ├── forge_language_flags.js            ← flag decorator for the dropdown
 │   └── hints_i18n_patch.js                ← tooltip alias bridge, nested tooltips
 └── localizations/
-    ├── it_IT.json    ← Italiano                  ~342 KB
-    ├── es_ES.json    ← Español                   ~347 KB
-    ├── fr_FR.json    ← Français                  ~353 KB
-    ├── de_DE.json    ← Deutsch                   ~343 KB
-    ├── zh_CN.json    ← Simplified Chinese        ~311 KB
-    ├── ja_JP.json    ← 日本語                     ~364 KB
-    ├── pt_BR.json    ← Português (Brasil)        ~341 KB
-    ├── ru_RU.json    ← Русский                   ~442 KB
-    ├── ko_KR.json    ← 한국어                     ~344 KB
-    └── pl_PL.json    ← Polski                    ~335 KB
+    ├── it_IT.json    ← Italiano                  ~346 KB
+    ├── es_ES.json    ← Español                   ~351 KB
+    ├── fr_FR.json    ← Français                  ~357 KB
+    ├── de_DE.json    ← Deutsch                   ~347 KB
+    ├── zh_CN.json    ← Simplified Chinese        ~315 KB
+    ├── ja_JP.json    ← 日本語                     ~369 KB
+    ├── pt_BR.json    ← Português (Brasil)        ~345 KB
+    ├── ru_RU.json    ← Русский                   ~448 KB
+    ├── ko_KR.json    ← 한국어                     ~349 KB
+    └── pl_PL.json    ← Polski                    ~339 KB
 ```
 
 ### `install.py`
@@ -994,7 +994,7 @@ of [How it works internally](#how-it-works-internally)):
 
 A third part translates help lines split by inline markup. A key whose
 markup is only inline formatting (`b`, `strong`, `i`, `em`, `a`, `ins`,
-`code`, `u`, `br`, or a whole `<p>` block) is matched on its text without
+`code`, `u`, `abbr`, `br`, or a whole `<p>` block) is matched on its text without
 the tags against the whole text of the element that holds the bold word or
 link; when they are the same, that element gets the translation, markup
 included. A bold word that `localization.js` already translated on its own

@@ -11,10 +11,11 @@
 // word the WebUI already translated on its own, the SD upscale <p> block in
 // its gr.HTML wrapper, the A1111 help line with a link (div.settings-comment
 // > span.info), the Forge Settings note in bold (OptionHTML, a gr.HTML
-// wrapper), community extension blocks (Civitai Helper's Batch Download
-// help as both hosts' Gradio draw it, Tag Autocomplete's help lines), and
-// two lines that must stay as they are (bold text that is no key, and a
-// plain text node that is a key).
+// wrapper), the core notes with an <abbr>, a link or code, community
+// extension blocks (Civitai Helper's Batch Download help as both hosts'
+// Gradio draw it, Tag Autocomplete's help lines), and three lines that must
+// stay as they are (bold text that is no key, an <abbr> of the Extensions
+// table, and a plain text node that is a key).
 "use strict";
 const fs = require("fs");
 const vm = require("vm");
@@ -154,6 +155,15 @@ const els = {
     note: new El("DIV", { class: "prose" }),
     // A long Forge note: its first sentence is a key the WebUI translates at load.
     profiler: new El("DIV", { class: "prose" }),
+    // The Settings > VAE note of each host (<abbr> with a tooltip), A1111's
+    // Hypertile note, its Train tab line and its img2img alternative test item;
+    // and a header of the Extensions table, an <abbr> that is no key.
+    vaeA1111: new El("DIV", { class: "prose" }),
+    vaeForge: new El("DIV", { class: "prose" }),
+    hypertile: new El("DIV", { class: "prose" }),
+    trainWiki: new El("P", { style: "margin-bottom: 0.7em" }),
+    cfgItem: new El("LI"),
+    abbrTh: new El("TH"),
     // Community extensions: a Booru Tags Gacha guide line (code + strong, written
     // in Russian) and the Civitai Helper browser tip, whose <code>Apply</code>
     // the WebUI translates on its own at load.
@@ -198,6 +208,36 @@ els.profiler.innerHTML =
     'The file can be viewed in <a href="chrome:tracing">Chrome</a> or on the <a href="https://ui.perfetto.dev/">Perfetto</a> website.\n' +
     "<br><b>Warning:</b> Writing profile can take up to 30 seconds, and the file itself can be around 500MB in size.";
 writes.delete(els.profiler);
+els.vaeA1111.innerHTML =
+    "\n" +
+    "<abbr title='Variational autoencoder'>VAE</abbr> is a neural network that transforms a standard <abbr title='red/green/blue'>RGB</abbr>\n" +
+    "image into latent space representation and back. Latent space representation is what stable diffusion is working on during sampling\n" +
+    "(i.e. when the progress bar is between empty and full). For txt2img, VAE is used to create a resulting image after the sampling is finished.\n" +
+    "For img2img, VAE is used to process user's input image before the sampling, and to create an image after sampling.\n";
+writes.delete(els.vaeA1111);
+els.vaeForge.innerHTML =
+    "\n" +
+    "<abbr title='Variational AutoEncoder'>VAE</abbr> is a neural network that transforms a standard <abbr title='Red/Green/Blue'>RGB</abbr>\n" +
+    "image to and from latent space representation. Latent space is what Stable Diffusion works on during generation. For txt2img, VAE is used\n" +
+    "to create the resulting image after the sampling is finished. For img2img, VAE is additionally used to process user's input image before the sampling.\n" +
+    "                ";
+writes.delete(els.vaeForge);
+els.hypertile.innerHTML =
+    "\n" +
+    "    <a href='https://github.com/tfernd/HyperTile'>Hypertile</a> optimizes the self-attention layer within U-Net and VAE models,\n" +
+    "    resulting in a reduction in computation time ranging from 1 to 4 times. The larger the generated image is, the greater the\n" +
+    "    benefit.\n" +
+    "    ";
+writes.delete(els.hypertile);
+els.trainWiki.innerHTML =
+    "See <b><a href=\"https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/Textual-Inversion\">wiki</a></b> for detailed explanation.";
+writes.delete(els.trainWiki);
+els.cfgItem.innerHTML =
+    "<code>CFG Scale</code> should be 2 or lower.";
+writes.delete(els.cfgItem);
+els.abbrTh.innerHTML =
+    "<abbr title=\"Use checkbox to enable the extension; it will be enabled or disabled when you click apply button\">Extension</abbr>";
+writes.delete(els.abbrTh);
 els.gachaLi.innerHTML =
     "<code>[gacha-oa]</code> — <strong>ТОЛЬКО имя автора/художника</strong> (Only Artist). " +
     "Остальной текст промпта остается общим для всех кадров.";

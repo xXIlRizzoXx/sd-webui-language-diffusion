@@ -244,6 +244,23 @@ class LocaleFileTests(unittest.TestCase):
                     if key.startswith("latent"):
                         self.assertIn("latent", data[key].lower())
 
+    def test_choices_do_not_take_the_tooltip_of_another_control(self):
+        # hints.js finds a tooltip by the text on the page, and
+        # hints_i18n_patch.js adds the translated texts to it: a choice with no
+        # tooltip must not read like a control that has one. "Original"
+        # (Emphasis mode) / "original" (Masked content), "Keep" (existing
+        # captions) / "Save" (the button).
+        help_text = ("What fills the region before it is redrawn. Original keeps it as it is (the usual choice). Latent "
+                     "noise and latent nothing redraw it from scratch and need a denoising strength of about 0.8 or more.")
+        for code, (_, data) in self.locales.items():
+            for key, other in (("Original", "original"), ("Keep", "Save")):
+                with self.subTest(locale=code, key=key):
+                    self.assertNotEqual(data[key], data[other])
+            with self.subTest(locale=code, key="texts that name them"):
+                legend = data["<b>Original</b>: the default emphasis implementation"]
+                self.assertTrue(legend.startswith("<b>%s</b>" % data["Original"]), legend)
+                self.assertIn(data["original"].lower(), data[help_text].lower())
+
     def test_listed_values_are_not_left_in_english(self):
         # Keys a locale left untranslated although it translates their siblings.
         cases = {

@@ -14,6 +14,7 @@ import html
 import json
 import os
 import re
+import tempfile
 import unittest
 
 from _host import HOST_ROOT
@@ -308,7 +309,17 @@ BOTH_HOSTS_CORE = ["Generate forever", "Cancel generate forever", "Model hash", 
 # gr.Files. Gradio picks its own upload texts from the browser language (no
 # Italian bundle); on an English browser they stay English, so LD keys them.
 GRADIO_UPLOAD_TEXTS = ["Drop Image Here", "Drop File Here", "Click to Upload"]
-GRADIO_ASSETS = os.path.join("venv", "Lib", "site-packages", "gradio", "templates", "frontend", "assets")
+
+
+def _gradio_assets(root):
+    """The .js files of the Gradio front-end in the host's venv: Lib/site-packages
+    on Windows, lib/python3.x/site-packages on Linux and macOS."""
+    found = set()
+    for lib in ("Lib", os.path.join("lib", "python3*")):
+        found.update(glob.glob(os.path.join(glob.escape(root), "venv", lib, "site-packages", "gradio", "templates",
+                                            "frontend", "assets", "*.js")))
+    return sorted(found)
+
 
 # Emphasis Mode radio choices and legend (both hosts build them from the
 # name of each Emphasis class).
@@ -553,6 +564,7 @@ NESTED_TITLE_KEYS = NESTED_TITLE_KEYS_BOTH + NESTED_TITLE_KEYS_FORGE + NESTED_TI
 
 # Core UI keys that the host builds at runtime from parts, so the source
 # check looks for each part instead of the whole text.
+A1111_EMPHASIS_HELP = next(k for k in CORE_UI_A1111 if k.startswith("(makes it possible to make model to pay"))
 RUNTIME_BUILT_PARTS = {
     "V1 - original v1": ['f"{self.name} - {self.label}"', 'name = "V1"', 'label = "original v1"'],
     "sdp - scaled dot product": ['f"{self.name} - {self.label}"', 'name = "sdp"', 'label = "scaled dot product"'],
@@ -574,6 +586,18 @@ RUNTIME_BUILT_PARTS = {
                                   '{"minimum": 1, "maximum": 5, "step": 1}'] for n in range(1, 6)},
     # active_units.js appends "[<Control Type value>]" to the unit tab.
     "[Region]": ["span.innerHTML = `[${controlType}]`", '+ ["Region"]'],
+    # A1111's Emphasis mode help line, built from the emphasis classes.
+    A1111_EMPHASIS_HELP: [
+        "makes it possible to make model to pay (more:1.1) or (less:0.9) attention to text when you use the syntax in"
+        ' prompt; " + sd_emphasis.get_options_descriptions()',
+        '", ".join(f"{x.name}: {x.description}" for x in options)',
+        'name = "None"\n    description = "disable the mechanism entirely and treat (:.1.1) as literal characters"',
+        'name = "Ignore"\n    description = "treat all empasised words as if they have no emphasis"',
+        'name = "Original"\n    description = "the original emphasis implementation"',
+        'name = "No norm"\n    description = "same as original, but without normalization (seems to work better for SDXL)"',
+        "options = [\n    EmphasisNone,\n    EmphasisIgnore,\n    EmphasisOriginal,\n    EmphasisOriginalNoNorm,\n]"],
+    # The only item of the Markdown list of A1111's img2img alternative test.
+    "<code>CFG Scale</code> should be 2 or lower.": ["* `CFG Scale` should be 2 or lower."],
 }
 
 
@@ -807,7 +831,7 @@ def _core_ui_blob(root):
         for dirpath, dirnames, filenames in os.walk(os.path.join(root, sub)):
             dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__", "tests")]
             parts += [_read(os.path.join(dirpath, n)) for n in filenames if n.endswith((".py", ".js", ".html"))]
-    parts += [_read(p) for p in glob.glob(os.path.join(root, GRADIO_ASSETS, "*.js"))]
+    parts += [_read(p) for p in _gradio_assets(root)]
     blob = "\n".join(parts)
     # Markdown help paragraphs are indented inside triple-quoted strings.
     return blob, html.unescape(blob), re.sub(r"\n[ \t]+", "\n", blob)
@@ -1065,15 +1089,28 @@ class HostStringKeyTests(unittest.TestCase):
     def test_gradio_upload_texts_are_keys(self):
         self.assertTranslated(GRADIO_UPLOAD_TEXTS)
 
-    @unittest.skipUnless(HOST_ROOT and glob.glob(os.path.join(HOST_ROOT, GRADIO_ASSETS)),
-                         "LD_HOST_ROOT not set: host Gradio upload texts not checked")
+    @unittest.skipUnless(HOST_ROOT and _gradio_assets(HOST_ROOT),
+                         "LD_HOST_ROOT not set or no Gradio in its venv: host Gradio upload texts not checked")
     def test_host_gradio_upload_texts_exist(self):
-        bundles = [p for p in glob.glob(os.path.join(HOST_ROOT, GRADIO_ASSETS, "*.js"))
+        bundles = [p for p in _gradio_assets(HOST_ROOT)
                    if os.path.basename(p).lower().startswith("index-")]
         blob = "\n".join(_read(p) for p in bundles)
         for text in GRADIO_UPLOAD_TEXTS:
             with self.subTest(text=text):
                 self.assertIn('"%s"' % text, blob)
+
+    def test_gradio_assets_are_found_in_both_venv_layouts(self):
+        # Windows: venv/Lib/site-packages; Linux and macOS: venv/lib/python3.x/site-packages.
+        assets = ("site-packages", "gradio", "templates", "frontend", "assets")
+        for layout in (("venv", "Lib"), ("venv", "lib", "python3.10"), ("venv", "lib", "python3.13")):
+            with self.subTest(layout="/".join(layout)), tempfile.TemporaryDirectory() as tmp:
+                root = os.path.join(tmp, "webui [neo]")
+                folder = os.path.join(root, *(layout + assets))
+                os.makedirs(folder)
+                self.assertEqual(_gradio_assets(root), [])
+                for name in ("index-x.js", "index-x.css"):
+                    open(os.path.join(folder, name), "w").close()
+                self.assertEqual([os.path.basename(p) for p in _gradio_assets(root)], ["index-x.js"])
 
     def test_gradio_upload_comment_names_the_browser_language(self):
         # Gradio has its own upload texts for most of these languages and picks
@@ -1084,12 +1121,12 @@ class HostStringKeyTests(unittest.TestCase):
         self.assertNotIn("ship no locale", comment)
         self.assertIn("browser language", comment)
 
-    @unittest.skipUnless(HOST_ROOT and glob.glob(os.path.join(HOST_ROOT, GRADIO_ASSETS)),
-                         "LD_HOST_ROOT not set: host Gradio upload locales not checked")
+    @unittest.skipUnless(HOST_ROOT and _gradio_assets(HOST_ROOT),
+                         "LD_HOST_ROOT not set or no Gradio in its venv: host Gradio upload locales not checked")
     def test_host_gradio_has_upload_texts_for_other_languages(self):
         # The fact behind the GRADIO_UPLOAD_TEXTS comment: Gradio ships its own
         # upload texts for several languages (German among them).
-        bundles = [p for p in glob.glob(os.path.join(HOST_ROOT, GRADIO_ASSETS, "*.js"))
+        bundles = [p for p in _gradio_assets(HOST_ROOT)
                    if os.path.basename(p).lower().startswith("index-")]
         drops = set(re.findall(r'drop_file:"([^"]*)"', "\n".join(_read(p) for p in bundles)))
         self.assertIn("Datei hier ablegen", drops)
@@ -1097,6 +1134,16 @@ class HostStringKeyTests(unittest.TestCase):
 
     def test_emphasis_names_are_keys(self):
         self.assertTranslated(EMPHASIS_NAMES)
+
+    def test_a1111_emphasis_help_names_the_translated_choices(self):
+        # The line sits below the radio: same names, in the same order.
+        for code, data in sorted(self.locales.items()):
+            with self.subTest(locale=code):
+                self.assertIn(A1111_EMPHASIS_HELP, data)
+                value = data[A1111_EMPHASIS_HELP]
+                at = [value.find(data[name]) for name in EMPHASIS_NAMES]
+                self.assertNotIn(-1, at, value)
+                self.assertEqual(at, sorted(at), value)
 
     @unittest.skipUnless(HOST_ROOT and any(os.path.isfile(os.path.join(HOST_ROOT, p)) for p in EMPHASIS_SOURCES),
                          "LD_HOST_ROOT not set: host emphasis names not checked")

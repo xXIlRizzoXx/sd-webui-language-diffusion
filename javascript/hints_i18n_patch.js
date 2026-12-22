@@ -213,8 +213,8 @@
 // <p> block.
 //
 // Here a key whose markup is only inline formatting (b, strong, i, em, a,
-// ins, code, u, br, p) is matched on its text without the tags, against the
-// whole text of the element that holds the bold or link. When they are the
+// ins, code, u, abbr, br, p) is matched on its text without the tags, against
+// the whole text of the element that holds the bold or link. When they are the
 // same, the element gets the translation, markup included (the WebUI's
 // merged dictionary, local files only). A key that is a whole <p> block
 // fills the <p>. An element that holds anything else than inline formatting
@@ -233,8 +233,8 @@
     "use strict";
 
     var has = Object.prototype.hasOwnProperty;
-    var INLINE = { b: 1, strong: 1, i: 1, em: 1, a: 1, ins: 1, code: 1, u: 1, br: 1, p: 1 };
-    var HOLDERS = "b, strong, i, em, a, ins, code, u";
+    var INLINE = { b: 1, strong: 1, i: 1, em: 1, a: 1, ins: 1, code: 1, u: 1, abbr: 1, br: 1, p: 1 };
+    var HOLDERS = "b, strong, i, em, a, ins, code, u, abbr";
     // Built once per dictionary: window.localization is set once per page.
     var cache = { loc: null, index: null };
     var pass = 0;
