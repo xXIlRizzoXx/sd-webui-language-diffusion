@@ -313,6 +313,13 @@ PRESET_EDITOR = os.path.join("extensions-builtin", "forge_presets_editor", "scri
 A1111_ZOOM_JS = os.path.join("extensions-builtin", "canvas-zoom-and-pan", "javascript", "zoom.js")
 TAB_NAMES_READ_BACK = ["Inpaint sketch", "Inpaint", "Sketch"]
 
+# The hotkeys tooltip of the same extension, `<b>${key}</b> - ${action}`: the
+# text node after the bold key is "- Zoom canvas", hyphen included. The key of
+# the first two actions is a modifier picked in Settings plus " + wheel".
+A1111_HOTKEY_CONFIG = os.path.join("extensions-builtin", "canvas-zoom-and-pan", "scripts", "hotkey_config.py")
+CANVAS_HOTKEY_ACTIONS = ["Zoom canvas", "Adjust brush size", "Reset zoom", "Fullscreen mode", "Move canvas", "Overlap"]
+CANVAS_WHEEL_MODIFIERS = ["Shift", "Ctrl", "Alt"]
+
 # Core strings shown by both hosts: the Generate / Interrupt right-click menu
 # (contextMenus.js) and the img2img Batch "Parameters to take from png info"
 # checkboxes.
@@ -1081,6 +1088,34 @@ class HostStringKeyTests(unittest.TestCase):
     def test_host_tab_names_read_back_are_listed(self):
         table = re.search(r"tabNameToElementId = \{(.*?)\};", _read(os.path.join(HOST_ROOT, A1111_ZOOM_JS)), re.S).group(1)
         self.assertEqual(set(re.findall(r'"([^"]+)":', table)), set(TAB_NAMES_READ_BACK))
+
+    def test_canvas_hotkeys_tooltip_lines_are_keys(self):
+        lines = ["- " + action for action in CANVAS_HOTKEY_ACTIONS]
+        self.assertTranslated(lines + [m + " + wheel" for m in CANVAS_WHEEL_MODIFIERS])
+        for code, data in sorted(self.locales.items()):
+            # localization.js trims the node and writes the bare value back:
+            # without the leading space the line reads "R- Reset zoom".
+            for line in lines:
+                with self.subTest(locale=code, line=line):
+                    self.assertRegex(data.get(line, ""), r"^ - \S(.*\S)?$")
+            for modifier in CANVAS_WHEEL_MODIFIERS:
+                with self.subTest(locale=code, modifier=modifier):
+                    self.assertTrue(data.get(modifier + " + wheel", "").startswith(modifier + " + "))
+            # The same functions, as the Settings name them.
+            for action in ("Zoom canvas", "Adjust brush size", "Overlap"):
+                with self.subTest(locale=code, action=action):
+                    self.assertEqual(data.get("- " + action), " - " + data[action])
+
+    @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, A1111_ZOOM_JS)),
+                         "no canvas-zoom-and-pan in LD_HOST_ROOT: its hotkeys tooltip not checked")
+    def test_host_canvas_hotkeys_tooltip_lines_are_listed(self):
+        source = _read(os.path.join(HOST_ROOT, A1111_ZOOM_JS))
+        self.assertIn("p.innerHTML = `<b>${hotkey.key}</b> - ${hotkey.action}`;", source)
+        self.assertEqual(re.findall(r'\baction: "([^"]*)"', source), CANVAS_HOTKEY_ACTIONS)
+        self.assertEqual(set(re.findall(r'\bkeySuffix: "([^"]*)"', source)), {" + wheel"})
+        choices = re.findall(r'"canvas_hotkey_(?:zoom|adjust)".*?"choices": \[(.*?)\]',
+                             _read(os.path.join(HOST_ROOT, A1111_HOTKEY_CONFIG)))
+        self.assertEqual([re.findall(r'"(\w+)"', c) for c in choices], [CANVAS_WHEEL_MODIFIERS] * 2)
 
     def test_older_spellings_used_by_a1111_are_kept(self):
         self.assertTranslated(A1111_STILL_USED)

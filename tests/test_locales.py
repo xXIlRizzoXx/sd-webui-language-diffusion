@@ -91,9 +91,11 @@ class LocaleFileTests(unittest.TestCase):
 
     def test_schedule_rho_is_not_called_a_scheduler(self):
         # "Schedule rho/min sigma/max sigma" are consecutive X/Y/Z axis options
-        # about the sigma schedule, not the Scheduler setting.
+        # about the sigma schedule, not the Scheduler setting; "Noise schedule
+        # for sampling" is the Default / Zero Terminal SNR setting.
         for code, (_, data) in self.locales.items():
-            for key in ("Schedule rho", "Schedule min sigma", "Schedule max sigma"):
+            for key in ("Schedule rho", "Schedule min sigma", "Schedule max sigma", "Noise Schedule",
+                        "Noise schedule for sampling"):
                 for word in ("Scheduler", "スケジューラ", "스케줄러", "调度器"):
                     with self.subTest(locale=code, key=key, word=word):
                         self.assertNotIn(word, data[key])
@@ -179,6 +181,12 @@ class LocaleFileTests(unittest.TestCase):
             ("Additional Generation Info", "Generation Info"),
             ("When using the [✨] button, lock the Batch Count and Batch Size to 1 regardless of the UI values", "Batch Count"),
             ("When using the [✨] button, lock the Batch Count and Batch Size to 1 regardless of the UI values", "Batch Size"),
+            # A1111: the tooltip of "Denoising strength" and the note of
+            # Outpainting mk2 are plain text. Names alone in a <b> are left
+            # out: localization.js translates that node by itself.
+            ("Determines how little respect the algorithm should have for image's content. At 0, nothing will change, and at 1 you'll get an unrelated image. With values below 1.0, processing will take less steps than the Sampling Steps slider specifies.", "Sampling Steps"),
+            ("Recommended settings: Sampling Steps: 80-100, Sampler: Euler a, Denoising strength: 0.8", "Sampling Steps"),
+            ("Recommended settings: Sampling Steps: 80-100, Sampler: Euler a, Denoising strength: 0.8", "Denoising strength"),
         ]
         for code, (_, data) in self.locales.items():
             for case in cases:
@@ -188,6 +196,19 @@ class LocaleFileTests(unittest.TestCase):
                     continue
                 with self.subTest(locale=code, key=key[:40], label=label):
                     self.assertNotRegex(data[key], r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(name))
+
+    def test_a1111_notes_name_the_sampling_and_denoising_sliders(self):
+        # The names the two sliders show on A1111.
+        cases = {
+            "Determines how little respect": ("Sampling steps",),
+            "Recommended settings: Sampling Steps": ("Sampling steps", "Denoising strength"),
+        }
+        for code, (_, data) in self.locales.items():
+            for start, labels in cases.items():
+                (value,) = [v for k, v in data.items() if k.startswith(start)]
+                for label in labels:
+                    with self.subTest(locale=code, key=start, label=label):
+                        self.assertIn(data[label], value)
 
     def test_preset_editor_notes_name_the_translated_controls(self):
         # Forge's Preset Editor: the names in quotes are controls of the page.
@@ -257,6 +278,26 @@ class LocaleFileTests(unittest.TestCase):
                     if key.startswith("latent"):
                         self.assertIn("latent", data[key].lower())
 
+    def test_inpaint_padding_is_not_called_a_fill(self):
+        # The padding slider sits next to the "fill" choice of Masked content.
+        for code, fill, padding in (("zh_CN", "填充", "边距"), ("pl_PL", "wypełni", "padding")):
+            data = self.locales[code][1]
+            self.assertIn(fill, data["fill"])
+            keys = [k for k in data if "masked padding" in k.lower()]
+            self.assertEqual(len(keys), 17)
+            for key in keys:
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(padding, data[key].lower())
+                    self.assertNotIn(fill, data[key].lower())
+
+    def test_refiner_switch_at_names_the_point_of_the_switch(self):
+        # A fraction of the steps (or a sigma), not what to switch to.
+        for code, word in (("es_ES", "en"), ("pl_PL", "przy")):
+            data = self.locales[code][1]
+            for key in ("Switch at", "Refiner switch at"):
+                with self.subTest(locale=code, key=key):
+                    self.assertTrue(data[key].endswith(" " + word), data[key])
+
     def test_choices_do_not_take_the_tooltip_of_another_control(self):
         # hints.js finds a tooltip by the text on the page, and
         # hints_i18n_patch.js adds the translated texts to it: a choice with no
@@ -307,6 +348,54 @@ class LocaleFileTests(unittest.TestCase):
         self.assertEqual([k for k, v in data.items() if "掩码" in v], [])
         self.assertEqual(data["Mask blur"], "蒙版模糊")
         self.assertIn("蒙版", data["Inpaint mask blur"])
+
+    def test_negative_prompt_has_one_name_per_language(self):
+        # The placeholder is the only visible name of the negative prompt box
+        # (show_label=False): Forge's and A1111's start like the label.
+        # ru_RU mixes "prompt" and "промпт" in many other keys and is left out.
+        for code, (_, data) in self.locales.items():
+            boxes = [k for k in data if re.match(r"negative prompt\n\((?:Ctrl|Press)", k, re.I)]
+            self.assertEqual(len(boxes), 2)
+            for key in boxes if code != "ru_RU" else ():
+                with self.subTest(locale=code, key=key[:25]):
+                    self.assertEqual(data[key].split("\n")[0].lower(), data["Negative prompt"].lower())
+        # Spellings that made one box look like several. German "der negative
+        # Prompt" and the plural "Negative Prompts" are correct.
+        other_names = {
+            "es_ES": r"(?i)negative prompt",
+            "de_DE": r"Negative Prompt(?!s)|(?:die|dieselbe) negative Prompt\b",
+            "ja_JP": r"(?i)negative prompt|ネガティブ prompt",
+            "zh_CN": r"反向|负面",
+            "ko_KR": r"(?i)negative 프롬프트|부정 프롬프트",
+        }
+        for code, pattern in other_names.items():
+            for key, value in self.locales[code][1].items():
+                # `negative prompt` in backticks is a parameter name.
+                if "negative" in key.lower() and "`negative prompt`" not in key:
+                    with self.subTest(locale=code, key=key[:40]):
+                        self.assertNotRegex(value, pattern)
+
+    def test_adetailer_denoising_is_named_like_the_main_slider(self):
+        # Both sliders are on the page, and both names in the X/Y/Z menu.
+        other_word = {"zh_CN": "去噪", "ja_JP": "デノイ", "ko_KR": "디노이", "pl_PL": "odszum"}
+        label = "Inpaint denoising strength"
+        quoted_in = ("(Smaller areas get higher denoising", "Pick a LoRA and a few words for each subject")
+        starts = quoted_in + (label, "[ADetailer] " + label, "Dynamic denoise by area", "Scales this tab's denoise",
+                              "Power scaling for dynamic denoise strength", "(When enabled, ADetailer's tab settings",
+                              "What fills the region before it is redrawn")
+        for code, word in other_word.items():
+            data = self.locales[code][1]
+            self.assertIn("denoising", data["Denoising strength"].lower())
+            keys = [k for k in data if k.startswith(starts)]
+            self.assertEqual(len(keys), 23)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertRegex(data[key].lower(), "denois(?:e|ing)")
+                    self.assertNotIn(word, data[key].lower())
+                    if label in key and not key.startswith(quoted_in):
+                        self.assertIn("denoising", data[key].lower())
+                    if key.startswith(quoted_in):
+                        self.assertIn(data[label], data[key])
 
     def test_language_picker_labels_are_translated(self):
         with open(FLAGS_JS, encoding="utf-8") as f:
@@ -749,6 +838,14 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(key=key):
                     self.assertRegex(value.lower(), r"\bнепрозрачност")
                     self.assertNotRegex(value.lower(), r"\bпрозрачност")
+
+    def test_russian_reference_images_are_not_called_links(self):
+        # ImageStitch's button empties the gallery of "Reference Image(s)";
+        # ссылка is a link (other keys use it for real links).
+        ru = self.locales["ru_RU"][1]
+        self.assertIn("эталонн", ru["Reference Image(s)"].lower())
+        self.assertIn("эталонн", ru["Clear All References"].lower())
+        self.assertNotIn("ссылк", ru["Clear All References"].lower())
 
     def test_korean_particles_after_markup_match_the_last_syllable(self):
         # A particle right after </code> or </b> agrees with the syllable
