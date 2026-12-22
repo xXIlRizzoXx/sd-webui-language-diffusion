@@ -154,7 +154,7 @@ const frames = [];
 const ctx = {
     document: {
         activeElement: v.focused,
-        addEventListener: (type, cb) => docListeners.push({ type, cb }),
+        addEventListener: (type, cb, capture) => docListeners.push({ type, cb, capture }),
     },
     requestAnimationFrame: (cb) => frames.push(cb),
     window: { localization: dict },
@@ -259,6 +259,54 @@ const lateSetting = new El("DIV", "setting_ad_later", [input("None")]);
 settings.append(lateSetting);
 updateCallbacks.forEach((cb) => cb([{ type: "childList", addedNodes: [lateSetting] }]));
 values("valuesLateSetting", { lateSetting: lateSetting.childNodes[0].value });
+
+// Typing into a translated closed box, with the rules of Gradio 3.41's single
+// dropdown: its own copy of the text (inputValue) is updated only by the DOM
+// "input" event, after the document's capture listeners; on blur, a text that
+// is not the current choice empties the box and sends null.
+const capture = (type, target) =>
+    docListeners.filter((l) => l.type === type && l.capture === true).forEach((l) => l.cb({ target }));
+function typeInto(el, choice, texts) {
+    let value = choice;
+    let inputValue = choice;
+    const seen = [];
+    ctx.document.activeElement = el;
+    capture("focusin", el);
+    texts.forEach((text) => {
+        el.value = text;
+        capture("input", el);
+        inputValue = el.value;
+        seen.push(el.value);
+    });
+    ctx.document.activeElement = null;
+    if (value !== inputValue) {
+        if (inputValue === "") {
+            inputValue = value;
+        } else {
+            value = null;
+            inputValue = "";
+        }
+        el.value = inputValue;
+    }
+    gradioEvent("blur");
+    frames.splice(0).forEach((cb) => cb());
+    return { seen, value, shown: el.value };
+}
+const shownSampler = v.sampler.value;
+const shownSetting = v.setting.value;
+console.log(JSON.stringify({
+    step: "typing",
+    untouched: typeInto(v.sampler, "Use same sampler", []),
+    typedBack: typeInto(v.sampler, "Use same sampler", [shownSampler + "d", shownSampler]),
+    typedBackAgain: typeInto(v.sampler, "Use same sampler", [shownSampler + "d", shownSampler]),
+    cleared: typeInto(v.sampler, "Use same sampler", ["d", ""]),
+    setting: typeInto(v.setting, "Use the WebUI's img2img upscaler", [shownSetting + "d", shownSetting]),
+    // Boxes this script never translated keep whatever is typed.
+    guideLora: typeInto(v.guideLora, "None", [plain["None"] || "None"]).seen,
+    outside: typeInto(v.outside, "None", [plain["None"] || "None"]).seen,
+    // A text that is not the choice empties the box, as in English.
+    wrong: typeInto(v.sampler, "Use same sampler", ["Eul"]),
+}));
 
 // The hosts report every node of the UI as it mounts. Outside the ADetailer
 // panels the script must not walk those subtrees itself: count how often it

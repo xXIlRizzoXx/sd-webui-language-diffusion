@@ -158,6 +158,32 @@ class AdetailerOrdinalScriptTests(unittest.TestCase):
                 self.assertEqual(dict(again, step="valuesBlurred", late=None, lateGuide=None),
                                  dict(steps["valuesBlurred"], late=None, lateGuide=None))
 
+    def test_typing_in_a_translated_box_and_undoing_keeps_the_choice(self):
+        # Gradio 3 compares the text of the box with its English choice when
+        # the box loses the focus. A letter typed and deleted left it the
+        # translation: the box was emptied and null sent, and ADetailer then
+        # skipped the whole tab.
+        for code in [None] + sorted(f[:-5] for f in os.listdir(LOCALE_DIR) if f.endswith(".json")):
+            with self.subTest(locale=code):
+                loc = {}
+                if code:
+                    with open(os.path.join(LOCALE_DIR, code + ".json"), encoding="utf-8") as f:
+                        loc = json.load(f)
+                steps = self.simulate(code)["typing"]
+                sampler, upscaler = "Use same sampler", "Use the WebUI's img2img upscaler"
+                tl = loc.get(sampler, sampler)
+                kept = {"value": sampler, "shown": tl}
+                self.assertEqual(steps["untouched"], dict(kept, seen=[]))
+                # Only the exact translation goes back to English.
+                self.assertEqual(steps["typedBack"], dict(kept, seen=[tl + "d", sampler]))
+                self.assertEqual(steps["typedBackAgain"], steps["typedBack"])
+                self.assertEqual(steps["cleared"], dict(kept, seen=["d", ""]))
+                self.assertEqual(steps["setting"]["value"], upscaler)
+                self.assertEqual(steps["setting"]["shown"], loc.get(upscaler, upscaler))
+                self.assertEqual(steps["guideLora"], [loc.get("None", "None")])
+                self.assertEqual(steps["outside"], [loc.get("None", "None")])
+                self.assertEqual(steps["wrong"], {"seen": ["Eul"], "value": None, "shown": ""})
+
 
 if __name__ == "__main__":
     unittest.main()

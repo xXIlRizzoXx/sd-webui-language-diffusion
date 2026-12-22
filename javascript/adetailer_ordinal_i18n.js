@@ -27,13 +27,16 @@
  * shows the translation: at load, when a panel mounts, and one frame after
  * Gradio's "change" or "blur" DOM event, since Gradio writes the English
  * value back after a pick. Gradio 3 reads the input back only on "input"
- * events, so its own value is unchanged. The LoRA menus of the plus.10
+ * events, and empties the box on blur when the text read is not the choice:
+ * so when typing leaves exactly the translation again (a letter typed and
+ * deleted), the English text is put back before Gradio reads it, and its own
+ * value is unchanged. The LoRA menus of the plus.10
  * subject guide are left alone: they take typed text, and Gradio sends the
  * input's text as soon as the user edits it, so a translated "None" could
  * become a LoRA name.
  *
  * DOM only: it uses the WebUI's onUiUpdate/onUiLoaded hooks, a DOM
- * MutationObserver and a DOM event listener, and adds no Gradio event
+ * MutationObserver and DOM event listeners, and adds no Gradio event
  * listener. No-op when no language is selected.
  */
 (function () {
@@ -187,6 +190,7 @@
             var tl = loc[value];
             // A translation that is itself a key would change again next pass.
             if (typeof tl !== "string" || !tl || tl === value || has.call(loc, tl)) return;
+            inp._ldValue = { en: value, tl: tl };
             inp.value = tl;
         });
     }
@@ -203,6 +207,11 @@
             valuesQueued = true;
             if (typeof requestAnimationFrame === "function") requestAnimationFrame(retranslateValues);
             else setTimeout(retranslateValues, 16);
+        }, true);
+        // Capture on the document: runs before Gradio's listener on the input.
+        document.addEventListener("input", function (e) {
+            var shown = e.target && e.target._ldValue;
+            if (shown && e.target.value === shown.tl) e.target.value = shown.en;
         }, true);
     }
 

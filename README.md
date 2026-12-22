@@ -958,7 +958,9 @@ On AUTOMATIC1111 (Gradio 3) it also translates the value shown in a
 closed ADetailer dropdown (`(none)`, `None`, `Use same checkpoint`, ...),
 in the panels and in Settings > ADetailer, when it is exactly a key and the box is not being typed into: at load,
 when a panel mounts, and one frame after Gradio's `change` or `blur` DOM
-event. On Forge Neo ADetailer does this itself.
+event. If you type in such a box and go back to the text it showed, the
+script puts the English choice back before Gradio reads the box, so the
+choice is kept. On Forge Neo ADetailer does this itself.
 It uses the WebUI's `onUiUpdate`/`onUiLoaded` hooks and DOM listeners,
 adds no Gradio event listener, and does nothing when no language is
 selected.
