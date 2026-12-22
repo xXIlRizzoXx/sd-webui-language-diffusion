@@ -21,6 +21,10 @@ EXPECTED_LOCALES = {"it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR
 TRIGGER_WORDS = {"it_IT": "parole trigger", "es_ES": "palabras trigger", "fr_FR": "mots trigger",
                  "de_DE": "Trigger-Wörter", "zh_CN": "触发词", "ja_JP": "トリガーワード", "pt_BR": "palavras trigger",
                  "ru_RU": "триггерные слова", "ko_KR": "트리거 단어", "pl_PL": "słowa trigger"}
+# A1111's tooltip of the "Denoising strength curve" menu (Loopback script).
+LOOPBACK_CURVE = ("The denoising curve controls the rate of denoising strength change each loop. Aggressive: Most of the "
+                  "change will happen towards the start of the loops. Linear: Change will be constant through all loops. "
+                  "Lazy: Most of the change will happen towards the end of the loops.")
 TAC_TEXT_AREAS_JS = ("extensions", "a1111-sd-webui-tagcomplete", "javascript", "_textAreas.js")
 AGENT_SCHEDULER_JS = ("extensions", "agent-scheduler-neo", "javascript", "agent-scheduler.iife.js")
 
@@ -187,6 +191,14 @@ class LocaleFileTests(unittest.TestCase):
             ("Determines how little respect the algorithm should have for image's content. At 0, nothing will change, and at 1 you'll get an unrelated image. With values below 1.0, processing will take less steps than the Sampling Steps slider specifies.", "Sampling Steps"),
             ("Recommended settings: Sampling Steps: 80-100, Sampler: Euler a, Denoising strength: 0.8", "Sampling Steps"),
             ("Recommended settings: Sampling Steps: 80-100, Sampler: Euler a, Denoising strength: 0.8", "Denoising strength"),
+            # Forge: the tooltip of "Hires steps".
+            ("Sampling Steps for the img2img pass; use original if 0", "Sampling Steps"),
+            # Forge's Settings about the "Send to txt2img / img2img / ..." buttons.
+            ('Send the CFG information when using the "Send to" buttons', "Send to txt2img", "Send to"),
+            ('Send the Parameters in the infotext instead of the UI fields when using the "Send to" buttons', "Send to txt2img", "Send to"),
+            ('Send the Parameters too when using the "Send to" buttons in img2img tab', "Send to txt2img", "Send to"),
+            ('Send the Resolution information when using the "Send to" buttons', "Send to txt2img", "Send to"),
+            ('Send the Seed information when using the "Send to" buttons', "Send to txt2img", "Send to"),
         ]
         for code, (_, data) in self.locales.items():
             for case in cases:
@@ -196,6 +208,20 @@ class LocaleFileTests(unittest.TestCase):
                     continue
                 with self.subTest(locale=code, key=key[:40], label=label):
                     self.assertNotRegex(data[key], r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(name))
+
+    def test_send_to_settings_name_the_translated_buttons(self):
+        # The part of "Send to txt2img" around the destination, where each
+        # language puts it: "Invia a", "An … senden", "… へ送る".
+        for code, (_, data) in self.locales.items():
+            parts = [p.strip() for p in data["Send to txt2img"].split("txt2img") if p.strip()]
+            self.assertTrue(parts)
+            keys = [k for k in data if k.startswith("Send the ") and '"Send to" buttons' in k]
+            self.assertEqual(len(keys), 5)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:40]):
+                    quoted = re.findall(r'"([^"]*)"', data[key])
+                    self.assertEqual(len(quoted), 1)
+                    self.assertEqual([p.strip() for p in quoted[0].split("…") if p.strip()], parts)
 
     def test_a1111_notes_name_the_sampling_and_denoising_sliders(self):
         # The names the two sliders show on A1111.
@@ -231,12 +257,22 @@ class LocaleFileTests(unittest.TestCase):
              ("Ignore", "Keep", "Prepend", "Append")),
             ("None: do nothing, Merge: merge masks, Merge and Invert: merge all masks and invert",
              ("None", "Merge", "Merge and Invert")),
+            (LOOPBACK_CURVE, ("Aggressive", "Linear", "Lazy")),
         ]
         for code, (_, data) in self.locales.items():
             for key, choices in cases:
                 for choice in choices:
                     with self.subTest(locale=code, key=key[:40], choice=choice):
                         self.assertIn(data[choice], data[key])
+
+    def test_loopback_curve_tooltip_keeps_the_english_choice_names_too(self):
+        # A1111's Loopback menu: the open list shows the translated choices,
+        # the closed box (an <input>, Gradio 3.41) the English one.
+        for code, (_, data) in self.locales.items():
+            for choice in ("Aggressive", "Linear", "Lazy"):
+                name = data[choice] if data[choice] == choice else "%s (%s)" % (data[choice], choice)
+                with self.subTest(locale=code, choice=choice):
+                    self.assertIn(name, data[LOOPBACK_CURVE])
 
     def test_merge_choices_use_the_same_verb(self):
         # ADetailer's "Mask merge mode" radio shows Merge next to Merge and
@@ -310,7 +346,7 @@ class LocaleFileTests(unittest.TestCase):
 
     def test_refiner_switch_at_names_the_point_of_the_switch(self):
         # A fraction of the steps (or a sigma), not what to switch to.
-        for code, word in (("es_ES", "en"), ("pl_PL", "przy")):
+        for code, word in (("es_ES", "en"), ("pl_PL", "przy"), ("ru_RU", "при")):
             data = self.locales[code][1]
             for key in ("Switch at", "Refiner switch at"):
                 with self.subTest(locale=code, key=key):
@@ -395,7 +431,8 @@ class LocaleFileTests(unittest.TestCase):
 
     def test_adetailer_denoising_is_named_like_the_main_slider(self):
         # Both sliders are on the page, and both names in the X/Y/Z menu.
-        other_word = {"zh_CN": "去噪", "ja_JP": "デノイ", "ko_KR": "디노이", "pl_PL": "odszum"}
+        other_word = {"zh_CN": "去噪", "ja_JP": "デノイ", "ko_KR": "디노이", "pl_PL": "odszum", "fr_FR": "débruit",
+                      "ru_RU": "денойз"}
         label = "Inpaint denoising strength"
         quoted_in = ("(Smaller areas get higher denoising", "Pick a LoRA and a few words for each subject")
         starts = quoted_in + (label, "[ADetailer] " + label, "Dynamic denoise by area", "Scales this tab's denoise",
@@ -414,6 +451,32 @@ class LocaleFileTests(unittest.TestCase):
                         self.assertIn("denoising", data[key].lower())
                     if key.startswith(quoted_in):
                         self.assertIn(data[label], data[key])
+
+    def test_french_and_russian_denoising_strength_has_one_name(self):
+        # French had four names for it, Russian two ("Сила" in ADetailer).
+        label = "Inpaint denoising strength"
+        fr, ru = self.locales["fr_FR"][1], self.locales["ru_RU"][1]
+        named = ("Denoising", "Denoising strength", "Denoising Strength", "(denoising strength)", label,
+                 "Denoising strength curve", "Denoising Strength Curve", "Final denoising strength",
+                 "Final Denoising Strength", LOOPBACK_CURVE, "Power scaling for dynamic denoise strength based on bounding box size")
+        starts = ("[ADetailer] " + label, "(0 = disabled (default); should be lower than denoising strength)",
+                  "Fill the masked areas with", "The denoising strength for the final loop", "Skews whether partially masked",
+                  "This may need to be adjusted depending on the Schedule bias", "Recommended settings: Sampling Steps",
+                  "What fills the region before it is redrawn", "(Smaller areas get higher denoising",
+                  "Pick a LoRA and a few words for each subject")
+        keys = [k for k in fr if k in named or k.startswith(starts) and "denois" in k.lower()]
+        self.assertEqual(len(keys), len(named) + 15 + 10)
+        for key in keys:
+            with self.subTest(locale="fr_FR", key=key[:50]):
+                self.assertIn("intensité de denoising", fr[key].lower())
+        self.assertTrue(ru["Denoising strength"].startswith("Интенсивность denoising"))
+        for key in [k for k in ru if label in k]:
+            with self.subTest(locale="ru_RU", key=key[:50]):
+                self.assertIn("Интенсивность denoising inpaint", ru[key])
+                self.assertNotIn("Сила denoise", ru[key])
+        with self.subTest(locale="ru_RU", key="What fills the region"):
+            (value,) = [v for k, v in ru.items() if k.startswith("What fills the region before it is redrawn")]
+            self.assertIn(ru[label], value)
 
     def test_language_picker_labels_are_translated(self):
         with open(FLAGS_JS, encoding="utf-8") as f:

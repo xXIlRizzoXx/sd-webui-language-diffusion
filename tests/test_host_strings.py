@@ -1149,6 +1149,9 @@ class HostStringKeyTests(unittest.TestCase):
                     self.assertEqual(data.get(name, name), name)
             with self.subTest(locale=code, tab="named by Forge's brush color setting"):
                 self.assertIn("Inpaint Sketch", data["Initial Brush Color for Inpaint Sketch"])
+            with self.subTest(locale=code, button="Copy image to: inpaint sketch"):
+                # A1111's button that sends the picture to that tab.
+                self.assertEqual(data["inpaint sketch"], "inpaint sketch")
 
     @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, A1111_ZOOM_JS)),
                          "no canvas-zoom-and-pan in LD_HOST_ROOT: the tab names it reads not checked")

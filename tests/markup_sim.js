@@ -172,6 +172,13 @@ const els = {
     softIntroA1111: new El("P"),
     softIntroForge: new El("P"),
     softItem: new El("LI"),
+    // A rule of Forge's Refiner help and an item of its Torch Compile help
+    // (gr.Markdown), and ImageStitch's note in each tab (gr.HTML), whose
+    // <span> has a tooltip.
+    refinerRule: new El("LI"),
+    compileItem: new El("LI"),
+    stitchT2i: new El("DIV", { class: "prose" }),
+    stitchI2i: new El("DIV", { class: "prose" }),
     // Community extensions: a Booru Tags Gacha guide line (code + strong, written
     // in Russian) and the Civitai Helper browser tip, whose <code>Apply</code>
     // the WebUI translates on its own at load.
@@ -201,7 +208,11 @@ const els = {
     plain: new El("SPAN", {}, [new Text("Width")]),
     // A help line text inside a label that also holds a checkbox: never rewritten.
     boxed: new El("LABEL"),
+    // The same with the checkbox and the text in a span.
+    spanBoxed: new El("LABEL"),
 };
+els.spanBoxed.innerHTML = '<span><input type="checkbox">(pin to <b>Quicksettings</b> is recommended if changed often)</span>';
+writes.delete(els.spanBoxed);
 els.boxed.innerHTML = '<input type="checkbox">(pin to <b>Quicksettings</b> is recommended if changed often)';
 writes.delete(els.boxed);
 els.upscaleWrap.innerHTML =
@@ -262,6 +273,22 @@ els.softIntroForge.innerHTML =
 writes.delete(els.softIntroForge);
 els.softItem.innerHTML = "<strong>Below 1</strong>: Stronger preservation near the end (with low sigma)";
 writes.delete(els.softItem);
+els.refinerRule.innerHTML =
+    "<code>DDD+EEE</code> : the LoRA named <code>DDD</code> would be added with strength <code>EEE</code> during the refiner pass";
+writes.delete(els.refinerRule);
+els.compileItem.innerHTML =
+    "<strong>max-autotune-no-cudagraphs:</strong> Support any Resolution / Batch Size ; Faster than <strong>dynamic</strong> ; " +
+    "Even Slower to Compile";
+writes.delete(els.compileItem);
+const stitch = (tab, effect, video) =>
+    "\n" +
+    'For <span title="Flux.1-Kontext, Flux.2-Klein, Qwen-Image-Edit, Qwen-Image-2.1, Anima Edit, Krea2 Edit, Moss Image Edit">' +
+    "<b><ins>Edit Models</ins></b></span>: Use in <b>" + tab + "</b> to achieve the effect of " + effect + "<br>\n" +
+    "For <b>Wan 2.2 I2V</b>: Use in <b>" + tab + "</b> to set as the Last Frame to achieve " + video + "<br>\n" +
+    '<b>Note:</b> This doesn\'t actually stitch the images ; <b>Tip:</b> Use the "Image to Upload" to paste images\n';
+els.stitchT2i.innerHTML = stitch("txt2img", "empty latent with custom resolution", "LastFrameToVideo");
+els.stitchI2i.innerHTML = stitch("img2img", "multiple input images", "FirstLastFrameToVideo");
+[els.stitchT2i, els.stitchI2i].forEach((e) => writes.delete(e));
 els.gachaLi.innerHTML =
     "<code>[gacha-oa]</code> — <strong>ТОЛЬКО имя автора/художника</strong> (Only Artist). " +
     "Остальной текст промпта остается общим для всех кадров.";
@@ -422,3 +449,23 @@ for (let i = 0; i < 5000; i++) {
 const t0 = process.hrtime.bigint();
 uiUpdate.forEach((cb) => cb(flood));
 console.log(JSON.stringify({ step: "flood", nodes: flood.length, ms: Number(process.hrtime.bigint() - t0) / 1e6 }));
+
+// Step 5: many spans added one by one to the same element: how many times the
+// extension reads the whole text of that element.
+let reads = 0;
+class Counted extends El {
+    get textContent() {
+        reads++;
+        return super.textContent;
+    }
+}
+const list = new Counted("DIV");
+app.appendChild(list, true);
+const spans = [];
+for (let i = 0; i < 2000; i++) {
+    const s = new El("SPAN", {}, [new Text("word " + i)]);
+    list.appendChild(s, true);
+    spans.push({ type: "childList", target: list, addedNodes: [s] });
+}
+uiUpdate.forEach((cb) => cb(spans));
+console.log(JSON.stringify({ step: "spans", nodes: spans.length, reads }));

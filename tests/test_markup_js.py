@@ -168,6 +168,44 @@ SOFT_ITEMS = [
     "<strong>High values</strong>: Ghosting will be less common, but transitions may be very sudden.",
 ]
 SOFT_INPAINTING = os.path.join("extensions-builtin", "soft-inpainting", "scripts", "soft_inpainting.py")
+# The help of Forge's Refiner > LoRA Replacements and Torch Compile boxes, one key
+# per paragraph or list item as Gradio draws the Markdown.
+REFINER_MD = os.path.join("modules", "processing_scripts", "refiner.py")
+COMPILE_MD = os.path.join("extensions-builtin", "sd_forge_compile", "scripts", "compile.py")
+REFINER_HELP = [
+    "Use this setting to load different LoRAs between the normal pass and the refiner pass",
+    "Each line can contain one rule to process the LoRA names",
+    "Available Rules:",
+    "<code>AAA=BBB</code> : the <code>AAA</code> within a LoRA would be replaced with <code>BBB</code> during the refiner pass",
+    "<code>-CCC</code> : any LoRA that contains <code>CCC</code> would be removed during the refiner pass",
+    "<code>DDD+EEE</code> : the LoRA named <code>DDD</code> would be added with strength <code>EEE</code> during the refiner pass",
+    "Example:",
+    'The default value would replace any occurrence of "<code>high_noise</code>" with "<code>low_noise</code>"',
+]
+COMPILE_HELP = [
+    "<strong>torch.compile</strong> speeds up the inference by compiling the model ahead of time",
+    "<strong>guard_filter_fn:</strong> Compile the Fastest ; Require recompilation if Resolution / Batch Size is changed",
+    "<strong>dynamic:</strong> Support any Resolution / Batch Size ; Slower to Compile",
+    "<strong>max-autotune:</strong> Best Runtime Speed ; Require recompilation if Resolution / Batch Size is changed ; "
+    "Does not work with --cuda-malloc",
+    "<strong>max-autotune-no-cudagraphs:</strong> Support any Resolution / Batch Size ; Faster than "
+    "<strong>dynamic</strong> ; Even Slower to Compile",
+    "<strong>reduce-overhead:</strong> Similar to <strong>max-autotune</strong> ; Require recompilation if Resolution / "
+    "Batch Size is changed ; Does not work with --cuda-malloc",
+]
+# The note on top of Forge's ImageStitch box (gr.HTML), one per tab: the whole
+# block, with the <span> that lists the edit models in its tooltip.
+STITCH_PY = os.path.join("extensions-builtin", "sd_forge_image_stitch", "scripts", "image_stitch.py")
+STITCH_MODELS = ('For <span title="Flux.1-Kontext, Flux.2-Klein, Qwen-Image-Edit, Qwen-Image-2.1, Anima Edit, Krea2 Edit, '
+                 'Moss Image Edit"><b><ins>Edit Models</ins></b></span>: ')
+STITCH_NOTE = ("<b>Note:</b> This doesn't actually stitch the images ; <b>Tip:</b> Use the \"Image to Upload\" to paste "
+               "images")
+STITCH_T2I = (STITCH_MODELS + "Use in <b>txt2img</b> to achieve the effect of empty latent with custom resolution<br>\n"
+              "For <b>Wan 2.2 I2V</b>: Use in <b>txt2img</b> to set as the Last Frame to achieve LastFrameToVideo<br>\n"
+              + STITCH_NOTE)
+STITCH_I2I = (STITCH_MODELS + "Use in <b>img2img</b> to achieve the effect of multiple input images<br>\n"
+              "For <b>Wan 2.2 I2V</b>: Use in <b>img2img</b> to set as the Last Frame to achieve FirstLastFrameToVideo<br>\n"
+              + STITCH_NOTE)
 COMMUNITY_MARKUP = ([TIPO_AFTER, TIPO_BEFORE] + GACHA + [CIVITAI_TIP, TAC_README, TAC_STYLES] + CIVITAI_BATCH
                     + [TAC_FREQUENCY, TAC_KEYWORDS])
 
@@ -222,6 +260,41 @@ def soft_inpainting_blocks(root):
             block = re.sub(r"\b_(.+?)_\b", r"<em>\1</em>", block)
             blocks.append(block.replace("\n", line_break))
     return blocks
+
+
+def constant_texts(path):
+    """Every text of a source file as written: the assigned names and the
+    gr.Markdown arguments, f-strings filled with the constants of the file."""
+    with open(path, encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    names, markdown = {}, []
+
+    def text(node):
+        if isinstance(node, ast.JoinedStr):
+            return "".join(v.value if isinstance(v, ast.Constant) else names[v.value.id] for v in node.values)
+        return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+    nodes = [n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.Call))]
+    for node in sorted(nodes, key=lambda n: n.lineno):
+        if isinstance(node, ast.Call):
+            if getattr(node.func, "attr", "") == "Markdown":
+                markdown.append(inspect.cleandoc(text(node.args[0])))
+        elif isinstance(node.targets[0], ast.Name) and (isinstance(node.value, ast.Constant)
+                                                        or node.targets[0].id.endswith("_info")):
+            names[node.targets[0].id] = text(node.value)
+    return names, markdown
+
+
+def markdown_items(text):
+    """A Markdown paragraph and its (nested) list, one text per line, as drawn;
+    a line all in bold is a text node of its own, its key has no tag."""
+    items = []
+    for line in text.strip().split("\n"):
+        line = re.sub(r"^\s*- ", "", line).strip()
+        line = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", line)
+        line = re.sub(r"`(.+?)`", r"<code>\1</code>", line)
+        items.append(re.sub(r"^<strong>([^<]*)</strong>$", r"\1", line))
+    return items
 
 
 def locales():
@@ -369,6 +442,53 @@ class MarkupKeyTests(unittest.TestCase):
             with self.subTest(locale=code):
                 self.assertEqual([t for t in texts if t not in data], [])
 
+    def test_refiner_and_torch_compile_help_is_translated(self):
+        for code, data in locales().items():
+            for key in REFINER_HELP + COMPILE_HELP:
+                with self.subTest(locale=code, key=key[:60]):
+                    self.assertTrue(key in data, "not a key")
+                    self.assertNotEqual(data[key], key)
+                    self.assertEqual(re.findall(r"<[^>]*>", data[key]), re.findall(r"<[^>]*>", key))
+                    # The rules as they are typed, the menu choices as the menu shows them.
+                    for tag in ("code", "strong"):
+                        self.assertEqual(re.findall("<%s>(.*?)</%s>" % (tag, tag), data[key]),
+                                         re.findall("<%s>(.*?)</%s>" % (tag, tag), key))
+                    self.assertEqual("--cuda-malloc" in data[key], "--cuda-malloc" in key)
+            for word in ("dynamic", "guard_filter_fn", "max-autotune", "reduce-overhead"):
+                with self.subTest(locale=code, choice=word):
+                    self.assertNotIn(word, data)
+
+    @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT or "", COMPILE_MD)),
+                         "no Torch Compile in LD_HOST_ROOT: Forge's Markdown help not checked against it")
+    def test_host_refiner_and_torch_compile_help_is_listed(self):
+        for path, expected in ((REFINER_MD, REFINER_HELP), (COMPILE_MD, COMPILE_HELP)):
+            with self.subTest(source=path):
+                (text,) = constant_texts(os.path.join(HOST_ROOT, path))[1]
+                self.assertEqual(markdown_items(text), expected)
+
+    def test_image_stitch_note_is_translated(self):
+        for code, data in locales().items():
+            for key in (STITCH_T2I, STITCH_I2I):
+                with self.subTest(locale=code, key=key[-150:-110]):
+                    self.assertTrue(key in data, "not a key")
+                    value = data[key]
+                    self.assertEqual(re.findall(r"<[^>]*>", value), re.findall(r"<[^>]*>", key))
+                    self.assertEqual(value.count("<br>\n"), 2)
+                    # The tip names the field as the page shows it.
+                    self.assertEqual(re.findall(r'"([^"]*)"', re.sub(r"<[^>]*>", "", value)), [data["Image to Upload"]])
+                    self.assertNotIn("Image to Upload", value)
+                    for word in ("Wan 2.2 I2V", "txt2img" if key == STITCH_T2I else "img2img",
+                                 "LastFrameToVideo" if key == STITCH_T2I else "FirstLastFrameToVideo"):
+                        self.assertIn(word, value)
+
+    @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT or "", STITCH_PY)),
+                         "no ImageStitch in LD_HOST_ROOT: its note not checked against it")
+    def test_host_image_stitch_note_is_listed(self):
+        # The tooltip too: the third part compares the text only, and would
+        # write an old list of models.
+        names = constant_texts(os.path.join(HOST_ROOT, STITCH_PY))[0]
+        self.assertEqual([names["t2i_info"].strip(), names["i2i_info"].strip()], [STITCH_T2I, STITCH_I2I])
+
     def test_link_keys_keep_their_address(self):
         for code, data in locales().items():
             with self.subTest(locale=code):
@@ -503,7 +623,8 @@ class MarkupScriptTests(unittest.TestCase):
                                   ("trainWiki", TRAIN_WIKI), ("cfgItem", CFG_ITEM),
                                   ("scrollable", FORGE_SCROLLABLE), ("settingsInUi", SETTINGS_IN_UI),
                                   ("softIntroA1111", SOFT_INTRO_A1111), ("softIntroForge", SOFT_INTRO_FORGE),
-                                  ("softItem", SOFT_ITEMS[0])):
+                                  ("softItem", SOFT_ITEMS[0]), ("refinerRule", REFINER_HELP[5]),
+                                  ("compileItem", COMPILE_HELP[4])):
                     self.assertEqual(plain(load[name]["html"]), shown(loc[key], loc), name)
                     self.assertEqual(load[name]["writes"], 1, name)
                     self.assertEqual(load[name]["html"].count("<abbr "), key.count("<abbr "), name)
@@ -511,6 +632,10 @@ class MarkupScriptTests(unittest.TestCase):
                                      [loc[t] for t in re.findall(r"title='([^']*)'", key)], name)
                     self.assertEqual(re.findall(r'href="([^"]*)"', load[name]["html"]),
                                      re.findall(r"href=['\"]([^'\"]*)['\"]", key), name)
+                # ImageStitch's note in each tab: once, its tooltip kept, no English left.
+                for name, key in (("stitchT2i", STITCH_T2I), ("stitchI2i", STITCH_I2I)):
+                    self.assertEqual(load[name]["html"], loc.get(key), name)
+                    self.assertEqual(load[name]["writes"], 1, name)
                 # An <abbr> that is no part of a key stays as it is (Extensions table).
                 self.assertEqual(load["abbrTh"]["writes"], 0)
                 # A long note whose first sentence the WebUI translated on its own at load.
@@ -562,6 +687,8 @@ class MarkupScriptTests(unittest.TestCase):
                 # A help line inside a label with a checkbox is never rewritten.
                 self.assertTrue(load["boxed"]["html"].startswith('<input type="checkbox">'))
                 self.assertEqual(load["boxed"]["writes"], 0)
+                self.assertTrue(load["spanBoxed"]["html"].startswith('<span><input type="checkbox">'))
+                self.assertEqual(load["spanBoxed"]["writes"], 0)
                 # A second pass changes nothing.
                 for name in ("quick", "cpu", "resize", "upscaleWrap", "upscaleP", "other", "plain", "boxed", "late",
                              "gallery", "note", "profiler", "gachaLi", "civitaiTip", "tipoP", "tipoEm",
@@ -569,7 +696,8 @@ class MarkupScriptTests(unittest.TestCase):
                              "civAllVersions", "civSubfolder", "civSubfolderG3", "tacFrequency", "tacKeywords",
                              "forgeStyles", "forgePreview", "forgeNone", "forgeNoNorm", "vaeA1111", "vaeForge",
                              "hypertile", "trainWiki", "cfgItem", "abbrTh", "scrollable", "settingsInUi",
-                             "softIntroA1111", "softIntroForge", "softItem", "metadataDone"):
+                             "softIntroA1111", "softIntroForge", "softItem", "metadataDone", "refinerRule",
+                             "compileItem", "stitchT2i", "stitchI2i", "spanBoxed"):
                     self.assertEqual(again[name], late[name], name)
 
     def test_many_added_nodes_stay_cheap(self):
@@ -578,6 +706,10 @@ class MarkupScriptTests(unittest.TestCase):
         steps = self.simulate("it_IT")
         self.assertEqual(steps["flood"]["nodes"], 5000)
         self.assertLess(steps["flood"]["ms"], 400)
+        # Spans added one by one to the same element (a code editor line, a
+        # result list): its whole text is not read again for each of them.
+        self.assertEqual(steps["spans"]["nodes"], 2000)
+        self.assertEqual(steps["spans"]["reads"], 0)
 
     def test_no_language_selected_changes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
