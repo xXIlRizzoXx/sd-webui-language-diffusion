@@ -313,11 +313,12 @@ as on Forge Neo. Differences:
 
 After installing, the ten languages are now **registered** with Forge.
 On first launch, the extension also auto-pins the language picker to
-the **top-right corner of the WebUI** (next to UI Preset / Checkpoint
-/ VAE / Diffusion in Low Bits). To pick a language:
+the **right side of the top bar of the WebUI**. To pick a language:
 
 1. Look at the top bar of the WebUI. You will see a dropdown labelled
-   **Language** on the far right, with a flag chip inside.
+   **Language** on the far right, with a flag chip inside. On recent
+   Forge Neo versions the top bar has two rows: the picker is in the
+   second one, below UI Preset / Checkpoint / VAE.
 2. Click it. You will see the eleven options, each with its national
    flag and the language's name in its own language (autoglottonyms):
    - 🇬🇧 English  *(source, no JSON loaded — internal value: "None")*
@@ -384,8 +385,8 @@ Italian); the page reloads automatically, on AUTOMATIC1111 too (see
 ## The language picker in the top bar
 
 **Default behaviour** — on first install, the extension automatically
-pins the Language dropdown to the **quicksettings row** at the top
-of the WebUI (next to **UI Preset** / **Checkpoint** / **VAE**), so the
+pins the Language dropdown to the **quicksettings** at the top
+of the WebUI (with **UI Preset** / **Checkpoint** / **VAE**), so the
 language is always one click away. No manual setup required.
 
 ### How the auto-pin works
@@ -404,6 +405,11 @@ This means:
   fight you.
 - **You uninstall and reinstall** → the marker is gone with the folder,
   so the pin is added again on next launch.
+- **`config.json` is reset** (some Forge Neo updates ask you to delete
+  it) → the pin is added again on next launch, because you did not
+  remove it. The saved language is lost with the file: pick it again.
+  v2.3.0 and older did not add the pin again; if you have saved the
+  settings without it since then, add it back by hand as explained below.
 
 If you want to **force the auto-pin to run again** without uninstalling,
 delete `.first-run-pinned` inside the extension folder and restart Forge.
@@ -425,9 +431,8 @@ entries are kept.
 > Once the pin is gone, the **Language** setting is back on the Settings
 > page (*Settings → User Interface*): there a pick is saved with
 > **Apply settings** and shown after **Reload UI**, with no automatic
-> reload. The same happens when the pin is lost without your doing,
-> for example after `config.json` was reset or with
-> `--freeze-specific-settings quicksettings_list`. To get the top-bar
+> reload. The same happens when the pin cannot be added, for example
+> with `--freeze-specific-settings quicksettings_list`. To get the top-bar
 > picker back, add `localization` to the **Quicksettings list** again
 > (same field, then **Apply settings** → **Reload UI**), or delete
 > `.first-run-pinned` inside the extension folder and restart the WebUI
@@ -636,9 +641,9 @@ it does not invent a new system. The flow is:
      Gradio 4+ only: Gradio 3 (AUTOMATIC1111 1.10) has no
      (label, value) choices, so there the raw codes are kept and the
      picker script shows the names over them.
-   - On first launch, appends `localization` to
-     `shared.opts.quicksettings_list` so the dropdown is rendered
-     in the top-right of the WebUI.
+   - On first launch, or after a `config.json` reset, appends
+     `localization` to `shared.opts.quicksettings_list` so the
+     dropdown is rendered on the right side of the top bar.
 
 2. **At startup**: Forge calls `modules.localization.list_localizations()`,
    which scans these folders for `*.json` files:
@@ -796,9 +801,9 @@ some startup housekeeping (items 4 and 5):
    pinned, the dropdown is not on the Settings page and the top bar
    is the only place to control the language.
    Applied after step 3 and only while `localization` is in the
-   quicksettings list: when the pin is missing (removed by the user,
-   frozen, or lost with a reset `config.json`) the setting keeps its
-   normal Settings section. Also skipped when the WebUI is started with
+   quicksettings list: when the pin is missing (removed by the user or
+   frozen) the setting keeps its normal Settings section.
+   Also skipped when the WebUI is started with
    `--freeze-settings-in-sections` naming the setting's section
    (`ui`): the freeze keeps applying, and the setting stays in its
    normal Settings section.
@@ -815,7 +820,8 @@ some startup housekeeping (items 4 and 5):
 
 3. **First-install quicksettings auto-pin.** Checks for a
    `.first-run-pinned` marker file in the extension folder; if absent,
-   appends `localization` to `shared.opts.quicksettings_list` and
+   or if no `quicksettings_list` is saved in `config.json` (the file was
+   reset), appends `localization` to `shared.opts.quicksettings_list` and
    immediately saves the config. Creates the marker file so subsequent
    launches do not re-add the pin — letting the user remove it via
    *Settings → User Interface → Quicksettings List* if they prefer.
@@ -1371,8 +1377,11 @@ with the WebUI fork name and version.
 
 ### The dropdown moved to the wrong place
 
-- The `#quicksettings>div#setting_localization` rule in `style.css`
-  right-pins the dropdown when it appears in the quicksettings row. If
+- One rule in `style.css` right-pins the dropdown when it appears in the
+  quicksettings row: `#quicksettings>div#setting_localization` for
+  AUTOMATIC1111 and older Forge Neo versions,
+  `#quicksettings .quicksettings_row>div#setting_localization` for recent
+  Forge Neo versions, where it is in the second row of the top bar. If
   it's in a strange position, you may have another extension or custom
   CSS interfering — try disabling other extensions one at a time to
   isolate the conflict.

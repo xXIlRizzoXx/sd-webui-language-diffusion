@@ -27,14 +27,17 @@ housekeeping in items 4 and 5:
    only: on Gradio 3 (AUTOMATIC1111 1.10) the raw codes are kept and
    the picker script shows the names.
 
-3. **Auto-pin to quicksettings (first install only).** Appends
+3. **Auto-pin to quicksettings (first install or reset config).** Appends
    `localization` to `shared.opts.quicksettings_list` so the
-   language dropdown appears in the quicksettings row at the top of
-   the WebUI (next to UI Preset / Checkpoint / VAE). Tracked by a
+   language dropdown appears in the quicksettings at the top of
+   the WebUI (with UI Preset / Checkpoint / VAE). Tracked by a
    `.first-run-pinned` marker file inside the extension folder:
      - First install: pin added.
      - User removes the pin later via Settings → User Interface →
        Quicksettings List: stays removed (marker prevents re-pinning).
+     - config.json is deleted or reset (some Forge Neo updates ask for
+       it): no list is saved any more, so the pin is added again even
+       though the marker is still there.
      - User uninstalls and reinstalls: marker is gone with the folder,
        so pin gets re-added on next launch.
    A quicksettings value stored as text in a hand-edited config.json
@@ -231,9 +234,10 @@ def _has_pin(value) -> bool:
 
 
 def pin_to_quicksettings_once() -> None:
-    """On first install only, append 'localization' to Forge's
-    `quicksettings_list` so the language picker shows up in the top
-    bar (rightmost, via the right-pin CSS rule in style.css).
+    """On first install, or after a config.json reset, append
+    'localization' to Forge's `quicksettings_list` so the language
+    picker shows up in the top bar (rightmost, via the right-pin CSS
+    rule in style.css).
 
     Forge stores the quicksettings list as a Python list (the
     OptionInfo default is `[]`, see modules/shared_options.py). The
@@ -241,7 +245,9 @@ def pin_to_quicksettings_once() -> None:
     'localization' identifier to that list, persist the config, and
     drop a marker file inside the extension folder so subsequent
     launches do not re-pin (letting the user remove the entry from
-    the list later if they prefer).
+    the list later if they prefer). A removed pin leaves a saved list
+    without the entry; after a reset no list is saved at all, and the
+    pin is added again.
 
     A value stored as text (a hand-edited config.json) is converted to
     a list on every launch, keeping the user's entries: the hosts only
@@ -258,7 +264,9 @@ def pin_to_quicksettings_once() -> None:
     if items is None:
         return  # Unknown shape; bail out rather than corrupt the config.
 
-    first_run = not os.path.exists(_FIRST_RUN_MARKER)
+    # Options.load() keeps only the saved keys: without quicksettings_list
+    # config.json was reset, the user did not remove the pin.
+    first_run = not os.path.exists(_FIRST_RUN_MARKER) or "quicksettings_list" not in shared.opts.data
     if first_run and "localization" not in items:
         items.append("localization")
 
@@ -318,9 +326,8 @@ def hide_setting_when_pinned() -> None:
     the top-bar picker exists; otherwise restore its original section.
 
     The pin is best-effort and runs once (marker file), so it can be
-    missing: frozen quicksettings_list, config.json reset after the
-    first run, or the user removed it. Hiding the setting then would
-    leave no language picker anywhere in the UI.
+    missing: frozen quicksettings_list, or the user removed it. Hiding
+    the setting then would leave no language picker anywhere in the UI.
     """
     info = shared.opts.data_labels.get("localization")
     if info is None:

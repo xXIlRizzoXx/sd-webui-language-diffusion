@@ -125,9 +125,67 @@ class SetupScriptTests(unittest.TestCase):
         pinned = "localization" in names and not host.options.cmd_opts.freeze_settings
         self.assertTrue(pinned or info.section[0] is not None, "no language picker anywhere")
 
-    def test_config_reset_after_first_run_keeps_a_language_picker(self):
-        # config.json deleted, or moved to tmp/ by the host when corrupted:
-        # quicksettings_list is back to its default while the marker stays.
+    def restart(self, host, config=None):
+        # A real restart: the host reloads config.json (replaced with `config`
+        # when given) before the extension scripts run. load() drops the
+        # defaults that Options() puts in opts.data.
+        if config is not None:
+            with open(host.config_file, "w", encoding="utf8") as f:
+                json.dump(config, f)
+        host.opts.load(host.config_file)
+        self.run_setup(host)
+
+    def test_config_reset_after_first_run_pins_again(self):
+        # Forge Neo stops at launch after some updates until config.json is
+        # deleted, then writes a new one with VERSION_UID only. The marker
+        # stays in the extension folder, but the user never removed the pin.
+        for deleted in (False, True):
+            with self.subTest(deleted=deleted):
+                host = self.make_host(quicksettings=["sd_model_checkpoint"])
+                self.run_setup(host)
+                self.assertTrue(os.path.exists(host.marker))
+                if deleted:
+                    os.remove(host.config_file)
+                self.restart(host, None if deleted else {"VERSION_UID": "x"})
+                self.assertIn("localization", host.opts.quicksettings_list)
+                self.assertIn("localization", self.saved_quicksettings(host))
+                self.assertIsNone(host.opts.data_labels["localization"].section[0])
+                self.assertTrue(os.path.exists(host.marker))
+                # The next launch changes nothing.
+                before = list(host.opts.quicksettings_list)
+                saves = self.count_saves(host)
+                self.restart(host)
+                self.assertEqual(host.opts.quicksettings_list, before)
+                self.assertEqual(saves, [])
+                # A pin removed by the user after that stays removed.
+                host.opts.quicksettings_list = []
+                host.opts.save(host.config_file)
+                self.restart(host)
+                self.assertEqual(host.opts.quicksettings_list, [])
+                self.assertEqual(host.opts.data_labels["localization"].section[0], "ui")
+
+    def test_saved_list_without_the_pin_is_respected_after_a_restart(self):
+        for saved in ([], ["sd_model_checkpoint"]):
+            with self.subTest(saved=saved):
+                host = self.make_host()
+                self.run_setup(host)
+                self.restart(host, {"quicksettings_list": saved})
+                self.assertEqual(host.opts.quicksettings_list, saved)
+                self.assertEqual(self.saved_quicksettings(host), saved)
+                self.assert_language_reachable(host)
+
+    def test_config_reset_with_a_frozen_list_keeps_a_language_picker(self):
+        host = self.make_host()
+        self.run_setup(host)
+        host.options.cmd_opts.freeze_specific_settings = "quicksettings_list"
+        self.restart(host, {"VERSION_UID": "x"})
+        self.assertEqual(host.opts.quicksettings_list, [])
+        self.assertEqual(host.opts.data_labels["localization"].section[0], "ui")
+        self.assert_language_reachable(host)
+
+    def test_saved_list_without_the_pin_keeps_a_language_picker(self):
+        # The list is saved without 'localization' while the marker stays: the
+        # pin is not added again, so the setting must be back in Settings.
         host = self.make_host(quicksettings=["sd_model_checkpoint"])
         self.run_setup(host)
         self.assertIsNone(host.opts.data_labels["localization"].section[0])

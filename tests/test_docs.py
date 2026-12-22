@@ -699,6 +699,27 @@ class ReadmeBehaviourTests(unittest.TestCase):
         section = _flat(_section(self.readme, "### How the auto-pin works"))
         self.assertIn("is converted to a list on every launch", section)
 
+    def test_pin_after_a_config_reset_is_documented(self):
+        # The pin comes back by itself when config.json is reset; only a list
+        # saved without it counts as removed by the user.
+        section = _flat(_section(self.readme, "### How the auto-pin works"))
+        self.assertIn("`config.json` is reset", section)
+        removal = _flat(_section(self.readme, "### How to remove the pin manually"))
+        self.assertFalse("after `config.json` was reset" in removal)
+        setup = _flat(_read(os.path.join(REPO, "scripts", "language_diffusion_setup.py")))
+        for claim in ("(first install only)", "On first install only", "config.json reset after the first run"):
+            with self.subTest(claim=claim):
+                self.assertFalse(claim in setup, claim)
+
+    def test_picker_rule_quoted_in_the_readme_is_the_one_in_the_css(self):
+        section = _flat(_section(self.readme, "### The dropdown moved to the wrong place"))
+        css = _flat(_read(os.path.join(REPO, "style.css")))
+        for selector in ("#quicksettings>div#setting_localization",
+                         "#quicksettings .quicksettings_row>div#setting_localization"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, css)
+                self.assertIn("`%s`" % selector, section)
+
     def test_quicksettings_list_is_not_a_text_field(self):
         section = _flat(_section(self.readme, "### How to remove the pin manually"))
         self.assertFalse("comma-separated" in section)

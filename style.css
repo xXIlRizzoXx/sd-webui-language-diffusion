@@ -5,13 +5,17 @@
  * when it binds. Nothing in this file touches any other Gradio dropdown.
  */
 
-/* The setup script pins `localization` to the quicksettings row, so the
- * dropdown shows up in the top-right row.
- * Right-pin it so it ends up next to UI Preset / Checkpoint / VAE.
+/* The setup script pins `localization` to the quicksettings, so the
+ * dropdown shows up in the top bar. Right-pin it there.
+ * First selector: AUTOMATIC1111 and older Forge Neo, where #quicksettings
+ * is the row itself. Second one: Forge Neo since December 2026, where it is
+ * a column of two rows and the pinned settings are in the second row, below
+ * UI Preset / Checkpoint / VAE.
  * min-width is !important to beat AUTOMATIC1111's `#quicksettings >
  * div.gradio-dropdown { min-width: 24em !important }`; `unset` is the value
- * Forge Neo already applies (`#quicksettings>*`), so both hosts match. */
-#quicksettings>div#setting_localization {
+ * Forge Neo already applies to every item of the bar, so both hosts match. */
+#quicksettings>div#setting_localization,
+#quicksettings .quicksettings_row>div#setting_localization {
     margin-left: auto;
     min-width: unset !important;
     max-width: 14em;
