@@ -2,7 +2,7 @@
 name: ➕ Request a new language
 about: Suggest a locale that isn't shipped yet (e.g. Dutch, Turkish, Arabic, Hindi)
 title: '[locale_code] new language request'
-labels: ['translation', 'new-locale']
+labels: ['enhancement']
 ---
 
 <!--

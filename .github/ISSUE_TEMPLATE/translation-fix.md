@@ -2,7 +2,7 @@
 name: 🌐 Translation fix or improvement
 about: Report a wrong, awkward, or missing translation in one of the locales
 title: '[locale_code] Brief description (e.g. [it_IT] fix Sampling description)'
-labels: ['translation', 'help-wanted']
+labels: ['help wanted']
 ---
 
 <!--

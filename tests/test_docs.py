@@ -14,10 +14,27 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 README = os.path.join(REPO, "README.md")
 FLAGS_JS = os.path.join(REPO, "javascript", "forge_language_flags.js")
+ISSUE_TEMPLATES = sorted(glob.glob(os.path.join(REPO, ".github", "ISSUE_TEMPLATE", "*.md")))
 NEW_LANGUAGE_TEMPLATE = os.path.join(REPO, ".github", "ISSUE_TEMPLATE", "new-language.md")
 LOCALE_FILES = sorted(glob.glob(os.path.join(REPO, "localizations", "*.json")))
 # The Languages column of a fully translated extension: "**N / N**".
 ALL_LOCALES = re.escape("**%d / %d**" % (len(LOCALE_FILES), len(LOCALE_FILES)))
+
+# The labels the GitHub repository has: the default ones. GitHub does not add
+# a label that does not exist, so create a new one there before listing it.
+GITHUB_LABELS = {
+    "bug", "documentation", "duplicate", "enhancement", "good first issue",
+    "help wanted", "invalid", "question", "wontfix",
+}
+
+# The day each release was published on GitHub (a tag can be older).
+PUBLISHED = {
+    "v2.3.0": "2026-12-02", "v2.2.1": "2026-11-30", "v2.2.0": "2026-11-30",
+    "v2.2.0-beta.1": "2026-11-26", "v2.1.1": "2026-11-25", "v2.1.0": "2026-11-09",
+    "v2.1.0-beta.1": "2026-10-24", "v2.0.0": "2026-10-21", "v1.1.2": "2026-07-13",
+    "v1.1.2-beta.2": "2026-07-10", "v1.1.2-beta.1": "2026-07-09", "v1.1.1": "2026-07-03",
+    "v1.1.0": "2026-06-27", "v1.0.0": "2026-05-22",
+}
 
 NUMBER_WORDS = {
     "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
@@ -571,8 +588,18 @@ class ReadmeBehaviourTests(unittest.TestCase):
     def test_release_dates_are_the_published_dates(self):
         section = _section(self.readme, "## Releases")
         rows = dict(re.findall(r"^\| (v[\w.\-]+) \| (\d{4}-\d\d-\d\d) \|", section, re.MULTILINE))
-        self.assertEqual(rows.get("v1.1.2"), "2026-07-13")
-        self.assertEqual(rows.get("v1.1.2-beta.2"), "2026-07-10")
+        for version, date in PUBLISHED.items():
+            with self.subTest(version=version):
+                self.assertEqual(rows.get(version), date)
+
+    def test_issue_templates_use_labels_the_repository_has(self):
+        self.assertTrue(ISSUE_TEMPLATES)
+        for path in ISSUE_TEMPLATES:
+            with self.subTest(file=os.path.basename(path)):
+                line = re.search(r"^labels: \[(.*)\]$", _read(path).split("\n---\n")[0], re.MULTILINE)
+                self.assertIsNotNone(line)
+                labels = {label.strip(" '\"") for label in line.group(1).split(",")}
+                self.assertEqual(labels - GITHUB_LABELS, set())
 
     def test_license_is_named_and_linked(self):
         credits = _flat(_section(self.readme, "## Credits and license"))

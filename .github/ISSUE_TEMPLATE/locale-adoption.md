@@ -2,7 +2,7 @@
 name: 🤝 Adopt a locale (become long-term maintainer)
 about: Volunteer to be the named native maintainer for one of the ten locales
 title: '[locale_code] adoption'
-labels: ['translation', 'adoption']
+labels: ['help wanted']
 ---
 
 <!--
