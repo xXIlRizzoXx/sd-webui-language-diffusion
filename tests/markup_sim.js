@@ -393,6 +393,13 @@ forgeEmphasis.innerHTML =
 pending.splice(pending.length - 2);
 [els.forgeStyles, els.forgePreview] = forgeStyles.children[0].children;
 [els.forgeNone, els.forgeNoNorm] = forgeEmphasis.children[0].children;
+// Metadata Removal's message after its Image Browser button, as Gradio writes
+// it in the gr.HTML wrapper.
+els.metadataDone = new El("DIV", { style: "padding:10px 12px" });
+els.metadataDone.innerHTML = "<b>Done.</b> Metadata removed (original overwritten).";
+writes.delete(els.metadataDone);
+pending.pop();
+app.appendChild(new El("DIV", { class: "prose" }, [els.metadataDone]));
 app.appendChild(forgeStyles);
 app.appendChild(forgeEmphasis);
 flush();

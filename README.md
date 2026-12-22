@@ -174,10 +174,10 @@ to **Stable Diffusion WebUI Forge — Neo**. It ships:
 
 - **Ten complete locale dictionaries** (Italian, Spanish, French, German,
   Simplified Chinese, Japanese, Brazilian Portuguese, Russian, Korean,
-  Polish), each translating 3555 UI strings end to end — labels,
+  Polish), each translating 3584 UI strings end to end — labels,
   dropdown choices, settings descriptions, tooltips, error messages,
   sub-tab names, modal text, for both the Forge Neo and the
-  AUTOMATIC1111 1.10 core UI. Includes 517 keys covering the panel and
+  AUTOMATIC1111 1.10 core UI. Includes 531 keys covering the panel and
   settings of the [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate)
   extension (when installed) so the ADetailer panel translates in place
   with the rest of the UI (a few parts stay English by that extension's
@@ -225,11 +225,11 @@ entry in the Quicksettings list — see [Uninstall](#uninstall).
 | 한국어 | `localizations/ko_KR.json` | 🇰🇷 | full seed translation |
 | Polski | `localizations/pl_PL.json` | 🇵🇱 | full seed translation |
 
-Each non-English JSON is approximately 323–459 KB and contains every
+Each non-English JSON is approximately 325–463 KB and contains every
 English UI string that Forge's localization system can match against,
 mapped to its translation in that locale — the Forge Neo and
-AUTOMATIC1111 core UI (2272 keys), ADetailer Ultimate (517 keys),
-Metadata Removal + Image Browser (150 keys) and six community
+AUTOMATIC1111 core UI (2272 keys), ADetailer Ultimate (531 keys),
+Metadata Removal + Image Browser (165 keys) and six community
 extensions (616 keys); extension keys are used only
 if that extension is installed and are harmless otherwise. The core UI
 keys cover both hosts end to end, Gradio's own texts and the built-in
@@ -483,9 +483,9 @@ extension stays English if Language Diffusion isn't installed.
 | Extension | Strings | Languages | Status |
 |-----------|:-------:|:---------:|--------|
 | 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2272 | 10 | base coverage |
-| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 517 | **10 / 10** | ✅ verified |
-| ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.0.0 | 39 | **10 / 10** | ✅ verified |
-| 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 115 | **10 / 10** | ✅ verified |
+| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 531 | **10 / 10** | ✅ verified |
+| ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.0.0 | 42 | **10 / 10** | ✅ verified |
+| 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 127 | **10 / 10** | ✅ verified |
 | 🤝 [**Agent Scheduler**](https://github.com/LeonWGal/agent-scheduler-neo) (Forge Neo fork) commit f14b0b8 | 55 | **10 / 10** | ✅ verified |
 | 🤝 [**Booru Tags Gacha**](https://github.com/LeonWGal/booru-tags-gacha) commit f4414c0 | 155 | **10 / 10** | ✅ verified |
 | 🤝 [**Anima Ref Adapter**](https://github.com/LeonWGal/anima-ref-adapter-neo) commit 4ae0bce | 86 | **10 / 10** | ✅ verified |
@@ -540,6 +540,10 @@ extension stays English if Language Diffusion isn't installed.
 - A handful of transient, count-interpolated status messages (e.g.
   `✅ 3 cleaned, 0 errors`) and a few internal/technical tokens stay in
   English by design.
+- Image Browser: the tab names inside the *List of active tabs* setting
+  stay English in the translated text too, because the extension reads
+  them back in English from that box. The messages it writes into text
+  boxes (e.g. `Rebuild finished`) are values, which no dictionary reaches.
 - ADetailer Ultimate: the opt-in **ADetailer Guide** tab is English-only
   reference documentation by that extension's design. The tab-count pill
   in the panel header (`1x Tab`, `2x Tabs` and its tooltip) and the
@@ -560,7 +564,10 @@ extension stays English if Language Diffusion isn't installed.
   translated. The detection preview status line with its count (`✅ 3
   detection(s). Click the boxes ...`) and the warnings that name a pasted
   detector that is not installed stay in English, like the other
-  interpolated status messages.
+  interpolated status messages. The fixed status lines of the panel are
+  translated (`⚠️ Pick a preset first.`, `🆕 Tab reset to defaults.`,
+  `ℹ️ No detections.` ...); one with a note added at its end stays in
+  English as a whole.
 - ADetailer Ultimate v26.2.0+plus.10: the *Guide: several subjects, one
   LoRA each* panel with its subject rows, choices, hints and fixed
   warnings, the *Masked content* option of each tab with its hint and
@@ -768,16 +775,16 @@ sd-webui-language-diffusion/
 │   ├── forge_language_flags.js            ← flag decorator for the dropdown
 │   └── hints_i18n_patch.js                ← tooltip alias bridge, nested tooltips
 └── localizations/
-    ├── it_IT.json    ← Italiano                  ~355 KB
-    ├── es_ES.json    ← Español                   ~360 KB
-    ├── fr_FR.json    ← Français                  ~366 KB
-    ├── de_DE.json    ← Deutsch                   ~356 KB
-    ├── zh_CN.json    ← Simplified Chinese        ~323 KB
-    ├── ja_JP.json    ← 日本語                     ~378 KB
-    ├── pt_BR.json    ← Português (Brasil)        ~354 KB
-    ├── ru_RU.json    ← Русский                   ~459 KB
-    ├── ko_KR.json    ← 한국어                     ~357 KB
-    └── pl_PL.json    ← Polski                    ~348 KB
+    ├── it_IT.json    ← Italiano                  ~358 KB
+    ├── es_ES.json    ← Español                   ~363 KB
+    ├── fr_FR.json    ← Français                  ~369 KB
+    ├── de_DE.json    ← Deutsch                   ~359 KB
+    ├── zh_CN.json    ← Simplified Chinese        ~325 KB
+    ├── ja_JP.json    ← 日本語                     ~381 KB
+    ├── pt_BR.json    ← Português (Brasil)        ~357 KB
+    ├── ru_RU.json    ← Русский                   ~463 KB
+    ├── ko_KR.json    ← 한국어                     ~361 KB
+    └── pl_PL.json    ← Polski                    ~351 KB
 ```
 
 ### `install.py`

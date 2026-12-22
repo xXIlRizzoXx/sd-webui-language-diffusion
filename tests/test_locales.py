@@ -238,6 +238,16 @@ class LocaleFileTests(unittest.TestCase):
                     with self.subTest(locale=code, key=key[:40], choice=choice):
                         self.assertIn(data[choice], data[key])
 
+    def test_merge_choices_use_the_same_verb(self):
+        # ADetailer's "Mask merge mode" radio shows Merge next to Merge and
+        # Invert; the hint of the per-class pass names the third choice too.
+        hint = next(k for k in self.locales["it_IT"][1]
+                    if k.startswith("Runs a separate detect and inpaint pass for each selected class"))
+        for code, (_, data) in self.locales.items():
+            with self.subTest(locale=code):
+                self.assertTrue(data["Merge and Invert"].startswith(data["Merge"]), data["Merge and Invert"])
+                self.assertIn(data["Merge and Invert"], data[hint])
+
     def test_values_keep_the_spaces_the_layout_needs(self):
         # localization.js trims the text node and writes the bare value back,
         # so a space the layout needs ("Time taken: <span>", "<b>A</b> and
@@ -289,6 +299,14 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key):
                     self.assertIn(padding, data[key].lower())
                     self.assertNotIn(fill, data[key].lower())
+
+    def test_class_filter_hint_says_inpaint_not_fill(self):
+        # Spanish "rellenar" is the "fill" choice of Masked content.
+        key = "If empty, ALL classes the model produces are inpainted. Select to narrow down to specific classes."
+        for code, (_, data) in self.locales.items():
+            with self.subTest(locale=code):
+                self.assertIn("inpaint", data[key].lower())
+        self.assertNotIn("rellen", self.locales["es_ES"][1][key])
 
     def test_refiner_switch_at_names_the_point_of_the_switch(self):
         # A fraction of the steps (or a sigma), not what to switch to.
@@ -574,6 +592,24 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertNotEqual(data[key], key)
                 self.assertTrue(data[key].startswith("⚠️ "))
                 self.assertIn("--hide-ui-dir-config", data[key])
+
+    def test_metadata_removal_progress_and_overwrite_messages_are_translated(self):
+        # Metadata Removal v1.0.0: the fixed messages of Batch from Directory
+        # and of its Image Browser button. The bold "Done." is part of the key:
+        # on its own it would stay English next to the translated sentence.
+        done = "<b>Done.</b> Metadata removed (original overwritten)."
+        for code, (_, data) in self.locales.items():
+            for key in ("⏳ Cleaning metadata… please wait.", "⏳ Cleaning metadata…", done):
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(key, data)
+                    self.assertNotEqual(data[key], key)
+                    if key.startswith("⏳"):
+                        self.assertTrue(data[key].startswith("⏳ "), data[key])
+            with self.subTest(locale=code, key="one bold word"):
+                self.assertRegex(data.get(done, ""), r"^<b>[^<]+</b> ?[^<]+$")
+                self.assertNotIn("Done.", data.get(done, ""))
+                self.assertNotIn("Done.", data)
+                self.assertNotIn("Metadata removed (original overwritten).", data)
 
     def test_forge_preferred_vae_text_encoder_matches_preferred_vae(self):
         # Forge Neo 2026-11-06: the checkpoint metadata editor's singular

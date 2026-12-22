@@ -418,6 +418,23 @@ FORGE_REFINER_INFO = ["(in sigmas)", "(in steps)"]
 IMAGE_BROWSER_SORT_KEPT_ENGLISH = {"aesthetic_score", "cfg scale", "seed", "sampler"}
 IMAGE_BROWSER_SORT = ["path name", "date", "random", "steps", "size", "model", "model hash", "ranking"]
 IMAGE_BROWSER_SCRIPT = os.path.join("extensions", "stable-diffusion-webui-images-browser", "scripts", "image_browser.py")
+# Its fixed texts built from constants or kept in variables: the first setting
+# of its page (the tab names are typed in that box, in English), the "Debug
+# level" choices, the empty entry of "Sub directories" and the messages drawn
+# in a gr.HTML. The messages of its text boxes (value) are out of reach.
+IMAGE_BROWSER_TABS = ["txt2img", "img2img", "txt2img-grids", "img2img-grids", "Extras", "Favorites", "Others", "All", "Maintenance"]
+IMAGE_BROWSER_ACTIVE_TABS = ("List of active tabs (separated by commas). Available options are txt2img, img2img, "
+                             "txt2img-grids, img2img-grids, Extras, Favorites, Others, All, Maintenance. "
+                             "Custom folders are also supported by specifying their path.")
+IMAGE_BROWSER_DEBUG_LEVELS = ["0 - none", "1 - warning log", "2 - debug log", "3 - javascript log", "4 - capture logs to file"]
+IMAGE_BROWSER_MESSAGES = [
+    "Images directory is empty",
+    "The directory does not exist",
+    "The format of the directory is incorrect",
+    "Error occurred during save operation",
+    "Image not found (may have been already moved)",
+]
+IMAGE_BROWSER_FIXED = [IMAGE_BROWSER_ACTIVE_TABS, *IMAGE_BROWSER_DEBUG_LEVELS, "Nothing selected", *IMAGE_BROWSER_MESSAGES]
 
 # Older spellings that AUTOMATIC1111 1.10.1 still shows: they must stay.
 A1111_STILL_USED = [
@@ -553,6 +570,25 @@ ADETAILER_PLUS9_REWORDED_IN_PLUS10 = [
     "Comma separated class names to detect, ex: 'person,cat'. default: COCO 80 classes",
     "YOLO-World only: the names to look for, separated by commas, for example person, hand. Left empty, it looks for its 80 default classes.",
     "(Strict is for SDXL only, and matches exactly to trained SDXL resolutions. Free works with any model, but will use potentially unsupported dimensions.)",
+]
+# The fixed status lines of plus.10: the detection preview, "Run ADetailer on an
+# image", the presets and Reset. With a count, a name or a note added they are
+# built on the spot and stay in English.
+ADETAILER_STATUS = [
+    "⚠️ Drop an image into the Input box first.",
+    "⚠️ Pick a detector model first.",
+    "ℹ️ No detections.",
+    "⚠️ No tab has a detector model selected.",
+    "ℹ️ No images found in that folder.",
+    "⚠️ Enter a preset name first.",
+    "⚠️ Pick a preset first.",
+    "⚠️ Enter the new name in the 'Preset name to save' box first.",
+    "🆕 All tabs reset to defaults.",
+    "🆕 Tab reset to defaults.",
+    "ℹ️ Cancelled — image unchanged.",
+    "⚠️ ADetailer run failed: NaN error while inpainting.",
+    "ℹ️ Detections found, but the detection numbers, mask filters or [SKIP] left none to inpaint — image unchanged.",
+    "ℹ️ Nothing detected — image unchanged.",
 ]
 # Left out on purpose: "Auto" is a word of the whole page (see the PR #1 test of
 # generic words), the placeholder is prompt words typed in English, and the
@@ -960,6 +996,37 @@ class HostStringKeyTests(unittest.TestCase):
                     self.assertNotIn(key, data)
                 self.assertFalse([k for k in data if k.startswith("ℹ️ The 2nd tab counts on its own")])
 
+    def test_adetailer_fixed_status_lines_are_keys(self):
+        self.assertEqual(len(ADETAILER_STATUS), len(set(ADETAILER_STATUS)))
+        self.assertTranslated(ADETAILER_STATUS)
+        for code, data in sorted(self.locales.items()):
+            for key in ADETAILER_STATUS:
+                with self.subTest(locale=code, key=key):
+                    self.assertEqual(data.get(key, "").split(" ")[0], key.split(" ")[0])
+            with self.subTest(locale=code, key="names shown in the panel"):
+                name = re.split(r" ?[(]", data["Preset name to save (letters, digits, basic punctuation)"])[0]
+                self.assertIn(name, data.get(ADETAILER_STATUS[7], ""))
+                self.assertIn(data["Input"], data.get(ADETAILER_STATUS[0], ""))
+                self.assertIn("NaN", data.get(ADETAILER_STATUS[11], ""))
+                self.assertIn("[SKIP]", data.get(ADETAILER_STATUS[12], ""))
+                for i in (11, 12):
+                    self.assertIn("inpaint", data.get(ADETAILER_STATUS[i], "").lower())
+            # No key for the pieces of the lines built on the spot.
+            for piece in ("ℹ️ No detections across tabs —", "⚠️ ADetailer run failed:", "⚠️ ADetailer did not run."):
+                with self.subTest(locale=code, piece=piece):
+                    self.assertNotIn(piece, data)
+
+    @unittest.skipUnless(_adetailer_plus(ADETAILER_DIR) >= 10,
+                         "no ADetailer Ultimate plus.10 checkout in the host: its status lines not checked against it")
+    def test_installed_adetailer_status_lines_are_listed(self):
+        constants = set()
+        for rel in (("aaaaaa", "ui.py"), ("scripts", "!adetailer.py")):
+            tree = ast.parse(_read(os.path.join(ADETAILER_DIR, *rel)))
+            constants |= {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+        for key in ADETAILER_STATUS:
+            with self.subTest(key=key):
+                self.assertIn(key, constants)
+
     @unittest.skipUnless(_adetailer_plus(ADETAILER_DIR) >= 10,
                          "no ADetailer Ultimate plus.10 checkout in the host: plus.10 strings not checked against it")
     def test_installed_adetailer_plus10_beta_strings_are_listed(self):
@@ -1334,6 +1401,41 @@ class HostStringKeyTests(unittest.TestCase):
         self.assertIsNotNone(match)
         choices = set(ast.literal_eval(match.group(1)))
         self.assertEqual(choices - IMAGE_BROWSER_SORT_KEPT_ENGLISH, set(IMAGE_BROWSER_SORT))
+
+    def test_image_browser_fixed_texts_are_keys(self):
+        self.assertEqual(len(IMAGE_BROWSER_FIXED), 12)
+        self.assertTranslated(IMAGE_BROWSER_FIXED)
+        for code, data in sorted(self.locales.items()):
+            with self.subTest(locale=code, key="tab names"):
+                # Typed in the box and read back in English.
+                self.assertIn(", ".join(IMAGE_BROWSER_TABS), data.get(IMAGE_BROWSER_ACTIVE_TABS, ""))
+            for key in IMAGE_BROWSER_DEBUG_LEVELS:
+                with self.subTest(locale=code, key=key):
+                    self.assertEqual(data.get(key, "")[:4], key[:4])
+            with self.subTest(locale=code, key="empty box"):
+                # Said of the box left blank, not of a folder with no images.
+                self.assertIn(data["Images directory"], data.get("Images directory is empty", ""))
+
+    @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, IMAGE_BROWSER_SCRIPT)),
+                         "Image Browser not installed in LD_HOST_ROOT")
+    def test_host_image_browser_fixed_texts_are_listed(self):
+        source = _read(os.path.join(HOST_ROOT, IMAGE_BROWSER_SCRIPT))
+        found = {}
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.Assign) and len(node.targets) == 1:
+                found.setdefault(_name(node.targets[0]), node.value)
+        favorites = ast.literal_eval(found["favorite_tab_name"])
+        tabs = [favorites if isinstance(e, ast.Name) else e.value for e in found["default_tab_options"].elts]
+        self.assertEqual(tabs, IMAGE_BROWSER_TABS)
+        label = "".join(v.value if isinstance(v, ast.Constant) else ", ".join(tabs)
+                        for v in found["active_tabs_description"].values)
+        self.assertEqual(label, IMAGE_BROWSER_ACTIVE_TABS)
+        levels = ast.literal_eval(found["debug_level_types"])
+        self.assertEqual(["%d - %s" % (i, level) for i, level in enumerate(levels)], IMAGE_BROWSER_DEBUG_LEVELS)
+        self.assertEqual(ast.literal_eval(found["none_select"]), "Nothing selected")
+        for text in IMAGE_BROWSER_MESSAGES:
+            with self.subTest(text=text):
+                self.assertTrue('"%s"' % text in source or ">%s</div>" % text in source)
 
     @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, "modules", "shared_options.py")),
                          "LD_HOST_ROOT not set: host settings categories not checked")

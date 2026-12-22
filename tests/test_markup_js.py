@@ -32,6 +32,8 @@ LATE = "(in megapixels; only affect <b>X/Y/Z Plot</b>)"
 RESIZE = "(disable <b>Upscale by</b> / <b>Resize to</b>)"
 UPSCALE = ('<p align="center">Upscale the image by the selected <b>Scale Factor</b>;\n'
            "            use the <b>Width</b> and <b>Height</b> to set the tile size</p>")
+# Metadata Removal v1.0.0, after its Image Browser button in overwrite mode.
+METADATA_DONE = "<b>Done.</b> Metadata removed (original overwritten)."
 # Forge rewrote these two help lines (commit 9d444214): the old keys matched nothing.
 GONE = ["if empty, default to the <b>four</b> folders below", "if empty, default to the <b>two</b> folders below"]
 NEW = ["(override the following <b>five</b> settings below)", "(override the following <b>two</b> settings below)"]
@@ -475,6 +477,9 @@ class MarkupScriptTests(unittest.TestCase):
                     self.assertEqual(plain(late[name]["html"]), shown(loc[key], loc), name)
                     self.assertEqual(late[name]["html"].count("<b>"), 1, name)
                     self.assertEqual(late[name]["writes"], 1, name)
+                # Metadata Removal's message: whole, no English "Done." left.
+                self.assertEqual(late["metadataDone"]["html"], loc.get(METADATA_DONE))
+                self.assertEqual(late["metadataDone"]["writes"], 1)
                 self.assertEqual(plain(load["upscaleWrap"]["html"]), shown(loc[UPSCALE], loc))
                 self.assertTrue(load["upscaleWrap"]["html"].startswith('<p align="center">'))
                 self.assertEqual(load["upscaleP"]["writes"], 1)
@@ -564,7 +569,7 @@ class MarkupScriptTests(unittest.TestCase):
                              "civAllVersions", "civSubfolder", "civSubfolderG3", "tacFrequency", "tacKeywords",
                              "forgeStyles", "forgePreview", "forgeNone", "forgeNoNorm", "vaeA1111", "vaeForge",
                              "hypertile", "trainWiki", "cfgItem", "abbrTh", "scrollable", "settingsInUi",
-                             "softIntroA1111", "softIntroForge", "softItem"):
+                             "softIntroA1111", "softIntroForge", "softItem", "metadataDone"):
                     self.assertEqual(again[name], late[name], name)
 
     def test_many_added_nodes_stay_cheap(self):
