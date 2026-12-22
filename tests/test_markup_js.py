@@ -10,6 +10,7 @@ translation, bold included. tests/markup_sim.js runs it on a fake DOM.
 
 import ast
 import glob
+import inspect
 import json
 import os
 import re
@@ -55,7 +56,14 @@ FORGE_EMPHASIS = ["<b>None</b>: disable Emphasis and treat parentheses as litera
                   "<b>No norm</b>: implementation without normalization (for SD1/SDXL only)"]
 FORGE_PREVIEW = "<b>Approx NN</b>: legacy preview method"
 FORGE_LAYOUT = "<b>Default:</b> the original Automatic1111 layout"
-FORGE_LISTS = [FORGE_STYLES] + FORGE_EMPHASIS + [FORGE_PREVIEW, FORGE_LAYOUT]
+# Reworded on 12/12/2026; the older line ("put Prompts inside fixed-height
+# containers with a scrollbar") stays a key for the earlier versions.
+FORGE_SCROLLABLE = "<b>Scrollable:</b> give Prompts a vertical scrollbar and a handle to resize them"
+FORGE_LISTS = [FORGE_STYLES] + FORGE_EMPHASIS + [FORGE_PREVIEW, FORGE_LAYOUT, FORGE_SCROLLABLE]
+# The note on top of Forge's Settings > Settings in UI (a builtin extension).
+SETTINGS_IN_UI = ("This page allows you to duplicate settings into the txt2img and img2img tabs, which override the set "
+                  "value <ins>during</ins> generation. The changes are reverted once the generation is finished."
+                  "<br><b>e.g.</b> for quick A/B testing")
 MARKUP = re.compile(r"<(b|strong|i|em|a|ins|code|u|br|abbr)\b")
 # The Settings > VAE note of each host: two <abbr>, each with its own tooltip.
 VAE_A1111 = ("<abbr title='Variational autoencoder'>VAE</abbr> is a neural network that transforms a standard "
@@ -133,6 +141,31 @@ TAC_FREQUENCY = ("(<b>Logarithmic (weak)</b>: Will respect the base order and sl
 TAC_KEYWORDS = ("(Will use &amp; prefer the native activation keywords settable in the extra networks UI. Other "
                 'functionality requires the <a href="https://github.com/mix1009/model-keyword" target="_blank">'
                 "model-keyword</a> extension to be installed, but will work with it disabled.)")
+# Soft Inpainting (img2img, builtin in both hosts): the list items of its Help
+# and its first sentence, which each host words and draws in its own way: a
+# line break of the Markdown is a <br> in Gradio 3.41 (A1111), kept in the text
+# in Gradio 4 (Forge Neo).
+SOFT_INTRO_A1111 = ("Soft inpainting allows you to <strong>seamlessly blend original content with inpainted content"
+                    "</strong> according to the mask opacity.<br><strong>High <em>Mask blur</em></strong> values are "
+                    "recommended!")
+SOFT_INTRO_FORGE = ("Soft inpainting allows you to <strong>seamlessly blend original content with inpainted content"
+                    "</strong> according to the mask opacity.\nHigh <strong>Mask blur</strong> values are recommended!")
+SOFT_ITEMS = [
+    "<strong>Below 1</strong>: Stronger preservation near the end (with low sigma)",
+    "<strong>1</strong>: Balanced (proportional to sigma)",
+    "<strong>Above 1</strong>: Stronger preservation in the beginning (with high sigma)",
+    "<strong>Low values</strong>: Favors generated content.",
+    "<strong>High values</strong>: Favors original content.",
+    "<strong>Low values</strong>: Softer blending, details may fade.",
+    "<strong>High values</strong>: Stronger contrast, may over-saturate colors.",
+    "<strong>0</strong>: Ignore the mask, only consider differences in image content.",
+    "<strong>1</strong>: Follow the mask closely despite image content changes.",
+    "<strong>Low values</strong>: Two images patches must be almost the same in order to retain original pixels.",
+    "<strong>High values</strong>: Two images patches can be very different and still retain original pixels.",
+    "<strong>Low values</strong>: The blend will be more gradual and have longer transitions, but may cause ghosting.",
+    "<strong>High values</strong>: Ghosting will be less common, but transitions may be very sudden.",
+]
+SOFT_INPAINTING = os.path.join("extensions-builtin", "soft-inpainting", "scripts", "soft_inpainting.py")
 COMMUNITY_MARKUP = ([TIPO_AFTER, TIPO_BEFORE] + GACHA + [CIVITAI_TIP, TAC_README, TAC_STYLES] + CIVITAI_BATCH
                     + [TAC_FREQUENCY, TAC_KEYWORDS])
 
@@ -160,6 +193,33 @@ def code_texts(html):
     """The texts in <code> of a value, a colon after a parameter name dropped:
     "<code>Subfolder:</code>" names the parameter Subfolder."""
     return [re.sub(r"\s*[:：]$", "", t) for t in re.findall(r"<code>(.*?)</code>", html)]
+
+
+def soft_inpainting_blocks(root):
+    """The blocks of Soft Inpainting's gr.Markdown texts as the host draws them."""
+    with open(os.path.join(root, SOFT_INPAINTING), encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    # ui_labels = SoftInpaintingSettings("Schedule bias", ...), in the order of its fields.
+    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "SoftInpaintingSettings")
+    init = next((n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "__init__"), None)
+    names = ([a.arg for a in init.args.args[1:]] if init
+             else [n.target.id for n in cls.body if isinstance(n, ast.AnnAssign)])
+    call = next(n.value for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == "ui_labels")
+    labels = dict(zip(names, (a.value for a in call.args)))
+    line_break = "\n" if os.path.isdir(os.path.join(root, "modules_forge")) else "<br>"
+    blocks = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "Markdown"):
+            continue
+        arg = node.args[0]
+        text = "".join(v.value if isinstance(v, ast.Constant) else labels[v.value.attr]
+                       for v in (arg.values if isinstance(arg, ast.JoinedStr) else [arg]))
+        for block in re.split(r"\n\s*\n|\n(?=- )", inspect.cleandoc(text)):
+            block = re.sub(r"^(#+|-) ", "", block.strip())
+            block = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", block)
+            block = re.sub(r"\b_(.+?)_\b", r"<em>\1</em>", block)
+            blocks.append(block.replace("\n", line_break))
+    return blocks
 
 
 def locales():
@@ -269,6 +329,44 @@ class MarkupKeyTests(unittest.TestCase):
                             for t in re.findall(r"<[^>]*>", key)]
                     self.assertEqual(sorted(re.findall(r"<[^>]*>", data[key])), sorted(tags))
 
+    def test_scrollable_note_names_the_translated_choice(self):
+        for code, data in locales().items():
+            with self.subTest(locale=code):
+                self.assertIn(FORGE_SCROLLABLE, data)
+                bold = re.findall(r"<b>(.*?)\s*[:：]</b>", data[FORGE_SCROLLABLE])
+                self.assertEqual(bold, [data["Scrollable"]])
+
+    def test_soft_inpainting_help_is_translated(self):
+        for code, data in locales().items():
+            for key in SOFT_ITEMS + [SOFT_INTRO_A1111, SOFT_INTRO_FORGE]:
+                with self.subTest(locale=code, key=key[:60]):
+                    self.assertIn(key, data)
+                    self.assertNotEqual(data[key], key)
+                    self.assertEqual(sorted(re.findall(r"<[^>]*>", data[key])), sorted(re.findall(r"<[^>]*>", key)))
+                    self.assertEqual(data[key].count("\n"), key.count("\n"))
+            with self.subTest(locale=code, key="Mask blur"):
+                # The sentence names the slider as the page shows it.
+                self.assertIn("<em>%s</em>" % data["Mask blur"], data[SOFT_INTRO_A1111])
+                self.assertIn("<strong>%s</strong>" % data["Mask blur"], data[SOFT_INTRO_FORGE])
+
+    @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT or "", SOFT_INPAINTING)),
+                         "no Soft Inpainting in LD_HOST_ROOT: its help not checked against it")
+    def test_host_soft_inpainting_blocks_are_keys(self):
+        forge = os.path.isdir(os.path.join(HOST_ROOT, "modules_forge"))
+        blocks = soft_inpainting_blocks(HOST_ROOT)
+        self.assertEqual([b for b in blocks if MARKUP.search(b) and b.endswith("recommended!")],
+                         [SOFT_INTRO_FORGE if forge else SOFT_INTRO_A1111])
+        self.assertLessEqual(set(SOFT_ITEMS), set(blocks))
+        texts = []
+        for block in blocks:
+            # A block with markup is matched whole; in one that has only line
+            # breaks, every line is a text node of its own.
+            texts += [block] if re.search("<(strong|em)>", block) else block.split("<br>")
+        self.assertGreater(len(texts), 25)
+        for code, data in locales().items():
+            with self.subTest(locale=code):
+                self.assertEqual([t for t in texts if t not in data], [])
+
     def test_link_keys_keep_their_address(self):
         for code, data in locales().items():
             with self.subTest(locale=code):
@@ -294,9 +392,8 @@ class MarkupKeyTests(unittest.TestCase):
         found = []
         paths = [os.path.join(HOST_ROOT, "modules", "shared_options.py"),
                  os.path.join(HOST_ROOT, "modules_forge", "shared_options.py")]
-        if not forge:
-            # A1111's Hypertile adds its Settings section from a builtin extension.
-            paths += sorted(glob.glob(os.path.join(glob.escape(HOST_ROOT), "extensions-builtin", "*", "scripts", "*.py")))
+        # Builtin extensions add Settings sections too: A1111's Hypertile, Forge's Settings in UI.
+        paths += sorted(glob.glob(os.path.join(glob.escape(HOST_ROOT), "extensions-builtin", "*", "scripts", "*.py")))
         for path in paths:
             if not os.path.isfile(path):
                 continue
@@ -343,6 +440,7 @@ class MarkupKeyTests(unittest.TestCase):
         self.assertIn(VAE_FORGE if forge else VAE_A1111, found)
         if forge:
             self.assertIn(PROFILER, found)
+            self.assertIn(SETTINGS_IN_UI, found)
             for item in FORGE_LISTS:
                 self.assertIn(item, found)
         else:
@@ -397,7 +495,10 @@ class MarkupScriptTests(unittest.TestCase):
                 self.assertEqual(load["note"]["html"].count("<b>"), 1)
                 # The core notes: once, links and code kept, the <abbr> tooltips translated.
                 for name, key in (("vaeA1111", VAE_A1111), ("vaeForge", VAE_FORGE), ("hypertile", HYPERTILE),
-                                  ("trainWiki", TRAIN_WIKI), ("cfgItem", CFG_ITEM)):
+                                  ("trainWiki", TRAIN_WIKI), ("cfgItem", CFG_ITEM),
+                                  ("scrollable", FORGE_SCROLLABLE), ("settingsInUi", SETTINGS_IN_UI),
+                                  ("softIntroA1111", SOFT_INTRO_A1111), ("softIntroForge", SOFT_INTRO_FORGE),
+                                  ("softItem", SOFT_ITEMS[0])):
                     self.assertEqual(plain(load[name]["html"]), shown(loc[key], loc), name)
                     self.assertEqual(load[name]["writes"], 1, name)
                     self.assertEqual(load[name]["html"].count("<abbr "), key.count("<abbr "), name)
@@ -462,7 +563,8 @@ class MarkupScriptTests(unittest.TestCase):
                              "tacInfo", "gachaTipP", "gachaTip", "civParaG4", "civParaG3", "civList", "civAllFiles",
                              "civAllVersions", "civSubfolder", "civSubfolderG3", "tacFrequency", "tacKeywords",
                              "forgeStyles", "forgePreview", "forgeNone", "forgeNoNorm", "vaeA1111", "vaeForge",
-                             "hypertile", "trainWiki", "cfgItem", "abbrTh"):
+                             "hypertile", "trainWiki", "cfgItem", "abbrTh", "scrollable", "settingsInUi",
+                             "softIntroA1111", "softIntroForge", "softItem"):
                     self.assertEqual(again[name], late[name], name)
 
     def test_many_added_nodes_stay_cheap(self):

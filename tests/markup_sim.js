@@ -164,6 +164,14 @@ const els = {
     trainWiki: new El("P", { style: "margin-bottom: 0.7em" }),
     cfgItem: new El("LI"),
     abbrTh: new El("TH"),
+    // Forge's prompt layout list item and its Settings in UI note; Soft
+    // Inpainting's first sentence as each host draws it, whose "Mask blur" the
+    // WebUI translates on its own at load, and an item of its Help.
+    scrollable: new El("LI"),
+    settingsInUi: new El("DIV", { class: "prose" }),
+    softIntroA1111: new El("P"),
+    softIntroForge: new El("P"),
+    softItem: new El("LI"),
     // Community extensions: a Booru Tags Gacha guide line (code + strong, written
     // in Russian) and the Civitai Helper browser tip, whose <code>Apply</code>
     // the WebUI translates on its own at load.
@@ -238,6 +246,22 @@ writes.delete(els.cfgItem);
 els.abbrTh.innerHTML =
     "<abbr title=\"Use checkbox to enable the extension; it will be enabled or disabled when you click apply button\">Extension</abbr>";
 writes.delete(els.abbrTh);
+els.scrollable.innerHTML = "<b>Scrollable:</b> give Prompts a vertical scrollbar and a handle to resize them";
+writes.delete(els.scrollable);
+els.settingsInUi.innerHTML =
+    "This page allows you to duplicate settings into the txt2img and img2img tabs, which override the set value " +
+    "<ins>during</ins> generation. The changes are reverted once the generation is finished.<br><b>e.g.</b> for quick A/B testing";
+writes.delete(els.settingsInUi);
+els.softIntroA1111.innerHTML =
+    "Soft inpainting allows you to <strong>seamlessly blend original content with inpainted content</strong> " +
+    "according to the mask opacity.<br><strong>High <em>Mask blur</em></strong> values are recommended!";
+writes.delete(els.softIntroA1111);
+els.softIntroForge.innerHTML =
+    "Soft inpainting allows you to <strong>seamlessly blend original content with inpainted content</strong> " +
+    "according to the mask opacity.\nHigh <strong>Mask blur</strong> values are recommended!";
+writes.delete(els.softIntroForge);
+els.softItem.innerHTML = "<strong>Below 1</strong>: Stronger preservation near the end (with low sigma)";
+writes.delete(els.softItem);
 els.gachaLi.innerHTML =
     "<code>[gacha-oa]</code> — <strong>ТОЛЬКО имя автора/художника</strong> (Only Artist). " +
     "Остальной текст промпта остается общим для всех кадров.";

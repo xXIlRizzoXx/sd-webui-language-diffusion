@@ -269,9 +269,49 @@ FORGE_SINCE_OCTOBER = [
 # Forge Neo strings renamed in December 2026 (1d8acfe7): the paste_safe_guard
 # setting. The setting "Delay before a prompt edit is sent to Gradio" and its
 # help line were removed then; their keys stay for the earlier versions.
+# From 8b582a82 (19/12/2026): the Preset Editor page of Settings, the
+# percentage-based live previews, the reworded Settings in UI page, the
+# Quicksettings accordion choices and the Spark-Attn slider. The older
+# spellings ("Generate live preview every N step") stay keys too. Left
+# English: the heading "txt2img Hires. Fix", the method names Sol-Attn and
+# Spark-Attn, Tau, and 'Name "..." already exists...', built on the spot.
 FORGE_SINCE_DECEMBER = [
     'Block "Read generation parameters" (↙️) when the negative prompt is not empty',
+    "Preset Editor",
+    "Architecture",
+    "Rename Preset",
+    "New Preset",
+    'Rename: change the name of the currently selected Preset to "Preset Name" ; New: add a new Preset with "Preset Name"'
+    ' name and "Architecture" values',
+    'Use "Reload UI" to refresh the main Preset dropdown',
+    "A name is required...",
+    "A new name is required...",
+    "Use a percentage-based live preview interval",
+    "Generate live preview every N steps",
+    "Generate live preview every N percent",
+    "(1.0 = only after completion of a batch)",
+    "Number of Columns for the added Settings",
+    "(actual count depends on the browser window width)",
+    "Place the added Settings under an Accordion",
+    "(entries to also appear in txt2img interface)",
+    "(entries to also appear in img2img interface)",
+    "Closed",
+    "Opened",
+    "Keep Percent",
+    "percentage of key blocks kept for exact attention",
 ]
+
+# Forge Neo's Preset Editor draws its checkbox as "Display Shift Slider" and
+# relabels it in place, f"Show {_label} Slider", as soon as a preset is picked
+# (at page load too). The older key must stay.
+PRESET_EDITOR_SLIDER_LABELS = ["Show Shift Slider", "Show Distilled CFG Slider"]
+PRESET_EDITOR = os.path.join("extensions-builtin", "forge_presets_editor", "scripts", "editor.py")
+
+# The img2img tabs whose name A1111's canvas-zoom-and-pan reads back from the
+# page (tabNameToElementId in zoom.js): translated, the tab is not found and
+# the red preview of the new proportions vanishes. Same text in every locale.
+A1111_ZOOM_JS = os.path.join("extensions-builtin", "canvas-zoom-and-pan", "javascript", "zoom.js")
+TAB_NAMES_READ_BACK = ["Inpaint sketch", "Inpaint", "Sketch"]
 
 # Core strings shown by both hosts: the Generate / Interrupt right-click menu
 # (contextMenus.js) and the img2img Batch "Parameters to take from png info"
@@ -538,6 +578,8 @@ SAME_AS_ENGLISH = {"Latent Upscale", "Meta", "Detector", "📖 Guide", "Horizont
                    "Version", "Date", "Action", "Branch", "Commit", "Local", "Remote", "Zoom", "Original",
                    "wiki", "Compact", "Preprocessor", "Variation", "Region", "[Region]", "Error", "Frames", "Upscale", "Model:",
                    "Hash:", "total",
+                   # Preset Editor: the same word in French.
+                   "Architecture",
                    # Copy image to: button, the lowercase twin of the "Inpaint sketch" tab.
                    "inpaint sketch"}
 
@@ -837,6 +879,15 @@ def _core_ui_blob(root):
     return blob, html.unescape(blob), re.sub(r"\n[ \t]+", "\n", blob)
 
 
+def _preset_editor_slider_labels(root):
+    """Every text of the f"Show {_label} Slider" label in Forge's Preset Editor."""
+    path = os.path.join(root, PRESET_EDITOR)
+    if not os.path.isfile(path) or 'f"Show {_label} Slider"' not in _read(path):
+        return set()
+    return {"Show %s Slider" % n.value.value for n in ast.walk(ast.parse(_read(path)))
+            if isinstance(n, ast.Assign) and [_name(t) for t in n.targets] == ["_label"]}
+
+
 class HostStringKeyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -995,7 +1046,41 @@ class HostStringKeyTests(unittest.TestCase):
                     self.assertNotIn(word, data)
 
     def test_forge_strings_added_since_december_are_keys(self):
+        self.assertEqual(len(FORGE_SINCE_DECEMBER), len(set(FORGE_SINCE_DECEMBER)))
         self.assertTranslated(FORGE_SINCE_DECEMBER)
+        for code, data in sorted(self.locales.items()):
+            with self.subTest(locale=code):
+                # The same word in French only.
+                self.assertEqual(data["Architecture"] == "Architecture", code == "fr_FR")
+                # One radio: "Off" already means closed in some languages.
+                self.assertEqual(len({data[k] for k in ("Off", "Closed", "Opened")}), 3)
+
+    def test_preset_editor_relabelled_checkbox_stays_translated(self):
+        self.assertTranslated(["Display Shift Slider"] + PRESET_EDITOR_SLIDER_LABELS)
+        for code, data in sorted(self.locales.items()):
+            with self.subTest(locale=code):
+                self.assertEqual(data["Show Shift Slider"], data["Display Shift Slider"])
+                self.assertEqual(data["Show Distilled CFG Slider"],
+                                 data["Show Shift Slider"].replace("Shift", "Distilled CFG"))
+
+    @unittest.skipUnless(HOST_ROOT and _preset_editor_slider_labels(HOST_ROOT),
+                         "no Preset Editor in LD_HOST_ROOT: its slider label not checked")
+    def test_host_preset_editor_slider_labels_are_listed(self):
+        self.assertEqual(_preset_editor_slider_labels(HOST_ROOT), set(PRESET_EDITOR_SLIDER_LABELS))
+
+    def test_tab_names_read_back_by_a1111_stay_english(self):
+        for code, data in sorted(self.locales.items()):
+            for name in TAB_NAMES_READ_BACK:
+                with self.subTest(locale=code, tab=name):
+                    self.assertEqual(data.get(name, name), name)
+            with self.subTest(locale=code, tab="named by Forge's brush color setting"):
+                self.assertIn("Inpaint Sketch", data["Initial Brush Color for Inpaint Sketch"])
+
+    @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, A1111_ZOOM_JS)),
+                         "no canvas-zoom-and-pan in LD_HOST_ROOT: the tab names it reads not checked")
+    def test_host_tab_names_read_back_are_listed(self):
+        table = re.search(r"tabNameToElementId = \{(.*?)\};", _read(os.path.join(HOST_ROOT, A1111_ZOOM_JS)), re.S).group(1)
+        self.assertEqual(set(re.findall(r'"([^"]+)":', table)), set(TAB_NAMES_READ_BACK))
 
     def test_older_spellings_used_by_a1111_are_kept(self):
         self.assertTranslated(A1111_STILL_USED)
@@ -1009,6 +1094,18 @@ class HostStringKeyTests(unittest.TestCase):
         self.assertGreater(len(hints), 20)
         keyed = sorted(h for h in hints if h in self.locales["it_IT"])
         self.assertTranslated(["(%s)" % h for h in keyed])
+
+    @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, "modules", "options.py")),
+                         "LD_HOST_ROOT not set: host settings hints not checked")
+    def test_host_settings_hints_are_keys(self):
+        # Every plain help line of this host, as drawn, so a line reworded
+        # upstream cannot stay English unnoticed (those with markup are in
+        # test_markup_js).
+        hints = _settings_hints(HOST_ROOT)
+        self.assertGreater(len(hints), 20)
+        for code, data in sorted(self.locales.items()):
+            with self.subTest(locale=code):
+                self.assertEqual(sorted(h for h in hints if "(%s)" % h not in data), [])
 
     @unittest.skipUnless(HOST_ROOT and os.path.isdir(os.path.join(HOST_ROOT, "modules")),
                          "LD_HOST_ROOT not set: host settings labels not checked")

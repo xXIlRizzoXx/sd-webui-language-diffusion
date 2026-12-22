@@ -189,6 +189,19 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key[:40], label=label):
                     self.assertNotRegex(data[key], r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(name))
 
+    def test_preset_editor_notes_name_the_translated_controls(self):
+        # Forge's Preset Editor: the names in quotes are controls of the page.
+        cases = {
+            'Rename: change the name of the currently selected Preset to "Preset Name" ; New: add a new Preset with'
+            ' "Preset Name" name and "Architecture" values': ("Preset Name", "Preset Name", "Architecture"),
+            'Use "Reload UI" to refresh the main Preset dropdown': ("Reload UI",),
+        }
+        for code, (_, data) in self.locales.items():
+            for key, names in cases.items():
+                with self.subTest(locale=code, key=key[:40]):
+                    self.assertIn(key, data)
+                    self.assertEqual(sorted(re.findall(r'"([^"]*)"', data[key])), sorted(data[n] for n in names))
+
     def test_choice_legends_use_the_translated_choice_names(self):
         # The legend sits right next to the radio, so it must name the choices
         # the radio shows.
@@ -651,11 +664,18 @@ class LocaleFileTests(unittest.TestCase):
         # paragraph inside one text node; Gradio 3.41 (A1111) turns it into
         # <br>, so each line is a text node of its own and needs its own key,
         # with the same words as the matching line of the whole key.
-        civitai = [k for k in self.locales["it_IT"][1] if k.startswith("Add URLs") and "\n" in k]
+        keys = self.locales["it_IT"][1]
+        civitai = [k for k in keys if k.startswith("Add URLs") and "\n" in k]
         self.assertEqual(len(civitai), 1)
+        # Soft Inpainting's Help (both hosts), its four paragraphs of several lines.
+        soft = [k for k in keys if "\n" in k and "<" not in k and k.startswith((
+            "The blending strength of original content", "Skews whether partially masked", "Masks are generated based",
+            "This parameter controls how the original latent"))]
+        self.assertEqual(len(soft), 4)
         for code, (_, data) in self.locales.items():
-            for key in civitai:
+            for key in civitai + soft:
                 lines = data[key].split("\n")
+                self.assertEqual(len(lines), key.count("\n") + 1, (code, key[:40]))
                 for i, line in enumerate(key.split("\n")):
                     with self.subTest(locale=code, line=line[:30]):
                         self.assertIn(line, data)
