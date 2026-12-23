@@ -599,7 +599,7 @@ locale:
 > CFG · VAE · LoRA · LyCORIS · UNet · CLIP · SDXL · SD1 · SD2 ·
 > ControlNet · IP-Adapter · Hires · txt2img · img2img · inpaint ·
 > Sampler · Scheduler · Seed · sigma · eta · Karras ·
-> Euler · DPM++ · DDIM · UniPC · LCM · Restart · infotext ·
+> Euler · DPM++ · DDIM · UniPC · LCM · Restart · infotext · latent ·
 > MaHiRo · RescaleCFG · Spectrum · Token Merging · Attention ·
 > Flux · Wan · Lumina · Klein · Qwen-Image · Ernie-Image ·
 > Z-Image · Anima · Chroma · Mugen · Nunchaku · SVDQ ·
@@ -611,6 +611,11 @@ locale:
 in every locale, around the word Epsilon) and *Steps* (translated in
 Japanese and Chinese, partly in Korean, Polish and Russian) follow
 each locale's own usage instead.
+
+The names of the img2img tabs *Sketch*, *Inpaint* and *Inpaint sketch*
+must stay exactly as in English: AUTOMATIC1111 reads them back from the
+page, and a translated name breaks its preview of the new proportions.
+The button *inpaint sketch* names that tab, so it stays the same too.
 
 ### Also untouched
 
@@ -1140,6 +1145,11 @@ stays consistent across locales:
 
 - **Preserve emoji and special characters.** Symbols like `↙️`, `📂`,
   `✨`, `⚠️`, `▶`, `⏸` must be kept where they appear.
+
+- **Preserve the space at the start or end of a value.** A few values
+  have one that the English key does not show (`"Time taken:"`, `"and"`,
+  `"- Reset zoom"`): the WebUI glues the text to its neighbour. If in
+  doubt, compare with `it_IT.json`.
 
 - **Match the upstream tone.** Forge's UI is concise and slightly
   informal — translations should be the same. Avoid verbose academic

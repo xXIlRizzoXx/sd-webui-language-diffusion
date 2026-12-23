@@ -78,6 +78,10 @@ Example diff:
 
 The README lists the size of every locale file, rounded to the KB. If
 your edit changes that figure, update it and commit `README.md` too.
+Count the size with LF line endings, as git stores the file (bytes / 1024):
+on Windows, where git usually writes CRLF, the file on disk is 3-4 KB
+larger. After `git add`, `git cat-file -s :localizations/it_IT.json`
+prints the right number of bytes.
 
 ### 3. Test locally (optional but recommended)
 
@@ -188,7 +192,7 @@ English even inside non-English values:
 > ControlNet · IP-Adapter · Hires · Hires.fix · txt2img · img2img ·
 > inpaint · Sampler · Scheduler · Seed · sigma · eta ·
 > Karras · Euler · DPM++ · DDIM · UniPC · LCM · Restart ·
-> infotext · MaHiRo · RescaleCFG · Spectrum · Token Merging ·
+> infotext · latent · MaHiRo · RescaleCFG · Spectrum · Token Merging ·
 > Attention · Flux · Wan · Lumina · Klein · Qwen-Image ·
 > Ernie-Image · Z-Image · Anima · Chroma · Mugen · Nunchaku ·
 > SVDQ · fp4mixed · fp8mixed · mxfp8 · nvfp4 · fp16 · bf16 ·
@@ -202,6 +206,11 @@ or civitai comment, keep it in English here.
 in every locale, around the word Epsilon) and *Steps* (translated in
 Japanese and Chinese, partly in Korean, Polish and Russian) are not on
 the list: follow how the existing keys of your locale handle them.
+
+The names of the img2img tabs *Sketch*, *Inpaint* and *Inpaint sketch*
+must stay exactly as in English: AUTOMATIC1111 reads them back from the
+page, and a translated name breaks its preview of the new proportions.
+The button *inpaint sketch* names that tab, so it stays the same too.
 
 ### Preserve markup, format specifiers, and emoji
 
@@ -219,6 +228,11 @@ These must remain **byte-identical** to the English source:
   `{name}` out of the translation and say what is saved instead (the
   interval for saving copies).
 - Emoji: `↙️`, `📂`, `✨`, `⚠️`, `▶`, `⏸`, `🔄`, etc.
+
+Keep the space at the start or end of a value too, even though the
+English key does not show it: a few values have one on purpose
+(`"Time taken:"`, `"and"`, `"- Reset zoom"`), because the WebUI glues the
+text to its neighbour. If in doubt, compare with `it_IT.json`.
 
 ### Match the upstream tone
 

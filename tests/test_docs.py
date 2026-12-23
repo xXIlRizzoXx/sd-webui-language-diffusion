@@ -154,17 +154,58 @@ class ReadmeFiguresTests(unittest.TestCase):
 
     def test_file_sizes_match_the_locale_files(self):
         # Every figure is the published size rounded to the nearest KB.
+        hint = "README must say %d KB (size with LF line endings; a CRLF file on disk is larger)"
         sizes = {os.path.basename(p): int(_published_kib(p) + 0.5) for p in LOCALE_FILES}
         span = re.search(r"approximately (\d+)\D(\d+) KB", self.flat)
         self.assertIsNotNone(span)
         low, high = int(span.group(1)), int(span.group(2))
-        self.assertEqual(low, min(sizes.values()))
-        self.assertEqual(high, max(sizes.values()))
+        self.assertEqual(low, min(sizes.values()), hint % min(sizes.values()))
+        self.assertEqual(high, max(sizes.values()), hint % max(sizes.values()))
         tree = dict(re.findall(r"(\w\w_\w\w\.json) .*?~(\d+) KB", self.readme))
         self.assertEqual(set(tree), set(sizes))
         for name, kib in sizes.items():
             with self.subTest(file=name):
-                self.assertEqual(int(tree[name]), kib)
+                self.assertEqual(int(tree[name]), kib, hint % kib)
+
+    def test_a_wrong_file_size_gets_the_number_to_write(self):
+        # 3-4 KB more is what a CRLF checkout on Windows shows.
+        sizes = {os.path.basename(p): int(_published_kib(p) + 0.5) for p in LOCALE_FILES}
+        low, high = min(sizes.values()), max(sizes.values())
+
+        def failures(text):
+            class StaleReadme(ReadmeFiguresTests):
+                readme = text
+                flat = _flat(text)
+
+            result = unittest.TestResult()
+            StaleReadme("test_file_sizes_match_the_locale_files").run(result)
+            self.assertEqual(result.errors, [])
+            return [trace.strip().splitlines()[-1] for _, trace in result.failures]
+
+        tree = failures(re.sub(r"~(\d+) KB", lambda m: "~%d KB" % (int(m.group(1)) + 4), self.readme))
+        self.assertEqual(len(tree), len(sizes))
+        for kib in sizes.values():
+            self.assertTrue(any("README must say %d KB (size with LF line endings" % kib in line for line in tree), kib)
+        span = re.search(r"approximately \d+\D\d+ KB", self.readme).group(0)
+        for wrong, kib in (("approximately %d-%d KB" % (low + 4, high), low),
+                           ("approximately %d-%d KB" % (low, high + 4), high)):
+            with self.subTest(span=wrong):
+                lines = failures(self.readme.replace(span, wrong))
+                self.assertEqual(len(lines), 1)
+                self.assertIn("README must say %d KB (size with LF line endings" % kib, lines[0])
+
+    def test_size_instructions_say_how_to_count(self):
+        # The figures count LF line endings. With git's usual settings on
+        # Windows the file on disk is 3-4 KB larger, so the size it shows
+        # there never is the one to write.
+        section = _section(_read(os.path.join(REPO, "CONTRIBUTING.md")), "### 2. Edit the JSON")
+        paragraphs = [_flat(p) for p in section.split("\n\n") if "rounded to the KB" in _flat(p)]
+        self.assertEqual(len(paragraphs), 1)
+        for needle in ("LF line endings", "Windows", "bytes / 1024", "`git cat-file -s :localizations/it_IT.json`"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, paragraphs[0])
+        # Before "git add" that command prints the size of the old file.
+        self.assertRegex(paragraphs[0], r"[Aa]fter `git add`[^.]*`git cat-file")
 
 
 class ReadmeBehaviourTests(unittest.TestCase):
@@ -663,6 +704,8 @@ class ReadmeBehaviourTests(unittest.TestCase):
                 self.assertIn("Token Merging", listed)
                 # And test_attention_stays_english_when_it_is_the_mechanism this one.
                 self.assertIn("Attention", listed)
+                # And test_masked_content_choices_are_translated this one.
+                self.assertIn("latent", listed)
                 self.assertNotIn("emphasis", listed)
                 self.assertNotIn("Steps", listed)
         with open(os.path.join(REPO, "localizations", "zh_CN.json"), encoding="utf-8") as f:
@@ -680,6 +723,27 @@ class ReadmeBehaviourTests(unittest.TestCase):
                     if term in data:
                         with self.subTest(file=name, term=term, locale=locale):
                             self.assertIn(term.lower(), data[term].lower())
+        # "latent" is no key of its own: check the texts that contain it.
+        for locale, data in locales.items():
+            for key in data:
+                if "latent" in key.lower():
+                    with self.subTest(locale=locale, key=key[:60]):
+                        self.assertIn("latent", data[key].lower())
+
+    def test_kept_english_sections_name_the_tabs_a1111_reads_back(self):
+        # The tab names of TAB_NAMES_READ_BACK in tests/test_host_strings.py
+        # are no technical term ("Color sketch inpainting" is translated): the
+        # guides must name them apart from the list, with the reason.
+        for doc, heading in (("README.md", "### Not translated (kept in English on purpose)"),
+                             ("CONTRIBUTING.md", "### Keep technical SD vocabulary in English")):
+            section = _section(_read(os.path.join(REPO, doc)), heading)
+            notes = [_flat(p) for p in section.split("\n\n") if "*Inpaint sketch*" in _flat(p)]
+            with self.subTest(doc=doc):
+                self.assertEqual(len(notes), 1)
+                for needle in ("*Sketch*", "*Inpaint*", "*Inpaint sketch*", "*inpaint sketch*",
+                               "exactly as in English", "AUTOMATIC1111 reads"):
+                    self.assertIn(needle, notes[0])
+                self.assertNotRegex(section, r"(?m)^>.*[Ss]ketch")
 
     def test_preset_preview_reason_is_the_plain_text_rule(self):
         # The bold labels are text nodes of their own: the summary stays English
@@ -877,6 +941,26 @@ class DocsExampleKeysTests(unittest.TestCase):
                 # Exactly those messages: the others must keep their placeholders.
                 self.assertEqual({k for k in dropped if not any(n in k for n in named)}, set())
                 self.assertEqual([n for n in named if not any(n in k for k in dropped)], [])
+
+    def test_guides_say_to_keep_the_outer_spaces_of_a_value(self):
+        # "Time taken: " and a few others start or end with a space their key
+        # does not have: whoever drops it glues two words on the page.
+        spaced = None
+        for path in LOCALE_FILES:
+            with open(path, encoding="utf-8") as f:
+                found = {k for k, v in json.load(f).items() if k == k.strip() and v != v.strip()}
+            spaced = found if spaced is None else spaced & found
+        self.assertTrue(spaced)
+        for doc, heading in (("README.md", "### Translation guidelines"),
+                             ("CONTRIBUTING.md", "### Preserve markup, format specifiers, and emoji")):
+            section = _section(_read(os.path.join(REPO, doc)), heading)
+            rules = [_flat(p) for p in section.split("\n\n") if "start or end of a value" in _flat(p)]
+            with self.subTest(doc=doc):
+                self.assertEqual(len(rules), 1)
+                self.assertIn("space", rules[0])
+                examples = set(re.findall(r'`"([^"`]+)"`', rules[0]))
+                self.assertTrue(examples)
+                self.assertLessEqual(examples, spaced)
 
     def test_edited_file_is_copied_where_the_webui_reads_it(self):
         # The WebUI reads the installed extension only: after an edit in a

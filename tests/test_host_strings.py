@@ -1341,15 +1341,34 @@ class HostStringKeyTests(unittest.TestCase):
         self.assertEqual(_preset_editor_slider_labels(HOST_ROOT), set(PRESET_EDITOR_SLIDER_LABELS))
 
     def test_tab_names_read_back_by_a1111_stay_english(self):
+        hint = "keep it exactly as in English: A1111 reads the names of the img2img tabs back from the page"
         for code, data in sorted(self.locales.items()):
             for name in TAB_NAMES_READ_BACK:
                 with self.subTest(locale=code, tab=name):
-                    self.assertEqual(data.get(name, name), name)
+                    self.assertEqual(data.get(name, name), name, hint)
             with self.subTest(locale=code, tab="named by Forge's brush color setting"):
                 self.assertIn("Inpaint Sketch", data["Initial Brush Color for Inpaint Sketch"])
             with self.subTest(locale=code, button="Copy image to: inpaint sketch"):
                 # A1111's button that sends the picture to that tab.
-                self.assertEqual(data["inpaint sketch"], "inpaint sketch")
+                self.assertEqual(data["inpaint sketch"], "inpaint sketch",
+                                 "keep it exactly as in English: it names the img2img tab")
+
+    def test_a_translated_tab_name_gets_the_reason(self):
+        code, data = sorted(self.locales.items())[0]
+
+        class EditedLocale(HostStringKeyTests):
+            locales = {code: dict(data, **{"Sketch": "Schets", "inpaint sketch": "inpaint schets"})}
+
+            @classmethod
+            def setUpClass(cls):
+                pass
+
+        result = unittest.TestResult()
+        EditedLocale("test_tab_names_read_back_by_a1111_stay_english").run(result)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(len(result.failures), 2)
+        for _, text in result.failures:
+            self.assertIn("keep it exactly as in English", text.strip().splitlines()[-1])
 
     @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, A1111_ZOOM_JS)),
                          "no canvas-zoom-and-pan in LD_HOST_ROOT: the tab names it reads not checked")

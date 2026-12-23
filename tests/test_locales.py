@@ -482,16 +482,20 @@ class LocaleFileTests(unittest.TestCase):
         # "Model:" is Civitai Helper's "<b>Model: <a>name</a></b>" line.
         # "stars:" (Extensions > Available) and "queue:" (Gradio's waiting box)
         # come right before a number.
+        # "Where cleaned images are saved ..." comes before a bold menu path.
         trailing = ["Time taken:", "Model:", "stars:", "queue:",
-                    "Train an embedding or Hypernetwork; you must specify a directory with a set of 1:1 ratio images"]
+                    "Train an embedding or Hypernetwork; you must specify a directory with a set of 1:1 ratio images",
+                    "Where cleaned images are saved (dedicated folder / overwrite / copy in the same folder) is "
+                    "configured in"]
+        hint = "keep the space at the start or end of the value, the page glues the text to its neighbour: %r"
         for code, (_, data) in self.locales.items():
             for key in trailing:
                 with self.subTest(locale=code, key=key[:40]):
-                    self.assertTrue(data[key].endswith(" ") and not data[key].endswith("  "), repr(data[key]))
+                    self.assertTrue(data[key].endswith(" ") and not data[key].endswith("  "), hint % data[key])
                     self.assertFalse(data[key].startswith(" "))
             with self.subTest(locale=code, key="and"):
                 value = data["and"]
-                self.assertTrue(value.startswith(" ") and value.endswith(" "), repr(value))
+                self.assertTrue(value.startswith(" ") and value.endswith(" "), hint % value)
                 self.assertEqual(value, " %s " % value.strip())
 
     def test_generate_forever_hints_name_the_translated_menu_entry(self):
@@ -516,7 +520,7 @@ class LocaleFileTests(unittest.TestCase):
                                                             "English, add the (locale, key) pair to "
                                                             "MASKED_CONTENT_SAME in tests/test_locales.py")
                     if key.startswith("latent"):
-                        self.assertIn("latent", data[key].lower())
+                        self.assertIn("latent", data[key].lower(), "keep the technical term \"latent\" in English")
 
     def test_a_masked_content_choice_spelled_like_english_gets_a_hint(self):
         # The failure must name the list of the exceptions.
@@ -531,6 +535,30 @@ class LocaleFileTests(unittest.TestCase):
         self.assertEqual(len(result.failures), len(choices))
         for _, text in result.failures:
             self.assertIn("MASKED_CONTENT_SAME in tests/test_locales.py", text.strip().splitlines()[-1])
+
+    def test_a_translated_latent_or_a_dropped_space_gets_a_hint(self):
+        # Dutch-like values: the failure must say what is wrong with them.
+        code, (raw, data) = sorted(self.locales.items())[0]
+
+        def last_lines(name, changes):
+            class EditedLocale(LocaleFileTests):
+                locales = {code: (raw, dict(data, **changes))}
+
+            result = unittest.TestResult()
+            EditedLocale(name).run(result)
+            self.assertEqual(result.errors, [])
+            return [text.strip().splitlines()[-1] for _, text in result.failures]
+
+        lines = last_lines("test_masked_content_choices_are_translated", {"latent noise": "verborgen ruis"})
+        self.assertEqual(len(lines), 1)
+        self.assertIn("keep the technical term \"latent\" in English", lines[0])
+        lines = last_lines("test_values_keep_the_spaces_the_layout_needs", {
+            "Time taken:": "Benodigde tijd:", "and": "en",
+            "Where cleaned images are saved (dedicated folder / overwrite / copy in the same folder) is "
+            "configured in": "Waar de opgeschoonde afbeeldingen komen, staat in"})
+        self.assertEqual(len(lines), 3)
+        for line in lines:
+            self.assertIn("keep the space at the start or end of the value", line)
 
     def test_inpaint_padding_is_not_called_a_fill(self):
         # The padding slider sits next to the "fill" choice of Masked content.
