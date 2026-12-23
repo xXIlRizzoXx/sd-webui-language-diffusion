@@ -951,6 +951,21 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertIn("limiar", pt[key].lower())
                 self.assertNotIn("limite", pt[key].lower())
 
+    def test_portuguese_input_has_one_name(self):
+        # "Input", "Input directory" and thirty more keys say "entrada".
+        # Italian keeps "input" everywhere. Tags hold a real <input>.
+        data = self.locales["pt_BR"][1]
+        self.assertEqual(data["Input"], "Entrada")
+        for key, value in data.items():
+            with self.subTest(key=key[:45]):
+                self.assertNotRegex(re.sub(r"<[^>]*>", "", value), r"(?i)\binputs?\b")
+        for key in ("For image inputs in Extras and PNG Info, remove the current image when dragging another image over it",
+                    "(allow you to drag-and-drop images onto the input similar to AUTOMATIC1111 behavior)",
+                    "allow you to drag-and-drop images onto the input similar to AUTOMATIC1111 behavior",
+                    "List of prompt inputs", "Upload prompt inputs"):
+            with self.subTest(key=key[:45]):
+                self.assertRegex(data[key], r"\bentradas?\b")
+
     def test_portuguese_tab_order_settings_speak_of_several_tabs(self):
         # Both settings sort a list of tabs; "da Aba Extra Networks" reads as
         # the place of that single tab, which is what "UI tab order" sets.
@@ -1740,6 +1755,28 @@ class LocaleFileTests(unittest.TestCase):
         text = self.locales["ko_KR"][1]["Iterate seed every line"]
         self.assertNotIn("반복", text)
         self.assertIn("증가", text)
+
+    def test_korean_main_prompt_has_one_name(self):
+        # 기본 is "Default": an empty box uses the prompt at the top of the
+        # page, there is no default prompt.
+        ko = self.locales["ko_KR"][1]
+        self.assertIn("(leave empty to use main prompt)", ko)
+        for key, value in ko.items():
+            if "main prompt" in key.lower():
+                with self.subTest(key=key[:45]):
+                    self.assertIn("메인 프롬프트", value)
+                    self.assertNotIn("기본 프롬프트", value)
+
+    def test_prompt_matrix_choices_keep_their_meaning_in_chinese_and_korean(self):
+        # 变量 is the variable of a program; the parts of the prompt that
+        # change are 可变部分. A1111 and Forge word the same label differently.
+        zh = self.locales["zh_CN"][1]
+        for key in ("Put the variable parts at the start of prompt", "Put variable parts at start of prompt"):
+            with self.subTest(locale="zh_CN", key=key):
+                self.assertIn("可变部分", zh[key])
+        # The choice of the prompt is named like the box it stands for.
+        ko = self.locales["ko_KR"][1]
+        self.assertEqual(ko["negative"] + " 프롬프트", ko["Negative prompt"])
 
     def test_japanese_copy_source_and_destination_are_nouns(self):
         # コピー元 / コピー先 take の; を needs a verb after it.

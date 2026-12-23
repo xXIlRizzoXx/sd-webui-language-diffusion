@@ -1523,7 +1523,7 @@
     "Prompts from file or textbox": "从文件或文本框读取 prompts",
     "Prompts from png info will be appended to prompts set in ui.": "来自 png 信息的提示词将追加到 UI 中设置的提示词。",
     "Put img2img parameters under Accordion": "将 img2img 参数放入折叠面板",
-    "Put the variable parts at the start of prompt": "将变量部分放在 prompt 开头",
+    "Put the variable parts at the start of prompt": "将可变部分放在提示词开头",
     "Put txt2img parameters under Accordion": "将 txt2img 参数放入折叠面板",
     "Put variable parts at start of prompt": "将可变部分放在提示词开头",
     "Python code": "Python 代码",
