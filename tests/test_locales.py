@@ -1450,7 +1450,8 @@ class LocaleFileTests(unittest.TestCase):
     def test_a_new_language_may_spell_unit_and_export_like_english(self):
         # Dutch-like "Unit", Czech-like "Export". A forgotten unit tab is still
         # reported by test_core_ui_strings_are_keys, which reads SAME_AS_ENGLISH.
-        code, (raw, data) = sorted(self.locales.items())[0]
+        code = sorted(UNDECLINED_NAMES)[0]
+        raw, data = self.locales[code]
         units = {"ControlNet Unit %d" % n: "ControlNet Unit %d" % n for n in range(1, 6)}
         export = {"📤 Export": "📤 Export", "📤 Esport": "📤 Export"}
         units_test = "test_controlnet_unit_tabs_are_translated"
@@ -1476,6 +1477,18 @@ class LocaleFileTests(unittest.TestCase):
             self.assertEqual(last_lines(export_test, "xx_XX", export), [])
             self.assertEqual(len(last_lines(export_test, "xx_XX", dict(export, **{"📤 Esport": "📤 Esport"}))), 1)
             self.assertEqual(len(last_lines(export_test, code, export)), 1)
+
+    def test_the_unit_and_export_test_holds_wherever_a_new_language_sorts(self):
+        # Czech sorts before every shipped language, Chinese (Taiwan) after:
+        # a finished new language must not fail the test above.
+        for code in ("cs_CZ", "zh_TW"):
+            class NewLanguage(LocaleFileTests):
+                locales = {**self.locales, code: self.locales["de_DE"]}
+
+            result = unittest.TestResult()
+            NewLanguage("test_a_new_language_may_spell_unit_and_export_like_english").run(result)
+            with self.subTest(locale=code):
+                self.assertEqual([text for _, text in result.errors + result.failures], [])
 
     def test_paste_swap_status_names_each_tab(self):
         # ADetailer plus.9 reports a Paste swap as "🔁 Swapped with the Nth tab."

@@ -9,7 +9,10 @@ import glob
 import json
 import os
 import re
+import shutil
+import tempfile
 import unittest
+from unittest import mock
 
 from test_locales import TOOLTIP_PAIRS
 
@@ -80,7 +83,7 @@ class ReadmeFiguresTests(unittest.TestCase):
     def test_locale_counts_match_the_locale_files(self):
         pattern = re.compile(
             r"\b(\w+)\s+(?:complete\s+)?(?:JSON files|languages|locales|locale dictionaries"
-            r"|files live|supported locale labels)\b", re.IGNORECASE)
+            r"|files live)\b", re.IGNORECASE)
         found = []
         for match in pattern.finditer(self.flat):
             word = match.group(1).lower()
@@ -91,6 +94,17 @@ class ReadmeFiguresTests(unittest.TestCase):
         for phrase, number in found:
             with self.subTest(phrase=phrase):
                 self.assertEqual(number, len(LOCALE_FILES))
+
+    def test_no_locale_count_escapes_the_check(self):
+        # The test above reads a number only before the words it knows. These
+        # sentences use other words, the last two for the languages plus
+        # English: they state no number, which would go stale unnoticed.
+        number = r"(?:\d+|%s)" % "|".join(NUMBER_WORDS)
+        count = re.compile(r"\ball %s have the same keys\b|\bthe %s (?:options|supported labels)\b" % (number, number),
+                           re.IGNORECASE)
+        for stale in ("all ten have the same keys", "see the eleven options", "one of the 11 supported labels"):
+            self.assertRegex(stale, count)
+        self.assertEqual(count.findall(self.flat), [])
 
     def test_keys_per_locale_match_the_locale_files(self):
         stated = re.findall(r"translating (\d+) UI strings", self.flat)
@@ -164,7 +178,7 @@ class ReadmeFiguresTests(unittest.TestCase):
         low, high = int(span.group(1)), int(span.group(2))
         self.assertEqual(low, min(sizes.values()), hint % min(sizes.values()))
         self.assertEqual(high, max(sizes.values()), hint % max(sizes.values()))
-        tree = dict(re.findall(r"(\w\w_\w\w\.json) .*?~(\d+) KB", self.readme))
+        tree = dict(re.findall(r"\b([a-z]{2,3}_[A-Z]{2}\.json) .*?~(\d+) KB", self.readme))
         self.assertEqual(set(tree), set(sizes))
         for name, kib in sizes.items():
             with self.subTest(file=name):
@@ -196,6 +210,28 @@ class ReadmeFiguresTests(unittest.TestCase):
                 lines = failures(self.readme.replace(span, wrong))
                 self.assertEqual(len(lines), 1)
                 self.assertIn("README must say %d KB (size with LF line endings" % kib, lines[0])
+
+    def test_file_sizes_accept_a_three_letter_language_code(self):
+        # Like Filipino, fil_PH: its row must be read whole, not as il_PH.json.
+        # xxx_XX is no real language, so it never meets a shipped one.
+        row = re.search(r"^.*it_IT\.json .*~\d+ KB$", self.readme, re.MULTILINE).group(0)
+        with tempfile.TemporaryDirectory() as tmp:
+            added = os.path.join(tmp, "xxx_XX.json")
+            shutil.copyfile(os.path.join(REPO, "localizations", "it_IT.json"), added)
+
+            def failures(text):
+                class NewLanguageReadme(ReadmeFiguresTests):
+                    readme = text
+                    flat = _flat(text)
+
+                result = unittest.TestResult()
+                with mock.patch(__name__ + ".LOCALE_FILES", LOCALE_FILES + [added]):
+                    NewLanguageReadme("test_file_sizes_match_the_locale_files").run(result)
+                self.assertEqual(result.errors, [])
+                return [trace.strip().splitlines()[-1] for _, trace in result.failures]
+
+            self.assertEqual(failures(self.readme.replace(row, row + "\n" + row.replace("it_IT", "xxx_XX"))), [])
+            self.assertEqual(len(failures(self.readme)), 1)
 
     def test_size_instructions_say_how_to_count(self):
         # The figures count LF line endings. With git's usual settings on

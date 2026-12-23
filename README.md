@@ -123,7 +123,7 @@ cannot be reached by any dictionary and are not counted.
 > - Sign up to maintain your locale long-term if you'd like to —
 >   open an issue saying "I want to maintain `xx_XX`".
 >
-> Files to review (all ten have the same keys; the measured coverage is
+> Files to review (all locales have the same keys; the measured coverage is
 > in [Translation coverage](#-translation-coverage)):
 >
 > | Locale | File | What's needed |
@@ -322,7 +322,7 @@ the **right side of the top bar of the WebUI**. To pick a language:
    **Language** on the far right, with a flag chip inside. On recent
    Forge Neo versions the top bar has two rows: the picker is in the
    second one, below UI Preset / Checkpoint / VAE.
-2. Click it. You will see the eleven options, each with its national
+2. Click it. You will see all the options, each with its national
    flag and the language's name in its own language (autoglottonyms):
    - 🇬🇧 English  *(source, no JSON loaded — internal value: "None")*
    - 🇮🇹 Italiano
@@ -689,7 +689,7 @@ it does not invent a new system. The flow is:
    `setting_localization`), then:
 
    - When the dropdown is opened, it prepends an SVG `<img>` to each
-     option `<li>` whose visible text matches one of the eleven
+     option `<li>` whose visible text matches one of the
      supported labels (`English` and the autoglottonyms `Italiano`,
      `Español`, ... `Polski`, plus the translated forms of `English`).
      On Gradio 3 (AUTOMATIC1111 1.10), where the options are the raw
