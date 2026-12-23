@@ -396,6 +396,9 @@ class LocaleFileTests(unittest.TestCase):
         # captions) / "Save" (the button), "No" (Image Browser's "Search
         # negative prompt") and "Don't" (the Checkpoint Merger's "Copy config
         # from") / "None" (any script or model menu).
+        # A language that is not listed here is free to choose its word for "copy".
+        copy_words = {"it_IT": "copi", "es_ES": "copi", "fr_FR": "copi", "pt_BR": "copi", "de_DE": "kopi",
+                      "pl_PL": "kopi", "ru_RU": "копир", "zh_CN": "复制", "ja_JP": "コピー", "ko_KR": "복사"}
         help_text = ("What fills the region before it is redrawn. Original keeps it as it is (the usual choice). Latent "
                      "noise and latent nothing redraw it from scratch and need a denoising strength of about 0.8 or more.")
         for code, (_, data) in self.locales.items():
@@ -407,7 +410,7 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertTrue(legend.startswith("<b>%s</b>" % data["Original"]), legend)
                 self.assertIn(data["original"].lower(), data[help_text].lower())
             with self.subTest(locale=code, key="Don't says what is not done"):
-                self.assertRegex(data["Don't"].lower(), "copi|kopi|копир|复制|コピー|복사")
+                self.assertIn(copy_words.get(code, ""), data["Don't"].lower())
 
     def test_listed_values_are_not_left_in_english(self):
         # Keys a locale left untranslated although it translates their siblings.
@@ -561,8 +564,9 @@ class LocaleFileTests(unittest.TestCase):
 
     def test_prompt_styles_have_one_name_per_language(self):
         # Tags, folder names and the name of an extension stay as they are.
-        # "style" is also a French and a Polish word: those two are left out.
-        for code in self.locales.keys() - {"fr_FR", "pl_PL"}:
+        # "style" is also a French and a Polish word: those two are left out, and
+        # so is a language that is not listed here (it may be its word too).
+        for code in ("it_IT", "es_ES", "de_DE", "pt_BR", "ru_RU", "zh_CN", "ja_JP", "ko_KR"):
             for key, value in self.locales[code][1].items():
                 text = re.sub(r"<[^>]*>|style-vars|Subfolder=style|models/Lora/style", "", value)
                 with self.subTest(locale=code, key=key[:45]):
@@ -619,7 +623,7 @@ class LocaleFileTests(unittest.TestCase):
     def test_adetailer_denoising_is_named_like_the_main_slider(self):
         # Both sliders are on the page, and both names in the X/Y/Z menu.
         other_word = {"zh_CN": "去噪", "ja_JP": "デノイ", "ko_KR": "디노이", "pl_PL": "odszum", "fr_FR": "débruit",
-                      "ru_RU": "денойз", "it_IT": "intensità denoise", "es_ES": "intensidad de denoise",
+                      "ru_RU": "денойз", "it_IT": "intensità (?:di )?denoise", "es_ES": "intensidad de denoise",
                       "pt_BR": "intensidade de denoise", "de_DE": "denoise-stärke"}
         label = "Inpaint denoising strength"
         quoted_in = ("(Smaller areas get higher denoising", "Pick a LoRA and a few words for each subject")
@@ -634,7 +638,7 @@ class LocaleFileTests(unittest.TestCase):
             for key in keys:
                 with self.subTest(locale=code, key=key[:45]):
                     self.assertRegex(data[key].lower(), "denois(?:e|ing)")
-                    self.assertNotIn(word, data[key].lower())
+                    self.assertNotRegex(data[key].lower(), word)
                     if label in key and not key.startswith(quoted_in):
                         self.assertIn("denoising", data[key].lower())
                     if key.startswith(quoted_in):
@@ -1115,6 +1119,39 @@ class LocaleFileTests(unittest.TestCase):
         new = [text for test, text in result.failures if "xx_XX" in test.id()]
         self.assertEqual(len(new), 1)
         self.assertIn("TRIGGER_WORDS", new[0])
+
+    def test_a_new_language_may_use_its_own_words(self):
+        # A contributor's language is in no table here: its words for "copy"
+        # and "style" are not checked, the known languages still are.
+        def failures(test, **extra):
+            class OtherLocales(LocaleFileTests):
+                locales = dict(self.locales, **extra)
+
+            result = unittest.TestResult()
+            OtherLocales(test).run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        def with_dont(code, value):
+            raw, data = self.locales[code]
+            return raw, dict(data, **{"Don't": value})
+
+        tooltips = "test_choices_do_not_take_the_tooltip_of_another_control"
+        for word in ("Kopyalama", "Không sao chép", "لا تنسخ", "कॉपी न करें"):
+            with self.subTest(word=word):
+                self.assertEqual(failures(tooltips, xx_XX=with_dont("it_IT", word)), 0)
+        # Not the word for "None", whatever the language.
+        none = self.locales["it_IT"][1]["None"]
+        self.assertEqual(failures(tooltips, xx_XX=with_dont("it_IT", none)), 1)
+        for code in ("it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR", "ru_RU", "ko_KR", "pl_PL"):
+            with self.subTest(locale=code):
+                self.assertEqual(failures(tooltips, **{code: with_dont(code, "Nein")}), 1)
+        styles = "test_prompt_styles_have_one_name_per_language"
+        french = self.locales["fr_FR"]
+        self.assertEqual(failures(styles, xx_XX=french), 0)
+        for code in ("it_IT", "es_ES", "de_DE", "pt_BR", "ru_RU", "zh_CN", "ja_JP", "ko_KR"):
+            with self.subTest(locale=code, text="style"):
+                self.assertGreater(failures(styles, **{code: french}), 0)
 
     def test_unload_buttons_do_not_read_as_downloads(self):
         # Settings > Actions shows them next to "Download localization
