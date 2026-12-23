@@ -9,7 +9,9 @@ import glob
 import json
 import os
 import re
+import sys
 import unittest
+from unittest import mock
 
 from _host import HOST_ROOT
 
@@ -27,6 +29,8 @@ TRIGGER_WORDS = {"it_IT": "parole trigger", "es_ES": "palabras trigger", "fr_FR"
 UNDECLINED_NAMES = {"it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR", "ru_RU", "ko_KR", "pl_PL"}
 # "Masked content" choices that a language really spells like English.
 MASKED_CONTENT_SAME = {("es_ES", "original"), ("pt_BR", "original")}
+# Languages that really spell ADetailer's "📤 Export" button like English.
+EXPORT_BUTTON_SAME = set()
 # A choice with no tooltip of its own / the text whose tooltip it would show
 # if a language translated the two in the same way.
 TOOLTIP_PAIRS = (("Original", "original"), ("Keep", "Save"), ("No", "None"), ("Don't", "None"))
@@ -1393,13 +1397,15 @@ class LocaleFileTests(unittest.TestCase):
 
     def test_controlnet_unit_tabs_are_translated(self):
         # Forge builds f"ControlNet Unit {i + 1}" for each unit; the "Number of
-        # ControlNet Units" slider goes up to 5.
+        # ControlNet Units" slider goes up to 5. A new language may spell "Unit"
+        # like English.
         for code, (_, data) in self.locales.items():
             for n in range(1, 6):
                 key = "ControlNet Unit %d" % n
                 with self.subTest(locale=code, key=key):
                     self.assertIn(key, data)
-                    self.assertNotEqual(data[key], key)
+                    if code in UNDECLINED_NAMES:
+                        self.assertNotEqual(data[key], key)
                     self.assertIn("ControlNet", data[key])
                     self.assertIn(str(n), data[key])
                     self.assertEqual(data[key], data["ControlNet Unit 1"].replace("1", str(n)))
@@ -1427,7 +1433,42 @@ class LocaleFileTests(unittest.TestCase):
             with self.subTest(locale=code):
                 self.assertIn("📤 Export", data)
                 self.assertEqual(data["📤 Export"], data["📤 Esport"])
-                self.assertNotEqual(data["📤 Export"], "📤 Export")
+                if (code, "📤 Export") in EXPORT_BUTTON_SAME:
+                    self.assertEqual(data["📤 Export"], "📤 Export")
+                else:
+                    self.assertNotEqual(data["📤 Export"], "📤 Export",
+                                        "translate it or, if this language really spells it like English, add the "
+                                        "(locale, key) pair to EXPORT_BUTTON_SAME in tests/test_locales.py")
+
+    def test_a_new_language_may_spell_unit_and_export_like_english(self):
+        # Dutch-like "Unit", Czech-like "Export". A forgotten unit tab is still
+        # reported by test_core_ui_strings_are_keys, which reads SAME_AS_ENGLISH.
+        code, (raw, data) = sorted(self.locales.items())[0]
+        units = {"ControlNet Unit %d" % n: "ControlNet Unit %d" % n for n in range(1, 6)}
+        export = {"📤 Export": "📤 Export", "📤 Esport": "📤 Export"}
+        units_test = "test_controlnet_unit_tabs_are_translated"
+        export_test = "test_preset_export_button_is_translated_under_both_labels"
+
+        def last_lines(name, locale, changes):
+            class EditedLocale(LocaleFileTests):
+                locales = {locale: (raw, dict(data, **changes))}
+
+            result = unittest.TestResult()
+            EditedLocale(name).run(result)
+            self.assertEqual(result.errors, [])
+            return [text.strip().splitlines()[-1] for _, text in result.failures]
+
+        self.assertEqual(last_lines(units_test, "xx_XX", units), [])
+        self.assertEqual(len(last_lines(units_test, "xx_XX", {"ControlNet Unit 2": "ControlNet Unit"})), 1)
+        self.assertEqual(len(last_lines(units_test, code, units)), 5)
+        for locale in ("xx_XX", code):
+            lines = last_lines(export_test, locale, export)
+            self.assertEqual(len(lines), 1)
+            self.assertIn("EXPORT_BUTTON_SAME in tests/test_locales.py", lines[0])
+        with mock.patch.object(sys.modules[__name__], "EXPORT_BUTTON_SAME", {("xx_XX", "📤 Export")}):
+            self.assertEqual(last_lines(export_test, "xx_XX", export), [])
+            self.assertEqual(len(last_lines(export_test, "xx_XX", dict(export, **{"📤 Esport": "📤 Esport"}))), 1)
+            self.assertEqual(len(last_lines(export_test, code, export)), 1)
 
     def test_paste_swap_status_names_each_tab(self):
         # ADetailer plus.9 reports a Paste swap as "🔁 Swapped with the Nth tab."
