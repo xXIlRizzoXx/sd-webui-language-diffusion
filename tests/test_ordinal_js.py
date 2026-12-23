@@ -8,7 +8,10 @@ tests/ordinal_sim.js; without Node these tests are skipped.
 import json
 import os
 import subprocess
+import sys
+import tempfile
 import unittest
+from unittest import mock
 
 from test_flags_js import NODE
 
@@ -42,6 +45,8 @@ class AdetailerOrdinalScriptTests(unittest.TestCase):
             with self.subTest(locale=code):
                 with open(os.path.join(LOCALE_DIR, code + ".json"), encoding="utf-8") as f:
                     loc = json.load(f)
+                self.assertIn("2", loc["2nd"], 'keep the digit 2 in the translation of "2nd": the script changes it '
+                                               "to the number of the later tabs")
                 steps = self.simulate(code)
                 done = steps["loaded"]
                 self.assertEqual(done["tab2"], loc["ADetailer detector"] + " " + loc["2nd"])
@@ -58,6 +63,23 @@ class AdetailerOrdinalScriptTests(unittest.TestCase):
                 self.assertEqual(updated["tab1"], loc["ADetailer detector"] + " " + loc["3rd"])
                 # A second pass changes nothing.
                 self.assertEqual(steps["again"], dict(updated, step="again"))
+
+    def test_an_ordinal_without_the_digit_gets_the_reason(self):
+        # A word, or the digit of another script: the labels of the later tabs
+        # stay English, and comparing them does not say why.
+        with open(os.path.join(LOCALE_DIR, "it_IT.json"), encoding="utf-8") as f:
+            loc = json.load(f)
+        for value, expected in (("secondo", 1), ("\u0662", 1), ("n. 2", 0)):
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as folder:
+                with open(os.path.join(folder, "xx_XX.json"), "w", encoding="utf-8") as f:
+                    json.dump(dict(loc, **{"2nd": value}), f)
+                result = unittest.TestResult()
+                with mock.patch.object(sys.modules[__name__], "LOCALE_DIR", folder):
+                    AdetailerOrdinalScriptTests("test_later_tabs_are_translated_in_every_locale").run(result)
+                self.assertEqual(result.errors, [])
+                self.assertEqual(len(result.failures), expected)
+                for _, text in result.failures:
+                    self.assertIn('keep the digit 2 in the translation of "2nd"', text.strip().splitlines()[-1])
 
     def test_other_texts_are_left_alone(self):
         steps = self.simulate("it_IT")

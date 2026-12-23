@@ -1182,6 +1182,17 @@ stays consistent across locales:
   example "original image" for `original`). With the same word several
   tests fail: the message to read is `choose another word than for …`.
 
+- **Use three different words for `Off`, `Closed` and `Opened`.** They
+  are the choices of one Forge setting: with one word for "off" and
+  "closed" two of them would look the same. Add a word if your language
+  has only one (for example "shown closed" for `Closed`).
+
+- **Write the ordinals `1st`, `2nd`, `3rd` and `4th` with the usual
+  digits** (for example `2.`), not as words and not with other digits
+  such as `٢`. In `2nd` the digit 2 is required: for the fifth ADetailer
+  tab and the later ones the script changes it to the number of the tab,
+  and without it their labels stay in English.
+
 ### Submitting a PR
 
 1. Fork this repository on GitHub.

@@ -1332,7 +1332,9 @@ class HostStringKeyTests(unittest.TestCase):
                 if code in UNDECLINED_NAMES:
                     self.assertEqual(data["Architecture"] == "Architecture", code == "fr_FR")
                 # One radio: "Off" already means closed in some languages.
-                self.assertEqual(len({data[k] for k in ("Off", "Closed", "Opened")}), 3)
+                self.assertEqual(len({data[k] for k in ("Off", "Closed", "Opened")}), 3,
+                                 'use three different words for "Off", "Closed" and "Opened": they are the choices '
+                                 "of one setting")
 
     def test_a_new_language_may_spell_architecture_like_english(self):
         # Canadian French, say: SAME_AS_ENGLISH allows the word, and the check
@@ -1350,6 +1352,22 @@ class HostStringKeyTests(unittest.TestCase):
         self.assertEqual(failures("xx_XX", "Architettura"), 0)
         self.assertEqual(failures("it_IT", "Architecture"), 1)
         self.assertEqual(failures("fr_FR", "Structure"), 1)
+
+    def test_one_word_for_off_and_closed_gets_the_reason(self):
+        # The natural choice in Turkish or Hindi: "2 != 3" alone does not say
+        # what is wrong.
+        code, data = sorted(self.locales.items())[0]
+        for key, other in (("Closed", "Off"), ("Opened", "Off"), ("Opened", "Closed")):
+            class EditedLocale(HostStringKeyTests):
+                locales = {code: dict(data, **{key: data[other]})}
+
+            result = unittest.TestResult()
+            EditedLocale("test_forge_strings_added_since_december_are_keys").run(result)
+            with self.subTest(key=key, other=other):
+                self.assertEqual(result.errors, [])
+                self.assertEqual(len(result.failures), 1)
+                self.assertIn('three different words for "Off", "Closed" and "Opened"',
+                              result.failures[0][1].strip().splitlines()[-1])
 
     def test_preset_editor_relabelled_checkbox_stays_translated(self):
         self.assertTranslated(["Display Shift Slider"] + PRESET_EDITOR_SLIDER_LABELS)

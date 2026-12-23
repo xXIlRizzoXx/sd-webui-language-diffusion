@@ -1113,6 +1113,24 @@ class DocsExampleKeysTests(unittest.TestCase):
                 self.assertIn("`choose another word than for …`", rules[0])
                 self.assertIn("tooltip", rules[0])
 
+    def test_guides_name_the_three_choices_and_the_digit_the_tests_ask_for(self):
+        # "Off" and "Closed" are one word in Turkish or Hindi, and an ordinal
+        # is a word in Arabic: the tests refuse both.
+        for doc, heading in (("README.md", "### Translation guidelines"),
+                             ("CONTRIBUTING.md", "### Be consistent with your locale's terminology")):
+            paragraphs = [_flat(p) for p in _section(_read(os.path.join(REPO, doc)), heading).split("\n\n")]
+            with self.subTest(doc=doc, rule="Off / Closed / Opened"):
+                rules = [p for p in paragraphs if "`Off`, `Closed` and `Opened`" in p]
+                self.assertEqual(len(rules), 1)
+                self.assertIn("three different words", rules[0])
+            with self.subTest(doc=doc, rule="2nd"):
+                rules = [p for p in paragraphs if "`2nd`" in p]
+                self.assertEqual(len(rules), 1)
+                self.assertIn("the digit 2", rules[0])
+                self.assertIn("ADetailer", rules[0])
+                # A digit of another script is not found either.
+                self.assertIn("٢", rules[0])
+
     def test_edited_file_is_copied_where_the_webui_reads_it(self):
         # The WebUI reads the installed extension only: after an edit in a
         # clone kept elsewhere, "Reload UI" alone still shows the old text.
