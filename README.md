@@ -1278,6 +1278,13 @@ below uses Dutch, `nl_NL`):
    every skipped test: one skipped for a missing `LD_HOST_ROOT` or
    Node.js did not check anything.
 
+   The tests compare the texts with the versions listed under
+   "Version checked" in the [Translation coverage](#-translation-coverage)
+   tables. With another version, Forge Neo above all, some of them fail
+   even on an untouched copy ("not found in host sources", or a list of
+   missing texts): run them on a copy without your changes too, and look
+   only at the failures about texts that pass there.
+
 ---
 
 ## Releases

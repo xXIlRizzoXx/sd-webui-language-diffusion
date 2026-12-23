@@ -172,6 +172,14 @@ Korean dialects, etc.):
    A bare `python -m unittest` finds no tests. Read the reason of
    every skipped test: one skipped for a missing `LD_HOST_ROOT` or
    Node.js did not check anything.
+
+   The tests compare the texts with the versions listed under
+   "Version checked" in the README's
+   [Translation coverage](README.md#-translation-coverage) tables. With
+   another version, Forge Neo above all, some of them fail even on an
+   untouched copy ("not found in host sources", or a list of missing
+   texts): run them on a copy without your changes too, and look only at
+   the failures about texts that pass there.
 6. Open a PR.
 
 ---

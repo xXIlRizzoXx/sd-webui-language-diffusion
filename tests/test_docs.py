@@ -787,6 +787,21 @@ class ReadmeBehaviourTests(unittest.TestCase):
                 with self.subTest(file=name, needle=needle):
                     self.assertIn(needle, text)
 
+    def test_recipes_say_the_tests_follow_the_checked_versions(self):
+        # With another Forge Neo version the host checks fail on an untouched
+        # copy as well: the contributor must not take those failures as theirs.
+        coverage = _section(self.readme, "## 📊 Translation coverage")
+        self.assertRegex(coverage, r"(?m)^\| WebUI \| Version checked \|")
+        recipe = _flat(_section(self.readme, "## Adding a brand-new language"))
+        contributing = _flat(_section(_read(os.path.join(REPO, "CONTRIBUTING.md")), "## Tier D"))
+        for name, text, link in (
+            ("README.md", recipe, "(#-translation-coverage)"),
+            ("CONTRIBUTING.md", contributing, "(README.md#-translation-coverage)"),
+        ):
+            for needle in ('"Version checked"', link, "not found in host sources", "without your changes"):
+                with self.subTest(file=name, needle=needle):
+                    self.assertIn(needle, text)
+
     def test_preset_preview_note_is_plain(self):
         # No internal rule name and no claim of an upstream report.
         section = _flat(_section(self.readme, "### Translated extensions"))
