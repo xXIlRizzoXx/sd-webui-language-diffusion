@@ -1300,7 +1300,7 @@
     "Only applies to inpainting models. Determines how strongly to mask off the original image for inpainting and img2img. 1.0 means fully masked, which is the default behaviour. 0.0 means a fully unmasked conditioning. Lower values will help preserve the overall composition of the image, but will struggle with large changes.": "inpainting 모델에만 적용됩니다. inpainting과 img2img에서 원본 이미지를 얼마나 강하게 마스킹할지 결정합니다. 1.0은 완전히 마스킹된 상태로 기본 동작입니다. 0.0은 마스크가 전혀 없는 조건입니다. 값이 낮을수록 이미지의 전체 구도를 유지하는 데 도움이 되지만 큰 변경은 어렵습니다.",
     "Only keep one model on device": "장치에 모델 하나만 유지",
     "Only masked": "마스크된 영역만",
-    "Only masked padding, pixels": "마스크 전용 패딩, 픽셀",
+    "Only masked padding, pixels": "\"마스크된 영역만\" 패딩, 픽셀",
     "Open New Canvas": "새 캔버스 열기",
     "Open for Settings": "설정 열기",
     "Open images output directory": "이미지 출력 폴더 열기",

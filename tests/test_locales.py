@@ -242,6 +242,14 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key[35:]):
                     self.assertEqual(re.findall(r'"([^"]*)"', data[key]), [data["Only masked"]])
 
+    def test_inpaint_padding_slider_names_the_translated_choice(self):
+        # The slider only works with the "Only masked" choice next to it. It is
+        # not a padding of the mask alone.
+        for code in sorted(UNDECLINED_NAMES):
+            data = self.locales[code][1]
+            with self.subTest(locale=code):
+                self.assertIn(data["Only masked"], data["Only masked padding, pixels"])
+
     def test_error_box_messages_name_the_translated_controls(self):
         # The type of the error stays as it is: it is what people search for.
         prefix = "AssertionError: "
@@ -2238,6 +2246,21 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(key=key):
                     self.assertRegex(value.lower(), r"\bнепрозрачност")
                     self.assertNotRegex(value.lower(), r"\bпрозрачност")
+
+    def test_russian_sampling_hints_speak_of_chance_and_low_confidence(self):
+        # TIPO's Temperature, Top-p and Top-k sliders: редкий is a rare token,
+        # not one the model is unsure of, and точнее promises accuracy.
+        ru = self.locales["ru_RU"][1]
+        tokens = ru["← less unconfident tokens | more unconfident tokens →"].lower()
+        self.assertNotIn("редк", tokens)
+        self.assertEqual(tokens.count("маловероятн"), 2)
+        temperature = ru["← less random | more random →"].lower()
+        self.assertNotIn("точн", temperature)
+        halves = temperature.split("|")
+        self.assertEqual(len(halves), 2)
+        for half in halves:
+            with self.subTest(half=half):
+                self.assertIn("случайн", half)
 
     def test_russian_reference_images_are_not_called_links(self):
         # ImageStitch's button empties the gallery of "Reference Image(s)";

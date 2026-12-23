@@ -1300,7 +1300,7 @@
     "Only applies to inpainting models. Determines how strongly to mask off the original image for inpainting and img2img. 1.0 means fully masked, which is the default behaviour. 0.0 means a fully unmasked conditioning. Lower values will help preserve the overall composition of the image, but will struggle with large changes.": "Solo se aplica a los modelos de inpainting. Determina cuánto enmascarar la imagen original para inpainting e img2img. 1.0 significa totalmente enmascarada, el comportamiento por defecto. 0.0 significa un condicionamiento totalmente sin máscara. Los valores más bajos ayudan a conservar la composición general de la imagen, pero cuestan con los cambios grandes.",
     "Only keep one model on device": "Mantener solo un modelo en el dispositivo",
     "Only masked": "Solo área enmascarada",
-    "Only masked padding, pixels": "Padding solo máscara, píxeles",
+    "Only masked padding, pixels": "Padding de \"Solo área enmascarada\", píxeles",
     "Open New Canvas": "Abrir nuevo canvas",
     "Open for Settings": "Abrir para ajustes",
     "Open images output directory": "Abrir la carpeta de salida de imágenes",
