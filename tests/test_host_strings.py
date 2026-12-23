@@ -11,11 +11,15 @@ against its real files, so a typo in a list cannot pass unnoticed.
 import ast
 import glob
 import html
+import importlib.util
 import json
 import os
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from _host import HOST_ROOT
 from test_locales import load_locales
@@ -371,6 +375,22 @@ def _gradio_assets(root):
         found.update(glob.glob(os.path.join(glob.escape(root), "venv", lib, "site-packages", "gradio", "templates",
                                             "frontend", "assets", "*.js")))
     return sorted(found)
+
+
+def _host_gradio_assets(root):
+    """_gradio_assets(root) or, for a WebUI without its own venv folder (one-click
+    package, VENV_DIR moved or "-"), the same files of the running Python's Gradio."""
+    found = _gradio_assets(root)
+    if found:
+        return found
+    try:
+        spec = importlib.util.find_spec("gradio")
+    except ValueError:  # a stub without a spec in sys.modules
+        return []
+    if spec is None or not spec.origin:
+        return []
+    return sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(spec.origin)), "templates", "frontend", "assets",
+                                         "*.js")))
 
 
 # Emphasis Mode radio choices and legend (both hosts build them from the
@@ -929,7 +949,7 @@ def _core_ui_blob(root):
         for dirpath, dirnames, filenames in os.walk(os.path.join(root, sub)):
             dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__", "tests")]
             parts += [_read(os.path.join(dirpath, n)) for n in filenames if n.endswith((".py", ".js", ".html"))]
-    parts += [_read(p) for p in _gradio_assets(root)]
+    parts += [_read(p) for p in _host_gradio_assets(root)]
     blob = "\n".join(parts)
     # Markdown help paragraphs are indented inside triple-quoted strings.
     return blob, html.unescape(blob), re.sub(r"\n[ \t]+", "\n", blob)
@@ -1340,10 +1360,10 @@ class HostStringKeyTests(unittest.TestCase):
     def test_gradio_upload_texts_are_keys(self):
         self.assertTranslated(GRADIO_UPLOAD_TEXTS)
 
-    @unittest.skipUnless(HOST_ROOT and _gradio_assets(HOST_ROOT),
-                         "LD_HOST_ROOT not set or no Gradio in its venv: host Gradio upload texts not checked")
+    @unittest.skipUnless(HOST_ROOT and _host_gradio_assets(HOST_ROOT),
+                         "LD_HOST_ROOT not set or no Gradio in its venv or in this Python: host Gradio upload texts not checked")
     def test_host_gradio_upload_texts_exist(self):
-        bundles = [p for p in _gradio_assets(HOST_ROOT)
+        bundles = [p for p in _host_gradio_assets(HOST_ROOT)
                    if os.path.basename(p).lower().startswith("index-")]
         blob = "\n".join(_read(p) for p in bundles)
         for text in GRADIO_UPLOAD_TEXTS:
@@ -1356,10 +1376,10 @@ class HostStringKeyTests(unittest.TestCase):
             with self.subTest(locale=code):
                 self.assertTrue(data["processing |"].endswith(" |"))
 
-    @unittest.skipUnless(HOST_ROOT and _gradio_assets(HOST_ROOT),
-                         "LD_HOST_ROOT not set or no Gradio in its venv: host Gradio status texts not checked")
+    @unittest.skipUnless(HOST_ROOT and _host_gradio_assets(HOST_ROOT),
+                         "LD_HOST_ROOT not set or no Gradio in its venv or in this Python: host Gradio status texts not checked")
     def test_host_gradio_status_texts_exist(self):
-        bundles = [p for p in _gradio_assets(HOST_ROOT)
+        bundles = [p for p in _host_gradio_assets(HOST_ROOT)
                    if os.path.basename(p).lower().startswith("index-")]
         blob = "\n".join(_read(p) for p in bundles)
         for text in GRADIO_STATUS_TEXTS:
@@ -1379,6 +1399,47 @@ class HostStringKeyTests(unittest.TestCase):
                     open(os.path.join(folder, name), "w").close()
                 self.assertEqual([os.path.basename(p) for p in _gradio_assets(root)], ["index-x.js"])
 
+    def test_gradio_of_the_running_python_serves_a_host_without_venv(self):
+        # The one-click package, or VENV_DIR moved: the WebUI folder has no venv.
+        assets = os.path.join("templates", "frontend", "assets")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = os.path.join(tmp, "webui")
+            os.makedirs(os.path.join(root, "modules"))
+            package = os.path.join(tmp, "python [3]", "site-packages", "gradio")
+            os.makedirs(os.path.join(package, assets))
+            for name, text in (("index-x.js", "Fallback text"), ("index-x.css", "")):
+                with open(os.path.join(package, assets, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            spec = mock.Mock(origin=os.path.join(package, "__init__.py"))
+            with mock.patch("importlib.util.find_spec", return_value=spec):
+                self.assertEqual(_host_gradio_assets(root), [os.path.join(package, assets, "index-x.js")])
+                self.assertIn("Fallback text", _core_ui_blob(root)[0])
+            # No Gradio at all, a folder without __init__.py, a stub in sys.modules.
+            for found in ({"return_value": None}, {"return_value": mock.Mock(origin=None)}, {"side_effect": ValueError}):
+                with self.subTest(found=found), mock.patch("importlib.util.find_spec", **found):
+                    self.assertEqual(_host_gradio_assets(root), [])
+            # The Gradio of the host's own venv comes first.
+            own = os.path.join(root, "venv", "Lib", "site-packages", "gradio", assets)
+            os.makedirs(own)
+            open(os.path.join(own, "index-own.js"), "w").close()
+            with mock.patch("importlib.util.find_spec", return_value=spec):
+                self.assertEqual([os.path.basename(p) for p in _host_gradio_assets(root)], ["index-own.js"])
+
+    def test_host_checks_are_skipped_without_gradio(self):
+        # None in sys.modules: this Python finds no Gradio, wherever it is installed.
+        code = ("import sys, unittest; sys.modules['gradio'] = None; sys.path.insert(0, sys.argv.pop(1)); "
+                "unittest.main(module=None)")
+        names = ["test_core_ui_strings_exist_in_the_host_sources", "test_host_gradio_upload_texts_exist",
+                 "test_host_gradio_status_texts_exist", "test_host_gradio_has_upload_texts_for_other_languages"]
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "modules"))
+            env = dict(os.environ, LD_HOST_ROOT=root, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+            run = subprocess.run([sys.executable, "-c", code, TESTS]
+                                 + ["test_host_strings.HostStringKeyTests." + name for name in names],
+                                 env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                 encoding="utf-8", errors="replace", timeout=120)
+        self.assertEqual(run.stdout.strip().splitlines()[-1], "OK (skipped=4)", run.stdout[-2000:])
+
     def test_gradio_upload_comment_names_the_browser_language(self):
         # Gradio has its own upload texts for most of these languages and picks
         # them from the browser language, so the comment must not claim that
@@ -1388,12 +1449,12 @@ class HostStringKeyTests(unittest.TestCase):
         self.assertNotIn("ship no locale", comment)
         self.assertIn("browser language", comment)
 
-    @unittest.skipUnless(HOST_ROOT and _gradio_assets(HOST_ROOT),
-                         "LD_HOST_ROOT not set or no Gradio in its venv: host Gradio upload locales not checked")
+    @unittest.skipUnless(HOST_ROOT and _host_gradio_assets(HOST_ROOT),
+                         "LD_HOST_ROOT not set or no Gradio in its venv or in this Python: host Gradio upload locales not checked")
     def test_host_gradio_has_upload_texts_for_other_languages(self):
         # The fact behind the GRADIO_UPLOAD_TEXTS comment: Gradio ships its own
         # upload texts for several languages (German among them).
-        bundles = [p for p in _gradio_assets(HOST_ROOT)
+        bundles = [p for p in _host_gradio_assets(HOST_ROOT)
                    if os.path.basename(p).lower().startswith("index-")]
         drops = set(re.findall(r'drop_file:"([^"]*)"', "\n".join(_read(p) for p in bundles)))
         self.assertIn("Datei hier ablegen", drops)
@@ -1541,6 +1602,8 @@ class HostStringKeyTests(unittest.TestCase):
 
     @unittest.skipUnless(HOST_ROOT and os.path.isdir(os.path.join(HOST_ROOT, "modules")),
                          "LD_HOST_ROOT not set: host source check skipped")
+    @unittest.skipUnless(HOST_ROOT and _host_gradio_assets(HOST_ROOT),
+                         "LD_HOST_ROOT not set or no Gradio in its venv or in this Python: host source check skipped")
     def test_core_ui_strings_exist_in_the_host_sources(self):
         if _is_forge(HOST_ROOT):
             expected = CORE_UI_BOTH + CORE_UI_FORGE + NESTED_TITLE_KEYS_BOTH + NESTED_TITLE_KEYS_FORGE
