@@ -590,6 +590,12 @@ ADETAILER_STATUS = [
     "ℹ️ Detections found, but the detection numbers, mask filters or [SKIP] left none to inpaint — image unchanged.",
     "ℹ️ Nothing detected — image unchanged.",
 ]
+# The fixed lines of a preset import, written "_..._" in the source: Markdown
+# draws them in italics, so the page text and the key have no underscores.
+ADETAILER_ITALIC_STATUS = [
+    "no presets imported (file empty, invalid, or all names skipped).",
+    "no file received.",
+]
 # Left out on purpose: "Auto" is a word of the whole page (see the PR #1 test of
 # generic words), the placeholder is prompt words typed in English, and the
 # "ℹ️ The 2nd tab counts on its own" notes come out joined to lines made on the
@@ -1016,6 +1022,20 @@ class HostStringKeyTests(unittest.TestCase):
                 with self.subTest(locale=code, piece=piece):
                     self.assertNotIn(piece, data)
 
+    def test_adetailer_italic_status_lines_are_keys(self):
+        self.assertTranslated(ADETAILER_ITALIC_STATUS)
+        for code, data in sorted(self.locales.items()):
+            # The preset is called like in the other status lines of the panel.
+            word = {"es_ES": "preajuste", "fr_FR": "préréglage", "zh_CN": "预设", "ja_JP": "プリセット",
+                    "ko_KR": "프리셋", "ru_RU": "пресет"}.get(code, "preset")
+            with self.subTest(locale=code):
+                self.assertIn(word, data["⚠️ Pick a preset first."].lower())
+                self.assertIn(word, data.get(ADETAILER_ITALIC_STATUS[0], "").lower())
+            for key in ADETAILER_ITALIC_STATUS:
+                with self.subTest(locale=code, key=key):
+                    self.assertNotIn("_", data.get(key, "_"))
+                    self.assertNotIn("_%s_" % key, data)
+
     @unittest.skipUnless(_adetailer_plus(ADETAILER_DIR) >= 10,
                          "no ADetailer Ultimate plus.10 checkout in the host: its status lines not checked against it")
     def test_installed_adetailer_status_lines_are_listed(self):
@@ -1023,7 +1043,7 @@ class HostStringKeyTests(unittest.TestCase):
         for rel in (("aaaaaa", "ui.py"), ("scripts", "!adetailer.py")):
             tree = ast.parse(_read(os.path.join(ADETAILER_DIR, *rel)))
             constants |= {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
-        for key in ADETAILER_STATUS:
+        for key in ADETAILER_STATUS + ["_%s_" % key for key in ADETAILER_ITALIC_STATUS]:
             with self.subTest(key=key):
                 self.assertIn(key, constants)
 

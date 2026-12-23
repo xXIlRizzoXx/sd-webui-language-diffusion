@@ -2818,6 +2818,8 @@
     "⚠️ ADetailer run failed: NaN error while inpainting.": "⚠️ ADetailer 실행 실패: inpaint 중 NaN 오류가 발생했습니다.",
     "ℹ️ Detections found, but the detection numbers, mask filters or [SKIP] left none to inpaint — image unchanged.": "ℹ️ 감지 결과가 있지만 감지 번호, 마스크 필터 또는 [SKIP] 때문에 inpaint할 대상이 남지 않았습니다 — 이미지는 변경되지 않았습니다.",
     "ℹ️ Nothing detected — image unchanged.": "ℹ️ 아무것도 감지되지 않았습니다 — 이미지는 변경되지 않았습니다.",
+    "no presets imported (file empty, invalid, or all names skipped).": "가져온 프리셋이 없습니다 (파일이 비어 있거나 잘못되었거나 모든 이름을 건너뜀).",
+    "no file received.": "파일을 받지 못했습니다.",
     "Metadata Removal": "메타데이터 제거",
     "Strip metadata from saved images": "저장된 이미지에서 메타데이터 제거",
     "Image": "이미지",

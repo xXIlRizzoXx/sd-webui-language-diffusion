@@ -731,12 +731,31 @@ class ReadmeBehaviourTests(unittest.TestCase):
         # saved without it counts as removed by the user.
         section = _flat(_section(self.readme, "### How the auto-pin works"))
         self.assertIn("`config.json` is reset", section)
+        # A removed pin is saved in the same file: the reset loses that choice
+        # too, so neither "never" nor "you did not remove it" is true.
+        for claim in ("never auto-pins again", "you did not remove it"):
+            with self.subTest(claim=claim):
+                self.assertNotIn(claim, section)
+        self.assertRegex(section, r"does not auto-pin again[^.]*unless `config\.json` is reset")
+        self.assertIn("even if you had removed it", section)
         removal = _flat(_section(self.readme, "### How to remove the pin manually"))
         self.assertFalse("after `config.json` was reset" in removal)
         setup = _flat(_read(os.path.join(REPO, "scripts", "language_diffusion_setup.py")))
         for claim in ("(first install only)", "On first install only", "config.json reset after the first run"):
             with self.subTest(claim=claim):
                 self.assertFalse(claim in setup, claim)
+
+    def test_apply_and_quit_button_is_documented(self):
+        # Started without SD_WEBUI_RESTART (python launch.py, Forge Neo's
+        # webui.sh), both hosts name the button "Apply and Quit" / "Apply and
+        # quit": it closes the WebUI, which does not come back by itself.
+        install = _flat(_section(self.readme, "### Method 1"))
+        self.assertRegex(install, r"\*\*Apply and Quit\*\* \(on AUTOMATIC1111: \*\*Apply and quit\*\*\)"
+                                  r"[^.]*closes[^.]*start the WebUI again yourself")
+        for heading in ("### The new languages don't appear in the Language dropdown", "## Uninstall"):
+            with self.subTest(section=heading):
+                self.assertRegex(_flat(_section(self.readme, heading)),
+                                 r"Apply and Restart UI\W+or \W*Apply and Quit\W+then start the WebUI again\)")
 
     def test_picker_rule_quoted_in_the_readme_is_the_one_in_the_css(self):
         section = _flat(_section(self.readme, "### The dropdown moved to the wrong place"))

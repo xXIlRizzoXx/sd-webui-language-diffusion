@@ -164,6 +164,16 @@ class SetupScriptTests(unittest.TestCase):
                 self.assertEqual(host.opts.quicksettings_list, [])
                 self.assertEqual(host.opts.data_labels["localization"].section[0], "ui")
 
+    def test_config_reset_also_forgets_a_removed_pin(self):
+        # The removal is only the saved list without the pin: once config.json
+        # is reset nothing tells it apart, as the README says.
+        host = self.make_host()
+        self.run_setup(host)
+        self.restart(host, {"quicksettings_list": []})
+        self.assertEqual(host.opts.quicksettings_list, [])
+        self.restart(host, {"VERSION_UID": "x"})
+        self.assertEqual(host.opts.quicksettings_list, ["localization"])
+
     def test_saved_list_without_the_pin_is_respected_after_a_restart(self):
         for saved in ([], ["sd_model_checkpoint"]):
             with self.subTest(saved=saved):

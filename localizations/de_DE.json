@@ -2818,6 +2818,8 @@
     "⚠️ ADetailer run failed: NaN error while inpainting.": "⚠️ ADetailer-Durchlauf fehlgeschlagen: NaN-Fehler beim Inpaint.",
     "ℹ️ Detections found, but the detection numbers, mask filters or [SKIP] left none to inpaint — image unchanged.": "ℹ️ Erkennungen gefunden, aber die Erkennungsnummern, die Maskenfilter oder [SKIP] haben keine für das Inpaint übrig gelassen — Bild unverändert.",
     "ℹ️ Nothing detected — image unchanged.": "ℹ️ Nichts erkannt — Bild unverändert.",
+    "no presets imported (file empty, invalid, or all names skipped).": "Keine Presets importiert (Datei leer, ungültig oder alle Namen übersprungen).",
+    "no file received.": "Keine Datei empfangen.",
     "Metadata Removal": "Metadaten entfernen",
     "Strip metadata from saved images": "Metadaten aus gespeicherten Bildern entfernen",
     "Image": "Bild",
