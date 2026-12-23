@@ -230,7 +230,7 @@ class LocaleFileTests(unittest.TestCase):
     def test_error_box_messages_name_the_translated_controls(self):
         # The type of the error stays as it is: it is what people search for.
         prefix = "AssertionError: "
-        types = {"AssertionError": 40, "BufferError": 1, "Exception": 2, "ModuleNotFoundError": 1, "NansException": 4,
+        types = {"AssertionError": 46, "BufferError": 1, "Exception": 2, "ModuleNotFoundError": 1, "NansException": 4,
                  "RuntimeError": 1, "ValueError": 1}
         names = {
             'Failed to "Resize by" because no input image is provided': ("Resize by",),
@@ -348,6 +348,22 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertRegex(data.get(composition, ""), r"(?<![A-Za-z])AND(?![A-Za-z]).*InstructPix2Pix"
                                  "|InstructPix2Pix.*(?<![A-Za-z])AND(?![A-Za-z])")
                 self.assertIn(data["Image CFG Scale"] + " = 1.0", data.get(composition, ""))
+
+    def test_errors_of_command_line_options_are_translated(self):
+        # Extensions tab with --listen or --share, batches with
+        # --hide-ui-dir-config, "Apply settings" with --freeze-settings.
+        for code, (_, data) in self.locales.items():
+            for key in ("Extension Access is Disabled because of Commandline Flags",
+                        "extension access disabled because of command line flags",
+                        "Launched with --hide-ui-dir-config, batch img2img disabled",
+                        "--hide-ui-dir-config option must be disabled",
+                        "changing settings is disabled", "saving settings is disabled"):
+                with self.subTest(locale=code, key=key):
+                    value = data.get("AssertionError: " + key, "")
+                    self.assertTrue(value.startswith("AssertionError: "), value)
+                    self.assertNotEqual(value, "AssertionError: " + key)
+                    for name in ("--hide-ui-dir-config", "img2img"):
+                        self.assertEqual(name in value, name in key, value)
 
     def test_prompt_placeholders_name_the_translated_buttons(self):
         # In these languages the verb of the button is also the one of the
@@ -581,6 +597,13 @@ class LocaleFileTests(unittest.TestCase):
             for key in keys:
                 with self.subTest(locale=code, key=key):
                     self.assertNotEqual(self.locales[code][1][key], key)
+
+    def test_japanese_variation_has_one_name(self):
+        # The seed and its strength are side by side, under the "Extra" checkbox.
+        ja = self.locales["ja_JP"][1]
+        for key in ("Variation seed", "Var. seed", "Variation strength", "Var. strength"):
+            with self.subTest(key=key):
+                self.assertIn(ja["Variation"], ja[key])
 
     def test_technical_terms_stay_english_in_listed_values(self):
         cases = [
@@ -841,13 +864,32 @@ class LocaleFileTests(unittest.TestCase):
                 for key in keys:
                     with self.subTest(locale=code, key=key[:45], word=word):
                         self.assertNotRegex(data[key], r"(?i)(?<![a-z])%s(?![a-z])" % word)
-        for key in ("(do both positive and negative denoising in the same batch ; increase speed & VRAM usage)",
-                    "append to positive prompt along with Lora"):
-            with self.subTest(locale="ko_KR", key=key):
-                self.assertNotRegex(self.locales["ko_KR"][1][key], "(?i)positive|negative")
+        for code in ("ja_JP", "ko_KR"):
+            for key in ("(do both positive and negative denoising in the same batch ; increase speed & VRAM usage)",
+                        "append to positive prompt along with Lora",
+                        "[Lumina] Positive Template", "[Lumina] Negative Template"):
+                with self.subTest(locale=code, key=key):
+                    self.assertNotRegex(self.locales[code][1][key], "(?i)positive|negative")
         for key in words["training"][:2]:
             with self.subTest(locale="ja_JP", key=key):
                 self.assertIn("学習", self.locales["ja_JP"][1][key])
+
+    def test_dropdown_top_and_aesthetic_score_are_translated(self):
+        # Their twins always were. "Dropdown" is also a German word, and the
+        # languages that keep both "Crop-Top" and "Crop-Left" are consistent.
+        for code in ("it_IT", "es_ES", "fr_FR", "pt_BR", "pl_PL"):
+            for key, value in self.locales[code][1].items():
+                with self.subTest(locale=code, key=key[:45], word="dropdown"):
+                    self.assertNotRegex(value, "(?i)dropdown")
+        for code, (_, data) in self.locales.items():
+            with self.subTest(locale=code, word="Crop"):
+                self.assertEqual("Crop-Top" in data["[SDXL] Crop-Top Coordinate"],
+                                 "Crop-Left" in data["[SDXL] Crop-Left Coordinate"],
+                                 "translate both coordinates or neither")
+            for key in ("[SDXL] High Aesthetic Score", "[SDXL] Low Aesthetic Score",
+                        "SDXL high aesthetic score", "SDXL low aesthetic score"):
+                with self.subTest(locale=code, key=key):
+                    self.assertNotIn("aesthetic score", data[key].lower())
 
     def test_large_image_copy_is_saved_when_a_limit_is_exceeded(self):
         # Forge Neo: the English text says the opposite of what the code does,
@@ -896,7 +938,8 @@ class LocaleFileTests(unittest.TestCase):
     def test_tile_has_one_name_per_language(self):
         # Upscaling tiles. "Tiling" and "tileable" are about seamless pictures,
         # Hypertile is a proper name.
-        other_names = {"pl_PL": r"(?i)kafel", "de_DE": r"(?i)kachel", "ja_JP": r"(?i)(?<!hyper)tile"}
+        other_names = {"pl_PL": r"(?i)kafel", "de_DE": r"(?i)kachel", "ja_JP": r"(?i)(?<!hyper)tile",
+                       "fr_FR": r"(?i)(?<![a-z])tiles?(?![a-z])"}
         for code, pattern in other_names.items():
             data = self.locales[code][1]
             keys = [k for k in data if re.search(r"(?i)\btiles?\b", k)
@@ -905,6 +948,27 @@ class LocaleFileTests(unittest.TestCase):
             for key in keys:
                 with self.subTest(locale=code, key=key[:45]):
                     self.assertNotRegex(data[key], pattern)
+
+    def test_pass_and_preprocessor_have_one_name_in_chinese_and_japanese(self):
+        # 遍 and パス name the passes of Hires. fix, プリプロセッサ the menu that
+        # the ControlNet note speaks of.
+        for code, pattern in (("zh_CN", r"(?i)(?<![a-z])pass(?:es)?(?![a-z])"),
+                              ("ja_JP", r"(?i)(?<![a-z])(?:pass(?:es)?|preprocessors?)(?![a-z])")):
+            for key, value in self.locales[code][1].items():
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertNotRegex(value, pattern)
+
+    def test_model_cards_have_one_name_in_italian_and_portuguese(self):
+        # Civitai Helper speaks of the cards of Extra Networks; "scheda" is
+        # the Italian name of the tabs.
+        for code in ("it_IT", "pt_BR"):
+            data = self.locales[code][1]
+            keys = [k for k in data if "model cards" in k or "Extra Networks cards" in k]
+            self.assertEqual(len(keys), 6)
+            for key in keys:
+                with self.subTest(locale=code, key=key):
+                    self.assertRegex(data[key].lower(), r"\bcards?\b")
+                    self.assertNotRegex(data[key].lower(), "sched[ae]|cart(?:ão|ões)")
 
     def test_image_browser_ranking_is_a_grade_not_a_leaderboard(self):
         # Image Browser's ranking is a grade from 1 to 5 given to one image:
@@ -935,6 +999,16 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertNotIn("entries", value.lower())
                 self.assertIn("0", value)
                 self.assertIn(words.get(code, ""), value)
+
+    def test_hash_is_translated_where_its_language_translates_it(self):
+        # "by-hash" is part of an address of Civitai's API.
+        for code in ("ja_JP", "ko_KR", "ru_RU", "zh_CN"):
+            data = self.locales[code][1]
+            keys = [k for k in data if re.search(r"(?i)(?<![a-z-])hash(?:es)?(?![a-z])", k)]
+            self.assertGreater(len(keys), 15)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertNotRegex(data[key].replace("by-hash", ""), "(?i)hash")
 
     def test_interrogate_ranks_are_scores_not_positions(self):
         # A1111 writes the confidence next to the tag, as in (1girl:0.987).
@@ -989,6 +1063,21 @@ class LocaleFileTests(unittest.TestCase):
                         self.assertIn(data[label], data[key])
                     if key.startswith("What fills the region"):
                         self.assertIn("denoising", data[key].lower())
+
+    def test_adetailer_cfg_scale_is_named_like_the_main_slider(self):
+        # The hyphens of the German "Decode-CFG-Scale" make no other name.
+        def plain(text):
+            return text.lower().replace("-", " ")
+
+        label = "Use separate CFG scale"
+        for code, (_, data) in self.locales.items():
+            keys = [k for k in data if "cfg scale" in k.lower()]
+            self.assertGreaterEqual(len(keys), 31)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertIn(plain(data["CFG scale"]), plain(data[key]))
+            with self.subTest(locale=code, quoted=label):
+                self.assertIn(data[label], data["The CFG scale of the detailer pass, with %s on." % label])
 
     def test_french_and_russian_denoising_strength_has_one_name(self):
         # French had four names for it, Russian two ("Сила" in ADetailer).
@@ -1195,6 +1284,20 @@ class LocaleFileTests(unittest.TestCase):
                 # "classes" is also the French and the Portuguese word.
                 if "classes" not in data["Process classes sequentially"].lower():
                     self.assertNotRegex(value, r"(?<![a-z])classes(?![a-z])")
+
+    def test_run_adetailer_tooltip_names_the_translated_detector(self):
+        # The tooltip of the button (ADetailer's button-tooltips.js) and the
+        # guide of the same panel.
+        for code, (_, data) in self.locales.items():
+            values = [v.lower() for k, v in data.items()
+                      if k.startswith("Run the full ADetailer detect + inpaint pass on the input image")
+                      or k.startswith("Drop or paste an image and press the button to run the full ADetailer detect")
+                      and k.endswith("saving each result.")]
+            self.assertEqual(len(values), 2)
+            for value in values:
+                with self.subTest(locale=code, value=value[:45]):
+                    self.assertIn(data["ADetailer detector"].replace("ADetailer", "").strip().lower(), value)
+                    self.assertNotRegex(value, r"(?<![a-z])detect(?![a-z])")
 
     def test_plus9_folder_batch_disabled_status_is_translated(self):
         # ADetailer Ultimate v26.2.0+plus.9 (stable): the status of "Run
