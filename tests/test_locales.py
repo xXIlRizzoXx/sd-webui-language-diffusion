@@ -928,6 +928,19 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key):
                     self.assertIn("canvas", data[key].lower())
 
+    def test_color_correction_matches_the_results_to_the_original_colors(self):
+        # The results change, the original colors are the reference. The object
+        # of "anpassen" and "dopasować" is the thing that changes. Forge spells
+        # the setting without the final period, A1111 with it.
+        key = "Apply color correction to img2img results to match original colors"
+        for code, goal in {"de_DE": "zu den Originalfarben passen", "pl_PL": "je do oryginalnych kolorów"}.items():
+            data = self.locales[code][1]
+            for text in (key, key + "."):
+                with self.subTest(locale=code, key=text[-7:]):
+                    self.assertIn(goal, data[text])
+            with self.subTest(locale=code, key="both"):
+                self.assertEqual(data[key] + ".", data[key + "."])
+
     def test_new_canvas_size_is_the_size_of_a_new_canvas(self):
         # The two sliders of ControlNet's "Open New Canvas" box: its button
         # puts a new black canvas in, it does not resize the open one.
@@ -974,6 +987,9 @@ class LocaleFileTests(unittest.TestCase):
             with self.subTest(locale=code, key="Profile Memory"):
                 self.assertEqual(data["Profile Memory"].lower(), data["Profile memory"].lower())
                 self.assertNotRegex(data["Profile Memory"], r"(?i)(?<![a-z])(profile|memory)(?![a-z])")
+            with self.subTest(locale=code, key="Profile Filename"):
+                self.assertEqual(data["Profile Filename"].lower(), data["Profile filename"].lower())
+                self.assertNotRegex(data["Profile Filename"], r"(?i)(?<![a-z])(profile|filename)(?![a-z])")
             with self.subTest(locale=code, key="Token Merging - No Random"):
                 self.assertNotIn("no random", data["Token Merging - No Random"].lower())
             # European languages keep "Upscale" and the settings page in English.
@@ -989,6 +1005,31 @@ class LocaleFileTests(unittest.TestCase):
             for key in ("Area lower bound", "Area upper bound", "Maximize area"):
                 with self.subTest(locale=code, key=key):
                     self.assertIn(area, self.locales[code][1][key].lower())
+
+    def test_loopback_loops_have_one_name(self):
+        # Script > Loopback: A1111's tooltips speak of what the slider counts.
+        for code, name in {"it_IT": "Cicli", "es_ES": "Ciclos", "pt_BR": "Ciclos"}.items():
+            data = self.locales[code][1]
+            with self.subTest(locale=code, key="Loops"):
+                self.assertEqual(data["Loops"], name)
+            for start in ("How many times to process an image.", "Performs img2img processing multiple times.",
+                          "The denoising strength for the final loop", LOOPBACK_CURVE):
+                key = next(k for k in data if k.startswith(start))
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertIn("cicl", data[key].lower())
+
+    def test_accordion_has_one_name_per_language(self):
+        # The stem is enough: Polish and Russian decline the word.
+        for code, stem in {"it_IT": "fisarmonic", "es_ES": "acorde", "fr_FR": "accordéon", "de_DE": "akkordeon",
+                           "zh_CN": "折叠面板", "ja_JP": "アコーディオン", "pt_BR": "acorde", "ru_RU": "аккордеон",
+                           "ko_KR": "아코디언", "pl_PL": "akordeon"}.items():
+            data = self.locales[code][1]
+            # ADetailer's long note is a sentence about its own panel.
+            keys = [k for k in data if "accordion" in k.lower() and not k.startswith("(When enabled, ADetailer")]
+            self.assertGreaterEqual(len(keys), 11)
+            for key in keys:
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(stem, data[key].lower())
 
     def test_italian_video_loop_setting_is_a_sentence(self):
         # Who repeats needs its preposition: "Fai ripetere X al lettore video".
@@ -1110,11 +1151,12 @@ class LocaleFileTests(unittest.TestCase):
         # Upscaling tiles. "Tiling" and "tileable" are about seamless pictures,
         # Hypertile is a proper name.
         other_names = {"pl_PL": r"(?i)kafel", "de_DE": r"(?i)kachel", "ja_JP": r"(?i)(?<!hyper)tile",
-                       "fr_FR": r"(?i)(?<![a-z])tiles?(?![a-z])"}
+                       "fr_FR": r"(?i)(?<![a-z])tile[sd]?(?![a-z])", "ko_KR": r"(?i)(?<!hyper)tile",
+                       "ru_RU": r"(?i)(?<!hyper)tile"}
         for code, pattern in other_names.items():
             data = self.locales[code][1]
-            keys = [k for k in data if re.search(r"(?i)\btiles?\b", k)
-                    or k.startswith("Show a progress bar in the console for tiled")]
+            # Not every "tiled": "an image that can be tiled" is a seamless one.
+            keys = [k for k in data if re.search(r"(?i)\btiles?\b|\btiled upscaling\b|\balways tiled\b", k)]
             self.assertGreater(len(keys), 20)
             for key in keys:
                 with self.subTest(locale=code, key=key[:45]):
@@ -1128,6 +1170,19 @@ class LocaleFileTests(unittest.TestCase):
             for key, value in self.locales[code][1].items():
                 with self.subTest(locale=code, key=key[:45]):
                     self.assertNotRegex(value, pattern)
+
+    def test_preprocessor_stays_english_where_its_menu_does(self):
+        # ControlNet's menu is called "Preprocessor": where a language keeps the
+        # name, ADetailer's tooltip and the other texts use it too. "Mask
+        # Preprocessing" is another word and is translated.
+        for code, (_, data) in self.locales.items():
+            if data["Preprocessor"] != "Preprocessor":
+                continue
+            keys = [k for k in data if re.search(r"(?i)\bpreprocessor\b", k)]
+            self.assertGreaterEqual(len(keys), 6)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertRegex(data[key], r"(?i)preprocessor(?!e)")
 
     def test_model_cards_have_one_name_in_italian_and_portuguese(self):
         # Civitai Helper speaks of the cards of Extra Networks; "scheda" is
