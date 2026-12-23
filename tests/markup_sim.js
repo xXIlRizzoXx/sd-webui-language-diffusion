@@ -179,6 +179,9 @@ const els = {
     compileItem: new El("LI"),
     stitchT2i: new El("DIV", { class: "prose" }),
     stitchI2i: new El("DIV", { class: "prose" }),
+    // The same note from an older and a newer Forge: another list of models.
+    stitchOld: new El("DIV", { class: "prose" }),
+    stitchNew: new El("DIV", { class: "prose" }),
     // Community extensions: a Booru Tags Gacha guide line (code + strong, written
     // in Russian) and the Civitai Helper browser tip, whose <code>Apply</code>
     // the WebUI translates on its own at load.
@@ -280,15 +283,19 @@ els.compileItem.innerHTML =
     "<strong>max-autotune-no-cudagraphs:</strong> Support any Resolution / Batch Size ; Faster than <strong>dynamic</strong> ; " +
     "Even Slower to Compile";
 writes.delete(els.compileItem);
-const stitch = (tab, effect, video) =>
+const stitchModels = "Flux.1-Kontext, Flux.2-Klein, Qwen-Image-Edit, Qwen-Image-2.1, Anima Edit, Krea2 Edit";
+const stitch = (tab, effect, video, models = stitchModels + ", Moss Image Edit") =>
     "\n" +
-    'For <span title="Flux.1-Kontext, Flux.2-Klein, Qwen-Image-Edit, Qwen-Image-2.1, Anima Edit, Krea2 Edit, Moss Image Edit">' +
+    'For <span title="' + models + '">' +
     "<b><ins>Edit Models</ins></b></span>: Use in <b>" + tab + "</b> to achieve the effect of " + effect + "<br>\n" +
     "For <b>Wan 2.2 I2V</b>: Use in <b>" + tab + "</b> to set as the Last Frame to achieve " + video + "<br>\n" +
     '<b>Note:</b> This doesn\'t actually stitch the images ; <b>Tip:</b> Use the "Image to Upload" to paste images\n';
 els.stitchT2i.innerHTML = stitch("txt2img", "empty latent with custom resolution", "LastFrameToVideo");
 els.stitchI2i.innerHTML = stitch("img2img", "multiple input images", "FirstLastFrameToVideo");
-[els.stitchT2i, els.stitchI2i].forEach((e) => writes.delete(e));
+els.stitchOld.innerHTML = stitch("txt2img", "empty latent with custom resolution", "LastFrameToVideo", stitchModels);
+els.stitchNew.innerHTML = stitch("img2img", "multiple input images", "FirstLastFrameToVideo",
+    stitchModels + ", Moss Image Edit, Future Edit");
+[els.stitchT2i, els.stitchI2i, els.stitchOld, els.stitchNew].forEach((e) => writes.delete(e));
 els.gachaLi.innerHTML =
     "<code>[gacha-oa]</code> — <strong>ТОЛЬКО имя автора/художника</strong> (Only Artist). " +
     "Остальной текст промпта остается общим для всех кадров.";

@@ -1025,16 +1025,38 @@ class HostStringKeyTests(unittest.TestCase):
     def test_adetailer_italic_status_lines_are_keys(self):
         self.assertTranslated(ADETAILER_ITALIC_STATUS)
         for code, data in sorted(self.locales.items()):
-            # The preset is called like in the other status lines of the panel.
+            # The preset is called like in the other status lines of the panel
+            # (a language that is not listed here is free to choose its word).
             word = {"es_ES": "preajuste", "fr_FR": "préréglage", "zh_CN": "预设", "ja_JP": "プリセット",
-                    "ko_KR": "프리셋", "ru_RU": "пресет"}.get(code, "preset")
-            with self.subTest(locale=code):
-                self.assertIn(word, data["⚠️ Pick a preset first."].lower())
-                self.assertIn(word, data.get(ADETAILER_ITALIC_STATUS[0], "").lower())
+                    "ko_KR": "프리셋", "ru_RU": "пресет", "it_IT": "preset", "de_DE": "preset",
+                    "pt_BR": "preset", "pl_PL": "preset"}.get(code)
+            if word:
+                with self.subTest(locale=code):
+                    self.assertIn(word, data["⚠️ Pick a preset first."].lower())
+                    self.assertIn(word, data.get(ADETAILER_ITALIC_STATUS[0], "").lower())
             for key in ADETAILER_ITALIC_STATUS:
                 with self.subTest(locale=code, key=key):
                     self.assertNotIn("_", data.get(key, "_"))
                     self.assertNotIn("_%s_" % key, data)
+
+    def test_a_new_language_may_call_the_preset_its_own_way(self):
+        # A contributor's language is in no table here: its word for "preset"
+        # is not checked, the known languages still are.
+        def failures(**extra):
+            class OtherLocales(HostStringKeyTests):
+                locales = dict(self.locales, **extra)
+
+            result = unittest.TestResult()
+            OtherLocales("test_adetailer_italic_status_lines_are_keys").run(result)
+            self.assertEqual(result.errors, [])
+            return result.failures
+
+        spanish = self.locales["es_ES"]
+        self.assertEqual(failures(xx_XX=spanish), [])
+        for code in ("de_DE", "es_ES", "it_IT", "pl_PL", "pt_BR"):
+            other = self.locales["it_IT"] if code == "es_ES" else spanish
+            with self.subTest(locale=code):
+                self.assertEqual(len(failures(**{code: other})), 1)
 
     @unittest.skipUnless(_adetailer_plus(ADETAILER_DIR) >= 10,
                          "no ADetailer Ultimate plus.10 checkout in the host: its status lines not checked against it")

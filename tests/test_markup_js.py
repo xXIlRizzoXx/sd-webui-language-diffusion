@@ -484,8 +484,8 @@ class MarkupKeyTests(unittest.TestCase):
     @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT or "", STITCH_PY)),
                          "no ImageStitch in LD_HOST_ROOT: its note not checked against it")
     def test_host_image_stitch_note_is_listed(self):
-        # The tooltip too: the third part compares the text only, and would
-        # write an old list of models.
+        # The tooltip too: the page's own list of models is kept, but the key
+        # should show the current one.
         names = constant_texts(os.path.join(HOST_ROOT, STITCH_PY))[0]
         self.assertEqual([names["t2i_info"].strip(), names["i2i_info"].strip()], [STITCH_T2I, STITCH_I2I])
 
@@ -636,6 +636,12 @@ class MarkupScriptTests(unittest.TestCase):
                 for name, key in (("stitchT2i", STITCH_T2I), ("stitchI2i", STITCH_I2I)):
                     self.assertEqual(load[name]["html"], loc.get(key), name)
                     self.assertEqual(load[name]["writes"], 1, name)
+                # Another Forge version lists other models: the page's list stays.
+                for name, key, models in (("stitchOld", STITCH_T2I, "Krea2 Edit"),
+                                          ("stitchNew", STITCH_I2I, "Krea2 Edit, Moss Image Edit, Future Edit")):
+                    self.assertEqual(load[name]["html"],
+                                     loc[key].replace("Krea2 Edit, Moss Image Edit", models), name)
+                    self.assertEqual(load[name]["writes"], 1, name)
                 # An <abbr> that is no part of a key stays as it is (Extensions table).
                 self.assertEqual(load["abbrTh"]["writes"], 0)
                 # A long note whose first sentence the WebUI translated on its own at load.
@@ -697,7 +703,7 @@ class MarkupScriptTests(unittest.TestCase):
                              "forgeStyles", "forgePreview", "forgeNone", "forgeNoNorm", "vaeA1111", "vaeForge",
                              "hypertile", "trainWiki", "cfgItem", "abbrTh", "scrollable", "settingsInUi",
                              "softIntroA1111", "softIntroForge", "softItem", "metadataDone", "refinerRule",
-                             "compileItem", "stitchT2i", "stitchI2i", "spanBoxed"):
+                             "compileItem", "stitchT2i", "stitchI2i", "stitchOld", "stitchNew", "spanBoxed"):
                     self.assertEqual(again[name], late[name], name)
 
     def test_many_added_nodes_stay_cheap(self):

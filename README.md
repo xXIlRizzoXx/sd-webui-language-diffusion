@@ -1012,9 +1012,11 @@ markup is only inline formatting (`b`, `strong`, `i`, `em`, `a`, `ins`,
 the tags against the whole text of the element that holds the bold word or
 link; when they are the same, that element gets the translation, markup
 included. A bold word that `localization.js` already translated on its own
-is matched too. It writes only when the text is such a key and the result
-differs from what it last wrote on that element, so a second pass changes
-nothing. Settings help lines are keyed as drawn: `(…)`, with the markup.
+is matched too. The tooltip of a `<span>` in the block stays the page's own
+(ImageStitch lists the edit models of the installed Forge there). It writes
+only when the text is such a key and the result differs from what it last
+wrote on that element, so a second pass changes nothing. Settings help lines
+are keyed as drawn: `(…)`, with the markup.
 
 A fourth part translates texts with an emoji in them, which both hosts'
 `localization.js` skip on purpose (its `re_emoji` test): Booru Tags Gacha's

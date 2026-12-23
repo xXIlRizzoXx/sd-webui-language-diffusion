@@ -340,7 +340,15 @@
         }
         if (has.call(idx, plain(html))) return; // a translation that is itself a key would loop
         if (el.innerHTML === el._ldHtml) return;
+        // The tooltip of a <span> is data of the host (ImageStitch's list of
+        // edit models, which changes with its version): the page's own stays.
+        var before = el.querySelectorAll("span");
         el.innerHTML = html;
+        var after = el.querySelectorAll("span");
+        for (var j = 0; j < after.length && before.length === after.length; j++) {
+            var title = before[j].getAttribute("title");
+            if (title) after[j].setAttribute("title", title);
+        }
         el._ldHtml = el.innerHTML;
     }
 
