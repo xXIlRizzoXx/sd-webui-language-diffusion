@@ -777,7 +777,7 @@
     "Do not save grids that contain only one image": "Не сохранять сетки, содержащие только одно изображение",
     "Do not show any image in gallery": "Не показывать изображения в галерее",
     "Do not show any images in gallery": "Не показывать изображения в галерее",
-    "Don't": "Нет",
+    "Don't": "Не копировать",
     "Don't Interrupt in the middle": "Не прерывать на середине",
     "Downcast model alphas_cumprod to fp16 before sampling. For reproducing old seeds.": "Понижать alphas_cumprod модели до fp16 перед сэмплингом. Для воспроизведения старых seed.",
     "Download": "Скачать",

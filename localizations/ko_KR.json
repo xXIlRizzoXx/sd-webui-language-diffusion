@@ -777,7 +777,7 @@
     "Do not save grids that contain only one image": "이미지가 하나만 있는 그리드는 저장하지 않음",
     "Do not show any image in gallery": "갤러리에 어떤 이미지도 표시하지 않음",
     "Do not show any images in gallery": "갤러리에 이미지를 표시하지 않음",
-    "Don't": "없음",
+    "Don't": "복사 안 함",
     "Don't Interrupt in the middle": "중간에 중단하지 않기",
     "Downcast model alphas_cumprod to fp16 before sampling. For reproducing old seeds.": "샘플링 전에 모델 alphas_cumprod를 fp16으로 낮춤. 이전 seed 재현용.",
     "Download": "다운로드",

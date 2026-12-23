@@ -777,7 +777,7 @@
     "Do not save grids that contain only one image": "Nie zapisuj siatek zawierających tylko jeden obraz",
     "Do not show any image in gallery": "Nie pokazuj żadnego obrazu w galerii",
     "Do not show any images in gallery": "Nie pokazuj żadnych obrazów w galerii",
-    "Don't": "Żaden",
+    "Don't": "Nie kopiuj",
     "Don't Interrupt in the middle": "Nie przerywaj w połowie",
     "Downcast model alphas_cumprod to fp16 before sampling. For reproducing old seeds.": "Obniż alphas_cumprod modelu do fp16 przed samplingiem. Do odtwarzania starych seedów.",
     "Download": "Pobierz",

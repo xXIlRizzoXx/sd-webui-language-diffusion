@@ -394,17 +394,20 @@ class LocaleFileTests(unittest.TestCase):
         # tooltip must not read like a control that has one. "Original"
         # (Emphasis mode) / "original" (Masked content), "Keep" (existing
         # captions) / "Save" (the button), "No" (Image Browser's "Search
-        # negative prompt") / "None" (any script or model menu).
+        # negative prompt") and "Don't" (the Checkpoint Merger's "Copy config
+        # from") / "None" (any script or model menu).
         help_text = ("What fills the region before it is redrawn. Original keeps it as it is (the usual choice). Latent "
                      "noise and latent nothing redraw it from scratch and need a denoising strength of about 0.8 or more.")
         for code, (_, data) in self.locales.items():
-            for key, other in (("Original", "original"), ("Keep", "Save"), ("No", "None")):
+            for key, other in (("Original", "original"), ("Keep", "Save"), ("No", "None"), ("Don't", "None")):
                 with self.subTest(locale=code, key=key):
                     self.assertNotEqual(data[key], data[other])
             with self.subTest(locale=code, key="texts that name them"):
                 legend = data["<b>Original</b>: the default emphasis implementation"]
                 self.assertTrue(legend.startswith("<b>%s</b>" % data["Original"]), legend)
                 self.assertIn(data["original"].lower(), data[help_text].lower())
+            with self.subTest(locale=code, key="Don't says what is not done"):
+                self.assertRegex(data["Don't"].lower(), "copi|kopi|копир|复制|コピー|복사")
 
     def test_listed_values_are_not_left_in_english(self):
         # Keys a locale left untranslated although it translates their siblings.
@@ -556,12 +559,14 @@ class LocaleFileTests(unittest.TestCase):
         for key in ("UI tab order", "Hidden UI tabs"):
             self.assertIn("标签页", zh[key])
 
-    def test_japanese_styles_have_one_name(self):
+    def test_prompt_styles_have_one_name_per_language(self):
         # Tags, folder names and the name of an extension stay as they are.
-        for key, value in self.locales["ja_JP"][1].items():
-            text = re.sub(r"<[^>]*>|style-vars|Subfolder=style|models/Lora/style", "", value)
-            with self.subTest(key=key[:45]):
-                self.assertNotRegex(text, r"(?i)(?<![a-z])styles?(?![a-z])")
+        # "style" is also a French and a Polish word: those two are left out.
+        for code in self.locales.keys() - {"fr_FR", "pl_PL"}:
+            for key, value in self.locales[code][1].items():
+                text = re.sub(r"<[^>]*>|style-vars|Subfolder=style|models/Lora/style", "", value)
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertNotRegex(text, r"(?i)(?<![a-z])styles?(?![a-z])")
 
     def test_tile_has_one_name_per_language(self):
         # Upscaling tiles. "Tiling" and "tileable" are about seamless pictures,

@@ -777,7 +777,7 @@
     "Do not save grids that contain only one image": "Ne pas sauvegarder les grilles avec une seule image",
     "Do not show any image in gallery": "Ne pas afficher d'images dans la galerie",
     "Do not show any images in gallery": "N'afficher aucune image dans la galerie",
-    "Don't": "Aucun",
+    "Don't": "Ne pas copier",
     "Don't Interrupt in the middle": "Ne pas interrompre au milieu",
     "Downcast model alphas_cumprod to fp16 before sampling. For reproducing old seeds.": "Réduire alphas_cumprod du modèle en fp16 avant le sampling. Pour reproduire d'anciens seeds.",
     "Download": "Télécharger",
