@@ -1182,7 +1182,7 @@ class LocaleFileTests(unittest.TestCase):
             self.assertGreaterEqual(len(keys), 6)
             for key in keys:
                 with self.subTest(locale=code, key=key[:45]):
-                    self.assertRegex(data[key], r"(?i)preprocessor(?!e)")
+                    self.assertRegex(data[key], r"(?i)preprocessor(?!e\b)")
 
     def test_model_cards_have_one_name_in_italian_and_portuguese(self):
         # Civitai Helper speaks of the cards of Extra Networks; "scheda" is
@@ -1932,6 +1932,31 @@ class LocaleFileTests(unittest.TestCase):
         ):
             with self.subTest(test=test, still="checked"):
                 self.assertGreater(failures(test, "xx_XX", words), 0)
+
+    def test_a_new_language_may_attach_its_article_to_preprocessor(self):
+        # Danish: "preprocessoren" is "the preprocessor", with the name kept in
+        # English. The Italian "preprocessore" is still another name.
+        def failures(code, words):
+            raw, data = self.locales["it_IT" if code == "xx_XX" else code]
+
+            class OtherLocales(LocaleFileTests):
+                locales = dict(self.locales, **{code: (raw, dict(data, **words))})
+
+            result = unittest.TestResult()
+            OtherLocales("test_preprocessor_stays_english_where_its_menu_does").run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        invert = [k for k in self.locales["it_IT"][1] if "Set the preprocessor to [invert]" in k]
+        self.assertEqual(len(invert), 2)
+        danish = {k: k.replace("Set the preprocessor to", "Sæt preprocessoren til") for k in invert}
+        danish["Preprocessor resolution"] = "Preprocessorens opløsning"
+        self.assertEqual(failures("xx_XX", danish), 0)
+        self.assertEqual(failures("xx_XX", {"Run preprocessor": "Kør preprocessorer"}), 0)
+        for code, value in (("it_IT", "Esegui preprocessore"), ("it_IT", "Preprocessore: esegui"),
+                            ("xx_XX", "Esegui preprocessore"), ("xx_XX", "Kør forbehandler")):
+            with self.subTest(locale=code, value=value):
+                self.assertEqual(failures(code, {"Run preprocessor": value}), 1)
 
     def test_unload_buttons_do_not_read_as_downloads(self):
         # Settings > Actions shows them next to "Download localization
