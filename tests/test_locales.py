@@ -908,6 +908,68 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key):
                     self.assertIn("canvas", data[key].lower())
 
+    def test_new_canvas_size_is_the_size_of_a_new_canvas(self):
+        # The two sliders of ControlNet's "Open New Canvas" box: its button
+        # puts a new black canvas in, it does not resize the open one.
+        for code, name in {"es_ES": "del nuevo canvas", "fr_FR": "du nouveau canvas", "de_DE": "des neuen Canvas"}.items():
+            for key in ("New Canvas Width", "New Canvas Height"):
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(name, self.locales[code][1][key])
+
+    def test_dense_timestep_is_named_like_the_last_one(self):
+        # Two sliders side by side in Forge's RadialAttention, "Dense Block"
+        # is just above them.
+        for code, block in {"it_IT": "Blocco Denso", "es_ES": "Bloque denso", "fr_FR": "Bloc dense", "de_DE": "Dense Block",
+                            "zh_CN": "Dense Block", "ja_JP": "Dense Block", "pt_BR": "Bloco Denso", "ru_RU": "Плотный блок",
+                            "ko_KR": "Dense Block", "pl_PL": "Blok gęsty"}.items():
+            data = self.locales[code][1]
+            with self.subTest(locale=code):
+                self.assertIn(data["Dense Timestep"].lower(), data["Last Dense Timestep"].lower())
+            with self.subTest(locale=code, key="Dense Block"):
+                self.assertEqual(data["Dense Block"], block)
+
+    def test_discoloration_is_not_called_a_loss_of_color(self):
+        # Forge's PiD: "Color Correction" brings back any shifted color, a
+        # yellow cast or too much saturation as well as a faded picture.
+        for code, (colors, loss) in {"it_IT": ("colori", "scolor"), "es_ES": ("colores", "decolor"),
+                                     "fr_FR": ("couleurs", "décolor"), "pt_BR": ("cores", "descolor")}.items():
+            text = self.locales[code][1]["(fix discoloration issue)"]
+            with self.subTest(locale=code):
+                self.assertIn(colors, text)
+                self.assertNotIn(loss, text)
+
+    def test_input_clip_is_a_video_not_the_clip_model(self):
+        # Forge's Extras > Single Video. In these languages "Clip" in Latin
+        # letters is only the model, as in "Save Checkpoint (UNet + Clip + VAE)".
+        for code, video in {"zh_CN": "视频", "ja_JP": "動画", "ru_RU": "видео", "ko_KR": "비디오"}.items():
+            data = self.locales[code][1]
+            with self.subTest(locale=code):
+                self.assertIn(video, data["Input Clip"])
+                self.assertIn(video, data["Single Video"])
+                self.assertNotIn("clip", data["Input Clip"].lower())
+
+    def test_common_words_of_settings_are_translated(self):
+        for code, (_, data) in self.locales.items():
+            # Forge and A1111 spell the same check box in two ways.
+            with self.subTest(locale=code, key="Profile Memory"):
+                self.assertEqual(data["Profile Memory"].lower(), data["Profile memory"].lower())
+                self.assertNotRegex(data["Profile Memory"], r"(?i)(?<![a-z])(profile|memory)(?![a-z])")
+            with self.subTest(locale=code, key="Token Merging - No Random"):
+                self.assertNotIn("no random", data["Token Merging - No Random"].lower())
+            # European languages keep "Upscale" and the settings page in English.
+            if data["Upscale"] != "Upscale":
+                with self.subTest(locale=code, key="Upscaling"):
+                    self.assertNotEqual(data["Upscaling"], "Upscaling")
+
+    def test_auto_sized_crop_area_has_one_name(self):
+        # A1111's "Auto-sized crop": "Maximize area" picks the largest width x
+        # height between the two bounds, it is not about a zone of the image.
+        for code, area in {"it_IT": "area", "es_ES": "área", "fr_FR": "surface", "de_DE": "fläche", "zh_CN": "面积",
+                           "ja_JP": "面積", "pt_BR": "área", "ru_RU": "площад", "ko_KR": "면적", "pl_PL": "powierzchni"}.items():
+            for key in ("Area lower bound", "Area upper bound", "Maximize area"):
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(area, self.locales[code][1][key].lower())
+
     def test_italian_video_loop_setting_is_a_sentence(self):
         # Who repeats needs its preposition: "Fai ripetere X al lettore video".
         text = self.locales["it_IT"][1]["Make the video player loop the playback"]
