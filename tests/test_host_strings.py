@@ -1038,10 +1038,31 @@ class HostStringKeyTests(unittest.TestCase):
                     value = data[key]
                     self.assertTrue(value.strip())
                     if key not in SAME_AS_ENGLISH:
-                        self.assertNotEqual(value, key)
+                        self.assertNotEqual(value, key, "translate it or, if this language really spells it like "
+                                                        "English, add the key to SAME_AS_ENGLISH in "
+                                                        "tests/test_host_strings.py")
                     if key.startswith("(") and key.endswith(")"):
                         # Settings hints are drawn inside their parentheses.
                         self.assertTrue(value.startswith("(") and value.endswith(")"), value)
+
+    def test_a_word_spelled_like_english_gets_a_hint(self):
+        # A contributor's language may really spell a word like English: the
+        # check still fails, but says where the exceptions are listed. A made-up
+        # word, so that the list may get any real one.
+        class NewLanguage(HostStringKeyTests):
+            locales = {"xx_XX": {"xyzzy": "xyzzy", "Version": "Version", "Settings": "Impostazioni"}}
+
+            def runTest(self):
+                self.assertTranslated(["xyzzy", "Version", "Settings"])
+
+        result = unittest.TestResult()
+        NewLanguage().run(result)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(len(result.failures), 1)
+        # The last line is the message: the traceback above it quotes the code.
+        message = result.failures[0][1].strip().splitlines()[-1]
+        self.assertIn("'xyzzy' == 'xyzzy'", message)
+        self.assertIn("SAME_AS_ENGLISH in tests/test_host_strings.py", message)
 
     def test_a1111_core_strings_are_keys(self):
         self.assertGreater(len(A1111_STRINGS), 300)

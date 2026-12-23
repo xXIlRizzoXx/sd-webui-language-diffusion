@@ -1239,7 +1239,9 @@ below uses Dutch, `nl_NL`):
    name for "trigger words" to `TRIGGER_WORDS` in the same file),
    update the locale count and the locale lists in this README (the
    figures are checked
-   by `tests/test_docs.py`), and run the unit tests from the
+   by `tests/test_docs.py`). If your language really spells a word like
+   English, keep it and add its key to `SAME_AS_ENGLISH` in
+   `tests/test_host_strings.py`. Then run the unit tests from the
    repository folder, once per WebUI, with that WebUI's own Python and
    `LD_HOST_ROOT` set to that WebUI's folder (Node.js on `PATH` for the
    JavaScript tests):
