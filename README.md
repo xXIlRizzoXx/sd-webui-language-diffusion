@@ -1277,11 +1277,12 @@ below uses Dutch, `nl_NL`):
    other users benefit. Before opening it, add the new code to
    `EXPECTED_LOCALES` in `tests/test_locales.py` (and the language's
    name for "trigger words" to `TRIGGER_WORDS` in the same file),
-   update the locale count and the locale lists in this README (the
-   figures are checked
-   by `tests/test_docs.py`). If your language really spells a word like
-   English, keep it and add its key to `SAME_AS_ENGLISH` in
-   `tests/test_host_strings.py`; a few choices have their own list of
+   update the locale count and the locale lists in this README, and add
+   the code to the list in `.github/ISSUE_TEMPLATE/translation-fix.md`
+   (the figures and that list are checked by `tests/test_docs.py`).
+   If your language really spells a word like English, keep it and
+   add its key to `SAME_AS_ENGLISH` in `tests/test_host_strings.py`;
+   a few choices have their own list of
    `(locale, key)` pairs, named by the message of the failing test.
    Then run the unit tests from the repository folder, once per WebUI,
    with that WebUI's own Python and `LD_HOST_ROOT` set to that WebUI's

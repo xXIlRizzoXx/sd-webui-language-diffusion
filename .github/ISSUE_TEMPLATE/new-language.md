@@ -6,7 +6,7 @@ labels: ['enhancement']
 ---
 
 <!--
-Want a language that isn't on the list of ten? Open this issue so I
+Want a language that isn't shipped yet? Open this issue so I
 can prioritise. Bonus points if you're willing to seed the
 translation yourself.
 -->

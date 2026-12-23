@@ -18,6 +18,7 @@ README = os.path.join(REPO, "README.md")
 FLAGS_JS = os.path.join(REPO, "javascript", "forge_language_flags.js")
 ISSUE_TEMPLATES = sorted(glob.glob(os.path.join(REPO, ".github", "ISSUE_TEMPLATE", "*.md")))
 NEW_LANGUAGE_TEMPLATE = os.path.join(REPO, ".github", "ISSUE_TEMPLATE", "new-language.md")
+TRANSLATION_FIX_TEMPLATE = os.path.join(REPO, ".github", "ISSUE_TEMPLATE", "translation-fix.md")
 LOCALE_FILES = sorted(glob.glob(os.path.join(REPO, "localizations", "*.json")))
 # The Languages column of a fully translated extension: "**N / N**".
 ALL_LOCALES = re.escape("**%d / %d**" % (len(LOCALE_FILES), len(LOCALE_FILES)))
@@ -383,6 +384,34 @@ class ReadmeBehaviourTests(unittest.TestCase):
             with self.subTest(doc=doc):
                 self.assertIn("`SAME_AS_ENGLISH` in `tests/test_host_strings.py`", recipe)
                 self.assertIn("their own list of `(locale, key)` pairs", recipe)
+
+    def test_translation_fix_template_offers_the_shipped_locales(self):
+        # The closed list a reporter picks from. Only up to the "- Locale:"
+        # line: the examples further down name it_IT as well. xx_XX is the
+        # placeholder to replace.
+        choices = _section(_read(TRANSLATION_FIX_TEMPLATE), "### Locale").split("\n- Locale:")[0]
+        codes = [code for code in re.findall(r"`([a-z]{2,3}_[A-Z]{2})`", choices) if code != "xx_XX"]
+        shipped = [os.path.splitext(os.path.basename(path))[0] for path in LOCALE_FILES]
+        self.assertEqual(sorted(codes), sorted(shipped))
+        recipes = {
+            "README": _flat(_section(self.readme, "## Adding a brand-new language")),
+            "CONTRIBUTING": _flat(_section(_read(os.path.join(REPO, "CONTRIBUTING.md")), "## Tier D")),
+        }
+        for doc, recipe in recipes.items():
+            with self.subTest(doc=doc):
+                self.assertIn("`.github/ISSUE_TEMPLATE/translation-fix.md`", recipe)
+
+    def test_issue_templates_and_contributing_state_no_locale_count(self):
+        # A number written there goes stale with the next language: only the
+        # README states how many there are.
+        number = r"(?:\d+|%s)" % "|".join(word for word in NUMBER_WORDS if word != "one")
+        count = re.compile(r"\b%s (?:[\w-]+ ){0,2}(?:locales?|languages?)\b|\blist of %s\b" % (number, number),
+                           re.IGNORECASE)
+        for stale in ("one of the ten locales", "ten shipped locales", "The ten locale dictionaries", "the list of ten"):
+            self.assertRegex(stale, count)
+        for path in ISSUE_TEMPLATES + [os.path.join(REPO, "CONTRIBUTING.md")]:
+            with self.subTest(file=os.path.basename(path)):
+                self.assertEqual(count.findall(_flat(_read(path))), [])
 
     def test_new_language_recipes_name_every_locale_map(self):
         # Every per-locale map in the picker script (the ones holding the

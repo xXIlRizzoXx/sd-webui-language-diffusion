@@ -1,6 +1,6 @@
 # Contributing to Language Diffusion
 
-Thank you for your interest in helping. The ten locale dictionaries
+Thank you for your interest in helping. The locale dictionaries
 shipped here are machine-assisted seeds — they all need fresh eyes
 from native speakers, and even single-line fixes add up. **No
 contribution is too small.**
@@ -109,7 +109,7 @@ request**. Target the `main` branch of
 
 ## Tier C — "I want to maintain a whole locale long-term" (ongoing)
 
-If you'd like to be the named native maintainer for one of the ten
+If you'd like to be the named native maintainer for one of the
 shipped locales:
 
 1. Open the [Locale adoption issue](https://github.com/xXIlRizzoXx/sd-webui-language-diffusion/issues/new?template=locale-adoption.md).
@@ -153,9 +153,10 @@ Korean dialects, etc.):
 4. Add the row to the locale table in the README.
 5. Add the new code to `EXPECTED_LOCALES` in `tests/test_locales.py`
    (and the language's name for "trigger words" to `TRIGGER_WORDS` in
-   the same file), update the locale count and the locale lists in the README (the
-   figures are checked by `tests/test_docs.py`). If the language really
-   spells a word like English, keep it and add its key to
+   the same file), update the locale count and the locale lists in the README,
+   and add the code to the list in `.github/ISSUE_TEMPLATE/translation-fix.md`
+   (the figures and that list are checked by `tests/test_docs.py`).
+   If the language really spells a word like English, keep it and add its key to
    `SAME_AS_ENGLISH` in `tests/test_host_strings.py`; a few choices have
    their own list of `(locale, key)` pairs, named by the message of the
    failing test. Then run the unit tests from the repository folder,

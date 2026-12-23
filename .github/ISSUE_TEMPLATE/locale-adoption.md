@@ -1,6 +1,6 @@
 ---
 name: 🤝 Adopt a locale (become long-term maintainer)
-about: Volunteer to be the named native maintainer for one of the ten locales
+about: Volunteer to be the named native maintainer for one of the shipped locales
 title: '[locale_code] adoption'
 labels: ['help wanted']
 ---
