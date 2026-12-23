@@ -191,7 +191,11 @@ the list: follow how the existing keys of your locale handle them.
 
 These must remain **byte-identical** to the English source:
 
-- HTML tags: `<b>`, `<a href="…">`, `<ins>`, `<br>`, `<span class="…">`
+- HTML tags: `<b>`, `<a href="…">`, `<ins>`, `<br>`, `<span class="…">`.
+  Exception: the text inside `<abbr title='…'>` is a tooltip the user
+  reads and must be translated, with the same words as its own key
+  (`"Variational autoencoder"`, `"red/green/blue"`). The title of a
+  `<span>` is not: it lists model names.
 - Format placeholders: `%s`, `%d`, `%.2f`, `{prompt}`, `{batch_count}`,
   `{seed}`, etc. — same names, same order
 - Emoji: `↙️`, `📂`, `✨`, `⚠️`, `▶`, `⏸`, `🔄`, etc.

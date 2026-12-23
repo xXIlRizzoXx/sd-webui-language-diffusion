@@ -805,6 +805,33 @@ class DocsExampleKeysTests(unittest.TestCase):
                 with self.subTest(doc=os.path.basename(doc), key=key):
                     self.assertTrue(key in it_keys, key)
 
+    def test_markup_rules_name_the_translated_abbr_tooltips(self):
+        # Tags stay as in the English source, except the tooltip of an <abbr>,
+        # which the reader sees: a guide without the exception is wrong for it.
+        with open(os.path.join(REPO, "localizations", "it_IT.json"), encoding="utf-8") as f:
+            it_keys = set(json.load(f))
+        tooltips = {t for k in it_keys for t in re.findall(r"<abbr title='([^']*)'", k)}
+        if not tooltips:
+            self.skipTest("no key has an <abbr>")
+        readme = _read(README)
+        start = readme.index("- **Preserve HTML markup.**")
+        rules = {
+            "README.md": readme[start:readme.index("\n- **", start)],
+            "CONTRIBUTING.md": _section(_read(os.path.join(REPO, "CONTRIBUTING.md")),
+                                        "### Preserve markup, format specifiers, and emoji"),
+        }
+        for name, text in rules.items():
+            with self.subTest(doc=name):
+                text = _flat(text)
+                self.assertIn("`<abbr title='…'>`", text)
+                self.assertIn("must be translated", text)
+                # The words to reuse are those of the tooltip's own key.
+                quoted = set(re.findall(r'`"([^"`]+)"`', text))
+                self.assertTrue(quoted & tooltips)
+                self.assertLessEqual(quoted, it_keys)
+                # Only <abbr>: the <span> tooltips list model names.
+                self.assertIn("title of a `<span>`", text)
+
     def test_edit_examples_cover_every_host_spelling(self):
         # Forge Neo says "Sampling Method", AUTOMATIC1111 "Sampling method":
         # an edit example must change every spelling, or one host shows no change.

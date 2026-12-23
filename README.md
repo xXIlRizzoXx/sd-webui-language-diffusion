@@ -1119,6 +1119,10 @@ stays consistent across locales:
   `<br>` and the text inside `class="…"` attributes must remain
   exactly as in the English source. A Settings help line is keyed as the WebUI draws it, in
   parentheses: `(pin to <b>Quicksettings</b> is recommended if changed often)`.
+  Exception: the text inside `<abbr title='…'>` is a tooltip the user
+  reads and must be translated, with the same words as its own key
+  (`"Variational autoencoder"`, `"red/green/blue"`). The title of a
+  `<span>` is not: it lists model names.
 
 - **Preserve format specifiers.** `%s`, `%d`, `%.2f`, `{prompt}`,
   `{batch_count}`, etc. must remain unchanged and in the same position
