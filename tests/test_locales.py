@@ -386,7 +386,9 @@ class LocaleFileTests(unittest.TestCase):
 
     def test_send_to_settings_name_the_translated_buttons(self):
         # The part of "Send to txt2img" around the destination, where each
-        # language puts it: "Invia a", "An … senden", "… へ送る".
+        # language puts it: "Invia a", "An … senden", "… へ送る". In a new
+        # language the destination may take a suffix that changes from button
+        # to button.
         for code, (_, data) in self.locales.items():
             parts = [p.strip() for p in data["Send to txt2img"].split("txt2img") if p.strip()]
             self.assertTrue(parts)
@@ -396,7 +398,10 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key[:40]):
                     quoted = re.findall(r'"([^"]*)"', data[key])
                     self.assertEqual(len(quoted), 1)
-                    self.assertEqual([p.strip() for p in quoted[0].split("…") if p.strip()], parts)
+                    if code in UNDECLINED_NAMES:
+                        self.assertEqual([p.strip() for p in quoted[0].split("…") if p.strip()], parts)
+                    else:
+                        self.assertNotIn("send to", data[key].lower())
 
     def test_a1111_notes_name_the_translated_controls(self):
         # The names the controls show on A1111. Compared in lower case: inside a
@@ -1739,6 +1744,7 @@ class LocaleFileTests(unittest.TestCase):
         positive = "AssertionError: Max steps must be positive"
         uni_pc = "AssertionError: UniPC order must be < sampling steps"
         denoising = "(0 = disabled (default); should be lower than denoising strength)"
+        send_to = [k for k in it if k.startswith("Send the ") and '"Send to" buttons' in k]
         cases = (
             ("test_adetailer_cfg_scale_is_named_like_the_main_slider",
              declined("cfg scale", it["CFG scale"], "шкалу CFG", {"CFG scale": "Шкала CFG"})),
@@ -1765,6 +1771,10 @@ class LocaleFileTests(unittest.TestCase):
              {"Max steps": "Enimmäisaskeleet", positive: "AssertionError: Enimmäisaskelten on oltava positiivisia"}),
             ("test_short_fixed_errors_are_translated_and_keep_names_and_figures",
              {"UniPC order": "UniPC-järjestys", uni_pc: "AssertionError: UniPC-järjestyksen on oltava < sampling steps"}),
+            # Turkish: "txt2img'e gönder" but "extras'a gönder".
+            ("test_send_to_settings_name_the_translated_buttons",
+             dict({k: '"Gönder" düğmeleri kullanılırken bilgileri gönder' for k in send_to},
+                  **{"Send to txt2img": "txt2img'e gönder"})),
         )
         for test, words in cases:
             with self.subTest(test=test, words=len(words)):
@@ -1780,6 +1790,8 @@ class LocaleFileTests(unittest.TestCase):
             (cases[6][0], {refresh: "Atnaujina detektoriaus meniu (txt2img)."}),
             (cases[7][0], {positive: positive}),
             (cases[8][0], {uni_pc: "AssertionError: Järjestyksen on oltava < sampling steps"}),
+            (cases[9][0], dict(cases[9][1], **{send_to[0]: '"Send to" düğmeleri kullanılırken bilgileri gönder'})),
+            (cases[9][0], dict(cases[9][1], **{send_to[0]: "Düğmeler kullanılırken bilgileri gönder"})),
         ):
             with self.subTest(test=test, still="checked"):
                 self.assertGreater(failures(test, "xx_XX", words), 0)
