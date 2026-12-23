@@ -21,6 +21,10 @@ EXPECTED_LOCALES = {"it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR
 TRIGGER_WORDS = {"it_IT": "parole trigger", "es_ES": "palabras trigger", "fr_FR": "mots trigger",
                  "de_DE": "Trigger-Wörter", "zh_CN": "触发词", "ja_JP": "トリガーワード", "pt_BR": "palavras trigger",
                  "ru_RU": "триггерные слова", "ko_KR": "트리거 단어", "pl_PL": "słowa trigger"}
+# The languages that write the name of a control inside a sentence as the
+# control shows it. Not a list of every language: a new one may decline the
+# names ("Шкала CFG", "шкалу CFG") and needs no entry here.
+UNDECLINED_NAMES = {"it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR", "ru_RU", "ko_KR", "pl_PL"}
 # "Masked content" choices that a language really spells like English.
 MASKED_CONTENT_SAME = {("es_ES", "original"), ("pt_BR", "original")}
 # A1111's tooltip of the "Denoising strength curve" menu (Loopback script).
@@ -405,12 +409,16 @@ class LocaleFileTests(unittest.TestCase):
             "Override `Sampling Steps` to the same value": ("Sampling steps", "Decode steps"),
             "Override `Denoising strength` to 1": ("Denoising strength",),
         }
+        # Here the name is a word of the sentence, which a language may decline.
+        in_sentence = ("How strong of a variation to produce",
+                       "(0 = disabled (default); should be lower than denoising strength)")
         for code, (_, data) in self.locales.items():
             for start, labels in cases.items():
                 (value,) = [v for k, v in data.items() if k.startswith(start)]
                 for label in labels:
                     with self.subTest(locale=code, key=start, label=label):
-                        self.assertIn(data[label].lower(), value.lower())
+                        if code in UNDECLINED_NAMES or start not in in_sentence:
+                            self.assertIn(data[label].lower(), value.lower())
                         if data[label].lower() != label.lower():
                             self.assertNotIn(label.lower(), value.lower())
 
@@ -726,7 +734,7 @@ class LocaleFileTests(unittest.TestCase):
         for code, (_, data) in self.locales.items():
             keys = [k for k in data if "quicksettings" in k.lower()]
             self.assertGreaterEqual(len(keys), 5)
-            for key in keys:
+            for key in keys if code in UNDECLINED_NAMES else ():
                 with self.subTest(locale=code, key=key[:45]):
                     self.assertIn(data["Quicksettings"], data[key])
         self.assertEqual(self.locales["zh_CN"][1]["Quicksettings"], "快速设置")
@@ -1104,7 +1112,7 @@ class LocaleFileTests(unittest.TestCase):
             self.assertGreaterEqual(len(keys), 31)
             for key in keys:
                 with self.subTest(locale=code, key=key[:45]):
-                    self.assertIn(plain(data["CFG scale"]), plain(data[key]))
+                    self.assertIn(plain(data["CFG scale"]) if code in UNDECLINED_NAMES else "cfg", plain(data[key]))
             with self.subTest(locale=code, quoted=label):
                 self.assertIn(data[label], data["The CFG scale of the detailer pass, with %s on." % label])
 
@@ -1307,7 +1315,8 @@ class LocaleFileTests(unittest.TestCase):
             (value,) = [v.lower() for k, v in data.items()
                         if k.startswith("Drop or paste an image and press the button to run the detector with")]
             with self.subTest(locale=code):
-                self.assertIn(data["ADetailer detector"].replace("ADetailer", "").strip().lower(), value)
+                if code in UNDECLINED_NAMES:
+                    self.assertIn(data["ADetailer detector"].replace("ADetailer", "").strip().lower(), value)
                 self.assertIn(data["Confidence"].lower(), value)
                 self.assertNotRegex(value, r"(?<![a-z])(?:detect|confidence)(?![a-z])")
                 # "classes" is also the French and the Portuguese word.
@@ -1325,7 +1334,8 @@ class LocaleFileTests(unittest.TestCase):
             self.assertEqual(len(values), 2)
             for value in values:
                 with self.subTest(locale=code, value=value[:45]):
-                    self.assertIn(data["ADetailer detector"].replace("ADetailer", "").strip().lower(), value)
+                    if code in UNDECLINED_NAMES:
+                        self.assertIn(data["ADetailer detector"].replace("ADetailer", "").strip().lower(), value)
                     self.assertNotRegex(value, r"(?<![a-z])detect(?![a-z])")
 
     def test_plus9_folder_batch_disabled_status_is_translated(self):
@@ -1641,6 +1651,64 @@ class LocaleFileTests(unittest.TestCase):
         # An "Unload" button that says "Download" is still caught.
         turkish["Unload All Models"] = "Tüm modelleri indir"
         self.assertEqual(failures(unload, xx_XX=with_words("it_IT", turkish)), 1)
+
+    def test_a_new_language_may_decline_the_names_of_the_controls(self):
+        # "Шкала CFG" becomes "шкалу CFG" inside a Ukrainian sentence: right in
+        # a new language, another name in the languages of UNDECLINED_NAMES.
+        def failures(test, code, words):
+            raw, data = self.locales["it_IT" if code == "xx_XX" else code]
+
+            class OtherLocales(LocaleFileTests):
+                locales = dict(self.locales, **{code: (raw, dict(data, **words))})
+
+            result = unittest.TestResult()
+            OtherLocales(test).run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        def declined(part, name, inflected, label):
+            words = {k: re.sub("(?i)" + re.escape(name), inflected[0].lower() + inflected[1:], v)
+                     for k, v in self.locales["it_IT"][1].items() if part in k.lower()}
+            return dict(words, **label)
+
+        it = self.locales["it_IT"][1]
+        run_tip = next(k for k in it if k.startswith("Run the full ADetailer detect + inpaint pass on the input image"))
+        guide = next(k for k in it if k.startswith("Drop or paste an image and press the button to run the detector with"))
+        variation = next(k for k in it if k.startswith("How strong of a variation to produce"))
+        denoising = "(0 = disabled (default); should be lower than denoising strength)"
+        cases = (
+            ("test_adetailer_cfg_scale_is_named_like_the_main_slider",
+             declined("cfg scale", it["CFG scale"], "шкалу CFG", {"CFG scale": "Шкала CFG"})),
+            ("test_a1111_notes_name_the_translated_controls",
+             dict(declined("denoising strength", it["Denoising strength"], "сила denoising",
+                           {"Denoising strength": "Сила denoising"}),
+                  **{denoising: "(0 = вимкнено (типово); має бути меншою за силу denoising)"})),
+            # Czech: "seedem", as Polish already writes in other sentences.
+            ("test_a1111_notes_name_the_translated_controls",
+             {"Variation seed": "Seed variace", variation: "Při 1 získáte úplný obrázek se seedem variace."}),
+            ("test_quicksettings_have_one_name_per_language",
+             declined("quicksettings", "Quicksettings", "швидких налаштувань", {"Quicksettings": "Швидкі налаштування"})),
+            # Finnish: "tunnistin" is "tunnistimen" in the genitive.
+            ("test_detection_preview_guide_names_the_translated_controls",
+             {"ADetailer detector": "ADetailer tunnistin", "Confidence": "Varmuus",
+              guide: "Paina painiketta tunnistimen ajamiseksi (luokat, NOT, varmuus)."}),
+            ("test_run_adetailer_tooltip_names_the_translated_detector",
+             {"ADetailer detector": "ADetailer tunnistin", run_tip: "Käyttää tämän välilehden tunnistimen asetuksia."}),
+        )
+        for test, words in cases:
+            with self.subTest(test=test, words=len(words)):
+                self.assertEqual(failures(test, "xx_XX", words), 0)
+            for code in ("it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR", "ru_RU", "ko_KR", "pl_PL"):
+                with self.subTest(test=test, words=len(words), locale=code):
+                    self.assertGreater(failures(test, code, words), 0)
+        # What stays English in every language is still checked in a new one.
+        for test, words in (
+            (cases[0][0], {"CFG scale": "Шкала CFG", "Image CFG Scale": "Шкала зображення"}),
+            (cases[1][0], {denoising: "(0 = вимкнено (типово); має бути меншою за denoising strength)"}),
+            (cases[4][0], {guide: it[guide].replace(it["Confidence"].lower(), "confidence")}),
+        ):
+            with self.subTest(test=test, still="checked"):
+                self.assertGreater(failures(test, "xx_XX", words), 0)
 
     def test_unload_buttons_do_not_read_as_downloads(self):
         # Settings > Actions shows them next to "Download localization
