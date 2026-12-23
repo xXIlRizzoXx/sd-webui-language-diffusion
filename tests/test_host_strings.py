@@ -215,8 +215,8 @@ FORGE_SINCE_MAY = [
 # keys), Alpha Threshold, Moss-Image Skip Layer Guidance, the reference image
 # size setting and the JSON Builder page of Extra Networks. Settings hints
 # are listed as drawn: "(hint)". Left English: MP / AR, the 2025+ checkbox,
-# the tutorial title (multi-line), the JSON field names (object, character,
-# text, caption), browser dialogs and messages built on the spot.
+# the JSON field names (object, character, text, caption), browser dialogs
+# and messages built on the spot.
 FORGE_SINCE_OCTOBER = [
     "Apply and Restart UI",
     "Apply and Quit",
@@ -269,6 +269,17 @@ FORGE_SINCE_OCTOBER = [
     "meta tags (comma separated)",
     "e.g. LoRA",
 ]
+
+# The only instructions of the JSON Builder page: the tooltip of its question
+# mark button, five lines (TUTORIAL in main.js, without the outer whitespace,
+# as hints_i18n_patch.js looks it up).
+JSON_BUILDER_JS = os.path.join("extensions-builtin", "sd_forge_json_builder", "javascript", "main.js")
+JSON_BUILDER_GUIDE = """\
+Each item is one region: pick a label (object / character / text), write a caption, then drag the bounding box to position it, or drag the bottom-right corner to resize it. Double-clicking a bounding box or the text field in the list brings it to the front.
+Fields in the side list are edited with a single click. Double-clicking any field syncs it to the main prompt: both fields become highlighted, and editing one updates the other, allowing the usage of Extensions like auto-complete. Double-click the same field again to unlink.
+"Send to Prompt" validates the layout then compiles it into the main prompt, and sets the width and height; "Load from Prompt" reads a compiled prompt and the sizes back into the editor, mainly for reading infotext; "Save/Load JSON" stores the draft as a .json file on disk.
+"Extra" is appended to the prompt after the JSON structure, mainly for LoRA syntax.
+Canvas Controls: scroll to zoom, middle-drag to pan, double-click empty space or click magnifier button to reset view."""
 
 # Forge Neo strings renamed in December 2026 (1d8acfe7): the paste_safe_guard
 # setting. The setting "Delay before a prompt edit is sent to Gradio" and its
@@ -1187,6 +1198,27 @@ class HostStringKeyTests(unittest.TestCase):
                 # radio labels and placeholders next to each other.
                 for word in ("object", "character", "text", "caption", "MP", "AR"):
                     self.assertNotIn(word, data)
+
+    def test_json_builder_guide_is_translated_line_by_line(self):
+        self.assertTranslated([JSON_BUILDER_GUIDE])
+        for code, data in sorted(self.locales.items()):
+            lines = data.get(JSON_BUILDER_GUIDE, "").split("\n")
+            with self.subTest(locale=code):
+                self.assertEqual(len(lines), 5)
+                self.assertTrue(all(line == line.strip() and line for line in lines))
+                # The names in quotes are the buttons and the field of the page.
+                quoted = re.findall(r'"([^"]*)"', "\n".join(lines))
+                self.assertEqual(quoted, [data[k] for k in ("Send to Prompt", "Load from Prompt", "Save JSON",
+                                                            "Load JSON", "Extra")])
+                # The choices of the radio stay English on the page.
+                self.assertIn("object / character / text", lines[0])
+
+    @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, JSON_BUILDER_JS)),
+                         "LD_HOST_ROOT not set or no JSON Builder in this WebUI: check skipped")
+    def test_host_json_builder_guide_is_listed(self):
+        found = re.search(r"const TUTORIAL = `([^`]*)`", _read(os.path.join(HOST_ROOT, JSON_BUILDER_JS)))
+        self.assertIsNotNone(found)
+        self.assertEqual(found.group(1).strip(), JSON_BUILDER_GUIDE)
 
     def test_forge_strings_added_since_december_are_keys(self):
         self.assertEqual(len(FORGE_SINCE_DECEMBER), len(set(FORGE_SINCE_DECEMBER)))

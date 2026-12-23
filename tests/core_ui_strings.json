@@ -210,6 +210,7 @@
         "There is no image in gallery to save as a preview.",
         "This page allows you to add some settings to the main interface of txt2img and img2img tabs.",
         "Tiny AutoEncoder for Stable Diffusion option for live previews",
+        "Unable to perform \"Inpaint Only mask\" because mask is blank, switch to img2img mode.",
         "Upscale",
         "Use brush",
         "V1 - original v1",

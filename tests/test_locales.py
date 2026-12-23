@@ -167,6 +167,9 @@ class LocaleFileTests(unittest.TestCase):
             ("Adjusts the size of the image by multiplying the original width and height by the selected value. Ignored if either Resize width to or Resize height to are non-zero.", "Resize height to"),
             ('(when using the "Only masked" option)', "Only masked"),
             ('when using the "Only masked" option', "Only masked"),
+            # The message under the picture when no mask is drawn: Forge's, then A1111's.
+            ('Unable to perform "Inpaint Only mask" because Mask is empty ; Switched to img2img mode', "Only masked", "Inpaint Only mask"),
+            ('Unable to perform "Inpaint Only mask" because mask is blank, switch to img2img mode.', "Only masked", "Inpaint Only mask"),
             ('Process the "Mask blur" in fp32 instead of uint8 precision', "Mask blur"),
             ('Automatically set the "Scale by" factor based on the name of the selected Upscaler', "Scale by"),
             ("Automatically set the Scale by factor based on the name of the selected Upscaler.", "Scale by"),
@@ -208,6 +211,14 @@ class LocaleFileTests(unittest.TestCase):
                     continue
                 with self.subTest(locale=code, key=key[:40], label=label):
                     self.assertNotRegex(data[key], r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(name))
+
+    def test_empty_mask_messages_name_the_translated_choice(self):
+        for code, (_, data) in self.locales.items():
+            keys = [k for k in data if k.startswith('Unable to perform "Inpaint Only mask"')]
+            self.assertEqual(len(keys), 2)
+            for key in keys:
+                with self.subTest(locale=code, key=key[35:]):
+                    self.assertEqual(re.findall(r'"([^"]*)"', data[key]), [data["Only masked"]])
 
     def test_send_to_settings_name_the_translated_buttons(self):
         # The part of "Send to txt2img" around the destination, where each
@@ -482,6 +493,69 @@ class LocaleFileTests(unittest.TestCase):
                     self.assertIn(name, self.locales[code][1][key].lower())
                     self.assertNotIn(other_name, self.locales[code][1][key].lower())
 
+    def test_preset_has_one_name_per_language(self):
+        # The languages that translate the word. user_presets.json is a file.
+        note = 'Use "Reload UI" to refresh the main Preset dropdown'
+        for code in ("zh_CN", "ja_JP", "ru_RU", "ko_KR"):
+            data = self.locales[code][1]
+            keys = [k for k in data if "preset" in k.lower()]
+            self.assertGreater(len(keys), 30)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertNotIn("preset", data[key].replace("user_presets.json", "").lower())
+            # The dropdown of the top bar, as the bar calls it.
+            with self.subTest(locale=code, key="note"):
+                self.assertIn(data["UI Preset"], data[note])
+
+    def test_quicksettings_have_one_name_per_language(self):
+        # The help of some settings says to pin them to the Quicksettings: the
+        # Settings search box must find the list under that name.
+        for code, (_, data) in self.locales.items():
+            keys = [k for k in data if "quicksettings" in k.lower()]
+            self.assertGreaterEqual(len(keys), 5)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertIn(data["Quicksettings"], data[key])
+        self.assertEqual(self.locales["zh_CN"][1]["Quicksettings"], "快速设置")
+
+    def test_face_restoration_and_emphasis_have_one_name_per_language(self):
+        # Two A1111 settings about one feature must be found with one word.
+        gfpgan = "Restore low quality faces using GFPGAN neural network"
+        third_party = "(will use a third-party model on generation result to reconstruct faces)"
+        faces = {
+            "de_DE": ("gesichtsrestauration", "wiederherstellung", ("Move the model to CPU after restoration",)),
+            "ja_JP": ("顔復元", "修復", (gfpgan,)),
+            "es_ES": ("restauración de rostros", r"\bcaras?\b", (gfpgan, third_party)),
+        }
+        for code, (name, other_name, notes) in faces.items():
+            data = self.locales[code][1]
+            keys = [k for k in data if "face restoration" in k.lower()]
+            self.assertGreaterEqual(len(keys), 7)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertIn(name, data[key].lower())
+            for key in keys + list(notes):
+                with self.subTest(locale=code, key=key[:45], other_name=other_name):
+                    self.assertNotRegex(data[key].lower(), other_name)
+        # Left out: "Class-guard emphasis" is an ADetailer slider, and "Emphasis"
+        # alone is the field of the generation parameters ("Nacisk" in Polish).
+        emphasis = {"de_DE": ("beton", "gewichtung"), "pl_PL": ("emphasis", "wzmocnieni"),
+                    "ru_RU": ("emphasis", "усилени"), "ko_KR": ("emphasis", "강조(?!된)")}
+        for code, (name, other_name) in emphasis.items():
+            data = self.locales[code][1]
+            keys = [k for k in data if "emphasis" in k.lower() and k != "Emphasis" and "class-guard" not in k.lower()]
+            self.assertEqual(len(keys), 8)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertIn(name, data[key].lower())
+                    self.assertNotRegex(data[key].lower(), other_name)
+
+    def test_chinese_tab_has_one_name(self):
+        zh = self.locales["zh_CN"][1]
+        self.assertEqual([k for k, v in zh.items() if "选项卡" in v], [])
+        for key in ("UI tab order", "Hidden UI tabs"):
+            self.assertIn("标签页", zh[key])
+
     def test_japanese_styles_have_one_name(self):
         # Tags, folder names and the name of an extension stay as they are.
         for key, value in self.locales["ja_JP"][1].items():
@@ -540,7 +614,8 @@ class LocaleFileTests(unittest.TestCase):
     def test_adetailer_denoising_is_named_like_the_main_slider(self):
         # Both sliders are on the page, and both names in the X/Y/Z menu.
         other_word = {"zh_CN": "去噪", "ja_JP": "デノイ", "ko_KR": "디노이", "pl_PL": "odszum", "fr_FR": "débruit",
-                      "ru_RU": "денойз"}
+                      "ru_RU": "денойз", "it_IT": "intensità denoise", "es_ES": "intensidad de denoise",
+                      "pt_BR": "intensidade de denoise", "de_DE": "denoise-stärke"}
         label = "Inpaint denoising strength"
         quoted_in = ("(Smaller areas get higher denoising", "Pick a LoRA and a few words for each subject")
         starts = quoted_in + (label, "[ADetailer] " + label, "Dynamic denoise by area", "Scales this tab's denoise",
@@ -559,6 +634,8 @@ class LocaleFileTests(unittest.TestCase):
                         self.assertIn("denoising", data[key].lower())
                     if key.startswith(quoted_in):
                         self.assertIn(data[label], data[key])
+                    if key.startswith("What fills the region"):
+                        self.assertIn("denoising", data[key].lower())
 
     def test_french_and_russian_denoising_strength_has_one_name(self):
         # French had four names for it, Russian two ("Сила" in ADetailer).
