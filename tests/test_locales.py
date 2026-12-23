@@ -230,7 +230,7 @@ class LocaleFileTests(unittest.TestCase):
     def test_error_box_messages_name_the_translated_controls(self):
         # The type of the error stays as it is: it is what people search for.
         prefix = "AssertionError: "
-        types = {"AssertionError": 34, "BufferError": 1, "Exception": 1, "ModuleNotFoundError": 1, "NansException": 4,
+        types = {"AssertionError": 40, "BufferError": 1, "Exception": 2, "ModuleNotFoundError": 1, "NansException": 4,
                  "RuntimeError": 1, "ValueError": 1}
         names = {
             'Failed to "Resize by" because no input image is provided': ("Resize by",),
@@ -292,7 +292,7 @@ class LocaleFileTests(unittest.TestCase):
                     self.assertEqual(re.findall(r'"([^"]*)"', data[key]), [data[upcast]] if upcast in key else [])
                     self.assertEqual(data["Settings"] + " > Stable Diffusion" in data[key], upcast in key)
             with self.subTest(locale=code):
-                schedule = next(k for k in data if k.startswith("Exception: "))
+                schedule = next(k for k in data if k.startswith("Exception: Invalid learning rate schedule."))
                 self.assertEqual(re.findall(r'"([^"]*)"', data[schedule]), re.findall(r'"([^"]*)"', schedule))
                 self.assertEqual(sorted(re.findall(r"\d[\de.-]*\d", data[schedule])),
                                  sorted(re.findall(r"\d[\de.-]*\d", schedule)))
@@ -302,6 +302,36 @@ class LocaleFileTests(unittest.TestCase):
                                 " model." % (name, name)]
                     self.assertEqual(text.count(name), 2)
                     self.assertRegex(text, r"(?<![A-Za-z])A(?![A-Za-z])")
+
+    def test_short_fixed_errors_are_translated_and_keep_names_and_figures(self):
+        assertion = "AssertionError: "
+        no_images, interrupted = assertion + "No images have been found in the dataset.", "Exception: interrupted"
+        uniform = assertion + "Only uniform Scaling is supported"
+        divisible = assertion + "Inpaint only supports Scale divisible by 0.25"
+        uni_pc = assertion + "UniPC order must be < sampling steps"
+        old_emphasis = assertion + "Old emphasis implementation not supported for Open Clip"
+        composition = (assertion + "AND is not supported for InstructPix2Pix checkpoint (unless using Image CFG scale"
+                       " = 1.0)")
+        merger = {"Error: Keys Mismatch between A & B...": ["A", "B"], "Error: Keys Mismatch between B & C...": ["B", "C"]}
+        for code, (_, data) in self.locales.items():
+            for key in (no_images, interrupted, uniform, divisible, uni_pc, old_emphasis, composition, *merger):
+                with self.subTest(locale=code, key=key):
+                    self.assertNotEqual(data.get(key, key), key)
+            for key, names in merger.items():
+                with self.subTest(locale=code, key=key, names=names):
+                    self.assertEqual(re.findall(r"(?<![A-Za-zÀ-ž])[A-C](?![A-Za-zÀ-ž])", data.get(key, "")), names)
+            with self.subTest(locale=code, key=divisible, figure="0.25"):
+                self.assertRegex(data.get(divisible, ""), r"%s.*(?<![\d.])0\.25(?!\d)" % re.escape(data["Inpaint"]))
+            with self.subTest(locale=code, key=uni_pc, setting="UniPC order"):
+                # The name of the setting, and the sign when its help line has it.
+                self.assertIn(data["UniPC order"].lower(), data.get(uni_pc, "").lower())
+                self.assertEqual("<" in data.get(uni_pc, ""), "<" in data["(must be < sampling steps)"])
+            with self.subTest(locale=code, key=old_emphasis, name="Open Clip"):
+                self.assertIn("Open Clip", data.get(old_emphasis, ""))
+            with self.subTest(locale=code, key=composition, setting="Image CFG Scale"):
+                self.assertRegex(data.get(composition, ""), r"(?<![A-Za-z])AND(?![A-Za-z]).*InstructPix2Pix"
+                                 "|InstructPix2Pix.*(?<![A-Za-z])AND(?![A-Za-z])")
+                self.assertIn(data["Image CFG Scale"] + " = 1.0", data.get(composition, ""))
 
     def test_prompt_placeholders_name_the_translated_buttons(self):
         # In these languages the verb of the button is also the one of the
@@ -660,7 +690,7 @@ class LocaleFileTests(unittest.TestCase):
         for code, (name, other_name) in emphasis.items():
             data = self.locales[code][1]
             keys = [k for k in data if "emphasis" in k.lower() and k != "Emphasis" and "class-guard" not in k.lower()]
-            self.assertEqual(len(keys), 8)
+            self.assertEqual(len(keys), 9)
             for key in keys:
                 with self.subTest(locale=code, key=key[:45]):
                     self.assertIn(name, data[key].lower())
@@ -671,6 +701,16 @@ class LocaleFileTests(unittest.TestCase):
         self.assertEqual([k for k, v in zh.items() if "选项卡" in v], [])
         for key in ("UI tab order", "Hidden UI tabs"):
             self.assertIn("标签页", zh[key])
+
+    def test_chinese_gallery_has_one_name(self):
+        # Searching Settings for the name of the "Gallery" page finds them all.
+        zh = self.locales["zh_CN"][1]
+        self.assertEqual([k for k, v in zh.items() if "图库" in v], [])
+        for key in ("Gallery", "There is no image in gallery to save as a preview.",
+                    "Do not append DetectMap to output Gallery", "Show detection previews in the results gallery",
+                    "Show processed references in gallery"):
+            with self.subTest(key=key):
+                self.assertIn("画廊", zh[key])
 
     def test_italian_spanish_and_polish_tab_has_one_name(self):
         # Some of these settings are next to each other, and the Settings
@@ -759,6 +799,43 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key):
                     self.assertNotRegex(data[key], r"(?i)(?<![a-z])%s(?![a-z])" % word)
 
+    def test_common_words_of_help_lines_are_translated(self):
+        # Their twins of the other host, or the name of the tab, always were.
+        words = {"tileable": ("(produce a tileable image)", "produce a tileable image"),
+                 "deprecation": ("Show gradio deprecation warnings in console",),
+                 "training": ("(e.g. training output directory)", "e.g. training output directory",
+                              *(k for k in self.locales["it_IT"][1] if k.startswith((
+                                  "How fast should training go.", "This regular expression will be used extract",
+                                  "Train an embedding or Hypernetwork"))))}
+        self.assertEqual(len(words["training"]), 5)
+        for code, (_, data) in self.locales.items():
+            for word, keys in words.items():
+                if word == data["Training"].lower():
+                    continue  # German: the same word.
+                for key in keys:
+                    with self.subTest(locale=code, key=key[:45], word=word):
+                        self.assertNotRegex(data[key], r"(?i)(?<![a-z])%s(?![a-z])" % word)
+        for key in ("(do both positive and negative denoising in the same batch ; increase speed & VRAM usage)",
+                    "append to positive prompt along with Lora"):
+            with self.subTest(locale="ko_KR", key=key):
+                self.assertNotRegex(self.locales["ko_KR"][1][key], "(?i)positive|negative")
+        for key in words["training"][:2]:
+            with self.subTest(locale="ja_JP", key=key):
+                self.assertIn("学習", self.locales["ja_JP"][1][key])
+
+    def test_large_image_copy_is_saved_when_a_limit_is_exceeded(self):
+        # Forge Neo: the English text says the opposite of what the code does,
+        # which saves the JPG copy of the images above one of the limits.
+        exceeded = {"it_IT": "superat", "es_ES": "supera", "fr_FR": "dépass", "de_DE": "überschritt", "zh_CN": "超过",
+                    "ja_JP": "超え", "pt_BR": "ultrapass", "ru_RU": "превыш", "ko_KR": "초과", "pl_PL": "przekrocz"}
+        key = "if the following limits are met"
+        for code, word in exceeded.items():
+            with self.subTest(locale=code):
+                self.assertIn(word, self.locales[code][1][key])
+        for code, (_, data) in self.locales.items():
+            with self.subTest(locale=code, key="(%s)" % key):
+                self.assertEqual(data["(%s)" % key], "(%s)" % data[key])
+
     def test_portuguese_threshold_is_not_called_a_limit(self):
         # "limite" is the word for "limit": "Limite de Cache" read as the
         # maximum size of the cache.
@@ -822,6 +899,18 @@ class LocaleFileTests(unittest.TestCase):
             with self.subTest(locale=code, key="Rating"):
                 self.assertNotIn(name, data["Rating"].lower())
 
+    def test_interrogate_ranks_are_scores_not_positions(self):
+        # A1111 writes the confidence next to the tag, as in (1girl:0.987).
+        names = {"it_IT": ("punteggio", "posizion"), "es_ES": ("puntuación", "posici"), "fr_FR": ("score", "rang"),
+                 "de_DE": ("score", "rang"), "zh_CN": ("分数", "排名"), "ja_JP": ("スコア", "順位"),
+                 "pt_BR": ("pontuação", "posiç"), "ru_RU": ("оценк", "ранг"), "ko_KR": ("점수", "순위"),
+                 "pl_PL": ("punktacj", "rang")}
+        for code, (score, position) in names.items():
+            value = self.locales[code][1]["Include ranks of model tags matches in results."].lower()
+            with self.subTest(locale=code):
+                self.assertIn(score, value)
+                self.assertNotIn(position, value)
+
     def test_resize_by_is_not_just_resize(self):
         # "Resize to" and "Resize by" are two tabs side by side in img2img.
         for code, (_, data) in self.locales.items():
@@ -841,7 +930,7 @@ class LocaleFileTests(unittest.TestCase):
     def test_adetailer_denoising_is_named_like_the_main_slider(self):
         # Both sliders are on the page, and both names in the X/Y/Z menu.
         other_word = {"zh_CN": "去噪", "ja_JP": "デノイ", "ko_KR": "디노이", "pl_PL": "odszum", "fr_FR": "débruit",
-                      "ru_RU": "денойз", "it_IT": "intensità (?:di )?denoise", "es_ES": "intensidad de denoise",
+                      "ru_RU": r"денойз|сил\w* denois", "it_IT": "intensità (?:di )?denoise", "es_ES": "intensidad de denoise",
                       "pt_BR": "intensidade de denoise", "de_DE": "denoise-stärke"}
         label = "Inpaint denoising strength"
         quoted_in = ("(Smaller areas get higher denoising", "Pick a LoRA and a few words for each subject")

@@ -174,7 +174,7 @@ to **Stable Diffusion WebUI Forge — Neo**. It ships:
 
 - **Ten complete locale dictionaries** (Italian, Spanish, French, German,
   Simplified Chinese, Japanese, Brazilian Portuguese, Russian, Korean,
-  Polish), each translating 3653 UI strings end to end — labels,
+  Polish), each translating 3662 UI strings end to end — labels,
   dropdown choices, settings descriptions, tooltips, error messages,
   sub-tab names, modal text, for both the Forge Neo and the
   AUTOMATIC1111 1.10 core UI. Includes 533 keys covering the panel and
@@ -225,10 +225,10 @@ entry in the Quicksettings list — see [Uninstall](#uninstall).
 | 한국어 | `localizations/ko_KR.json` | 🇰🇷 | full seed translation |
 | Polski | `localizations/pl_PL.json` | 🇵🇱 | full seed translation |
 
-Each non-English JSON is approximately 339–482 KB and contains every
+Each non-English JSON is approximately 340–484 KB and contains every
 English UI string that Forge's localization system can match against,
 mapped to its translation in that locale — the Forge Neo and
-AUTOMATIC1111 core UI (2339 keys), ADetailer Ultimate (533 keys),
+AUTOMATIC1111 core UI (2348 keys), ADetailer Ultimate (533 keys),
 Metadata Removal + Image Browser (165 keys) and six community
 extensions (616 keys); extension keys are used only
 if that extension is installed and are harmless otherwise. The core UI
@@ -487,7 +487,7 @@ extension stays English if Language Diffusion isn't installed.
 
 | Extension | Strings | Languages | Status |
 |-----------|:-------:|:---------:|--------|
-| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2339 | 10 | base coverage |
+| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2348 | 10 | base coverage |
 | ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 533 | **10 / 10** | ✅ verified |
 | ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.0.0 | 42 | **10 / 10** | ✅ verified |
 | 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 127 | **10 / 10** | ✅ verified |
@@ -780,16 +780,16 @@ sd-webui-language-diffusion/
 │   ├── forge_language_flags.js            ← flag decorator for the dropdown
 │   └── hints_i18n_patch.js                ← tooltip alias bridge, nested tooltips
 └── localizations/
-    ├── it_IT.json    ← Italiano                  ~373 KB
-    ├── es_ES.json    ← Español                   ~378 KB
-    ├── fr_FR.json    ← Français                  ~384 KB
-    ├── de_DE.json    ← Deutsch                   ~374 KB
-    ├── zh_CN.json    ← Simplified Chinese        ~339 KB
-    ├── ja_JP.json    ← 日本語                     ~398 KB
-    ├── pt_BR.json    ← Português (Brasil)        ~372 KB
-    ├── ru_RU.json    ← Русский                   ~482 KB
-    ├── ko_KR.json    ← 한국어                     ~376 KB
-    └── pl_PL.json    ← Polski                    ~365 KB
+    ├── it_IT.json    ← Italiano                  ~374 KB
+    ├── es_ES.json    ← Español                   ~379 KB
+    ├── fr_FR.json    ← Français                  ~386 KB
+    ├── de_DE.json    ← Deutsch                   ~375 KB
+    ├── zh_CN.json    ← Simplified Chinese        ~340 KB
+    ├── ja_JP.json    ← 日本語                     ~399 KB
+    ├── pt_BR.json    ← Português (Brasil)        ~373 KB
+    ├── ru_RU.json    ← Русский                   ~484 KB
+    ├── ko_KR.json    ← 한국어                     ~378 KB
+    └── pl_PL.json    ← Polski                    ~367 KB
 ```
 
 ### `install.py`

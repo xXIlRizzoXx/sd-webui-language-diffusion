@@ -745,6 +745,7 @@ RUNTIME_BUILT_PARTS = {
         ("assert create_image_every >= 0", "Create image must be positive or 0"),
         ("assert os.path.isdir(data_root)", "Dataset directory doesn't exist"),
         ("assert data_root", "Dataset directory is empty"),
+        ("assert self.length > 0", "No images have been found in the dataset."),
         ("assert isinstance(gradient_step, int)", "Gradient accumulation step must be integer"),
         ("assert gradient_step > 0", "Gradient accumulation step must be positive"),
         ("assert learn_rate", "Learning rate is empty or 0"),
@@ -758,16 +759,33 @@ RUNTIME_BUILT_PARTS = {
         ("assert not shared.cmd_opts.lowvram", "Training models with lowvram not possible"))},
     **{"AssertionError: %s not selected" % name: ['assert model_name, f"{name} not selected"', 'name="%s")' % name,
                                                   "{type(e).__name__}: {e}"] for name in ("embedding", "hypernetwork")},
+    "Exception: interrupted": ['raise Exception("interrupted")', "{type(e).__name__}: {e}"],
+    # A1111, asserts of the samplers and of the text encoder of SD2 and SDXL.
+    "AssertionError: UniPC order must be < sampling steps": [
+        'assert steps >= order, "UniPC order must be < sampling steps"', "{type(e).__name__}: {e}"],
+    "AssertionError: Old emphasis implementation not supported for Open Clip": [
+        "assert not opts.use_old_emphasis_implementation, 'Old emphasis implementation not supported for Open Clip'",
+        "{type(e).__name__}: {e}"],
+    "AssertionError: AND is not supported for InstructPix2Pix checkpoint (unless using Image CFG scale = 1.0)": [
+        "assert not is_edit_model or all(len(conds) == 1 for conds in conds_list), "
+        '"AND is not supported for InstructPix2Pix checkpoint (unless using Image CFG scale = 1.0)"',
+        "{type(e).__name__}: {e}"],
     # Forge Neo writes the errors of a generation in modules_forge/main_thread.py.
     **{"AssertionError: You do not have %s state dict!" % name: [
         'len(state_dict) > 16, "You do not have %s state dict!"' % name, 'last_exception = f"{type(e).__name__}: {e}"']
        for name in ("CLIP", "Gemma2", "Qwen 2.5", "Qwen3", "Qwen3.5", "T5", "VAE")},
+    **{"AssertionError: " + message: ['%s, "%s"' % (condition, message), 'last_exception = f"{type(e).__name__}: {e}"']
+       for condition, message in (
+           ("assert _scales[0] == _scales[1]", "Only uniform Scaling is supported"),
+           ("assert pre_scale % 0.25 == 0", "Inpaint only supports Scale divisible by 0.25"))},
     **{"%s: %s" % (error, message): ['raise %s("%s")' % (error, message), 'last_exception = f"{type(e).__name__}: {e}"']
        for error, message in (("BufferError", "Failed to load model..."),
                               ("ModuleNotFoundError", "Failed to recognize model..."),
                               ("RuntimeError", "PiD does not support txt2img"),
                               ("ValueError", "Failed to find available model..."))},
-    # A1111, Checkpoint Merger: no type of the error here.
+    # Checkpoint Merger: no type of the error here.
+    **{"Error: Keys Mismatch between %s..." % names: ['raise SystemError("Keys Mismatch between %s...")' % names,
+                                                      'f"Error: {e}"'] for names in ("A & B", "B & C")},
     **{"Error merging checkpoints: " + message: ['f"Error merging checkpoints: {e}"', 'raise RuntimeError("%s")' % message]
        for message in ("When merging %s model with a normal one, A must be the %s model." % (name, name)
                        for name in ("inpainting", "instruct-pix2pix"))},
