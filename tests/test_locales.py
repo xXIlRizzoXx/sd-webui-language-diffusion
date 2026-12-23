@@ -1959,7 +1959,7 @@ class LocaleFileTests(unittest.TestCase):
                                            "in tests/test_locales.py")
             for key in keys if term else ():
                 with self.subTest(locale=code, key=key):
-                    self.assertIn(term, data[key])
+                    self.assertIn(term.lower(), data[key].lower())
         # Agent Scheduler's Polish bookmark filter, like its buttons and setting.
         pl = self.locales["pl_PL"][1]
         for key in ("Bookmarked", "Bookmark", "Unbookmark", "Auto delete queue history (bookmarked tasks excluded)"):
@@ -1978,6 +1978,35 @@ class LocaleFileTests(unittest.TestCase):
         new = [text for test, text in result.failures if "xx_XX" in test.id()]
         self.assertEqual(len(new), 1)
         self.assertIn("TRIGGER_WORDS", new[0])
+
+    def test_a_new_language_may_open_a_label_with_its_trigger_words(self):
+        # Dutch puts the verb last: the name opens the two labels, with a
+        # capital, and is lowercase inside the two sentences.
+        dutch = {"Add Trigger Words": "Triggerwoorden toevoegen",
+                 "Add trigger words to prompt": "Triggerwoorden aan prompt toevoegen",
+                 "Try to add known trigger words for LORA/LyCO models":
+                     "Probeer bekende triggerwoorden voor LORA/LyCO-modellen toe te voegen",
+                 "Fetch trigger words from CivitAI if not found in local .json":
+                     "Haal triggerwoorden op van CivitAI als ze niet in de lokale .json staan"}
+
+        def failures(term, **words):
+            raw, data = self.locales["it_IT"]
+
+            class NewLanguage(LocaleFileTests):
+                locales = dict(self.locales, xx_XX=(raw, dict(data, **dict(dutch, **words))))
+
+            result = unittest.TestResult()
+            with mock.patch.dict(TRIGGER_WORDS, {"xx_XX": term}):
+                NewLanguage("test_trigger_words_have_one_name_per_language").run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        for term in ("triggerwoorden", "Triggerwoorden"):
+            with self.subTest(term=term):
+                self.assertEqual(failures(term), 0)
+                # Another name in a single text is still caught.
+                self.assertEqual(failures(term, **{
+                    "Add trigger words to prompt": "Activeringswoorden aan prompt toevoegen"}), 1)
 
     def test_a_new_language_may_use_its_own_words(self):
         # A contributor's language is in no table here: its words for "copy"
