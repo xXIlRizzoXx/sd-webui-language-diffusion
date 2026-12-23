@@ -228,23 +228,90 @@ class LocaleFileTests(unittest.TestCase):
     def test_error_box_messages_name_the_translated_controls(self):
         # The type of the error stays as it is: it is what people search for.
         prefix = "AssertionError: "
+        types = {"AssertionError": 34, "BufferError": 1, "Exception": 1, "ModuleNotFoundError": 1, "NansException": 4,
+                 "RuntimeError": 1, "ValueError": 1}
         names = {
             'Failed to "Resize by" because no input image is provided': ("Resize by",),
             '"Preserve Aspect Ratio" does not support "Resize by"': ("Preserve Aspect Ratio", "Resize by"),
             '"Only masked" does not support "Resize by"': ("Only masked", "Resize by"),
         }
         for code, (_, data) in self.locales.items():
-            keys = [k for k in data if k.startswith(prefix)]
-            with self.subTest(locale=code):
-                self.assertEqual(len(keys), 8)
-            for key in keys:
-                with self.subTest(locale=code, key=key):
-                    self.assertTrue(data[key].startswith(prefix), data[key])
+            for name, count in types.items():
+                keys = [k for k in data if k.startswith(name + ": ")]
+                with self.subTest(locale=code, type=name):
+                    self.assertEqual(len(keys), count)
+                for key in keys:
+                    with self.subTest(locale=code, key=key):
+                        self.assertTrue(data[key].startswith(name + ": "), data[key])
             for key, controls in names.items():
                 with self.subTest(locale=code, key=key, controls=controls):
                     self.assertIn(prefix + key, data)
                     quoted = re.findall(r'"([^"]*)"', data[prefix + key])
                     self.assertEqual(sorted(quoted), sorted(data[c] for c in controls))
+
+    def test_model_loading_errors_keep_the_name_of_the_missing_module(self):
+        # Forge Neo: what to pick in "VAE / Text Encoder".
+        for code, (_, data) in self.locales.items():
+            for name in ("VAE", "CLIP", "T5", "Qwen3", "Qwen 2.5", "Qwen3.5", "Gemma2"):
+                with self.subTest(locale=code, name=name):
+                    self.assertRegex(data["AssertionError: You do not have %s state dict!" % name],
+                                     r"(?i)(?<![\w.])%s(?![\d.])" % re.escape(name))
+            with self.subTest(locale=code):
+                self.assertRegex(data["RuntimeError: PiD does not support txt2img"], "PiD.*txt2img")
+
+    def test_train_tab_errors_name_the_translated_fields(self):
+        for code, (_, data) in self.locales.items():
+            for label, messages in {
+                "Dataset directory": ("Dataset directory is empty", "Dataset directory doesn't exist"),
+                "Log directory": ("Log directory is empty",),
+                "Max steps": ("Max steps is empty or 0", "Max steps must be positive"),
+                "Gradient accumulation steps": ("Gradient accumulation step must be integer",
+                                                "Gradient accumulation step must be positive"),
+            }.items():
+                for message in messages:
+                    with self.subTest(locale=code, message=message):
+                        self.assertIn(data[label].lower(), data["AssertionError: " + message].lower())
+            # Shown as it is by A1111, whose source misses the "f" of the f-string.
+            for message in ("Save {name} must be integer", "Save {name} must be positive or 0"):
+                with self.subTest(locale=code, message=message):
+                    self.assertNotIn("{", data["AssertionError: " + message])
+
+    def test_long_a1111_errors_keep_the_setting_the_arguments_and_the_example(self):
+        for code, (_, data) in self.locales.items():
+            nans = [k for k in data if k.startswith("NansException: ")]
+            self.assertEqual(len(nans), 4)
+            for key in nans:
+                with self.subTest(locale=code, key=key[:60], length=len(key)):
+                    self.assertEqual(sorted(re.findall(r"--[a-z-]+", data[key])), sorted(re.findall(r"--[a-z-]+", key)))
+                    self.assertIn("NaN", data[key][len("NansException: "):])
+                    self.assertIn("VAE" if "VAE" in key else "Unet", data[key])
+                    # The row to look for, under the name it has in Settings.
+                    upcast = "Upcast cross attention layer to float32"
+                    self.assertEqual(re.findall(r'"([^"]*)"', data[key]), [data[upcast]] if upcast in key else [])
+                    self.assertEqual(data["Settings"] + " > Stable Diffusion" in data[key], upcast in key)
+            with self.subTest(locale=code):
+                schedule = next(k for k in data if k.startswith("Exception: "))
+                self.assertEqual(re.findall(r'"([^"]*)"', data[schedule]), re.findall(r'"([^"]*)"', schedule))
+                self.assertEqual(sorted(re.findall(r"\d[\de.-]*\d", data[schedule])),
+                                 sorted(re.findall(r"\d[\de.-]*\d", schedule)))
+            for name in ("inpainting", "instruct-pix2pix"):
+                with self.subTest(locale=code, name=name):
+                    text = data["Error merging checkpoints: When merging %s model with a normal one, A must be the %s"
+                                " model." % (name, name)]
+                    self.assertEqual(text.count(name), 2)
+                    self.assertRegex(text, r"(?<![A-Za-z])A(?![A-Za-z])")
+
+    def test_prompt_placeholders_name_the_translated_buttons(self):
+        # In these languages the verb of the button is also the one of the
+        # sentence; others conjugate it ("Salta", "per saltare").
+        for code in ("de_DE", "es_ES", "fr_FR"):
+            data = self.locales[code][1]
+            keys = [k for k in data if "Ctrl+Enter to" in k and "Esc to" in k]
+            self.assertEqual(len(keys), 4)
+            for key in keys:
+                for button in ("Skip", "Interrupt"):
+                    with self.subTest(locale=code, key=key[:30], button=button):
+                        self.assertIn(data[button].lower(), data[key].lower())
 
     def test_send_to_settings_name_the_translated_buttons(self):
         # The part of "Send to txt2img" around the destination, where each
@@ -631,6 +698,49 @@ class LocaleFileTests(unittest.TestCase):
             for key in keys:
                 with self.subTest(locale=code, key=key[:45]):
                     self.assertIn("token merging", data[key].lower())
+
+    def test_token_merging_ratio_has_one_name(self):
+        # Rows next to each other in Settings, and the help line below them.
+        for code, (name, other_name) in {"es_ES": ("ratio", "proporción"), "ru_RU": ("коэффициент", "соотношени")}.items():
+            data = self.locales[code][1]
+            keys = [k for k in data if "token merging ratio" in k.lower() or "overrides base ratio" in k]
+            self.assertGreaterEqual(len(keys), 10)
+            for key in keys:
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(name, data[key].lower())
+                    self.assertNotIn(other_name, data[key].lower())
+
+    def test_german_gamepad_repeat_period_is_not_called_a_rate(self):
+        # The number is a pause in ms: a higher one scrolls more slowly.
+        for key in ("[Lightbox]: gamepad repeat period", "Full page image viewer: gamepad repeat period"):
+            with self.subTest(key=key):
+                self.assertIn("Wiederholintervall", self.locales["de_DE"][1][key])
+                self.assertNotIn("rate", self.locales["de_DE"][1][key].lower())
+
+    def test_grid_stays_english_in_german_spanish_and_portuguese(self):
+        # "Rasterbilder" are bitmap images, not the grid of the gallery.
+        for code in ("de_DE", "es_ES", "pt_BR"):
+            data = self.locales[code][1]
+            keys = [k for k in data if re.search(r"(?i)\bgrids?\b", k)]
+            self.assertGreaterEqual(len(keys), 42)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertIn("grid", data[key].lower())
+
+    def test_italian_canvas_has_one_name(self):
+        data = self.locales["it_IT"][1]
+        for key in ("Generate Canvas", "0 for Blank Canvas"):
+            with self.subTest(key=key):
+                self.assertIn("canvas", data[key].lower())
+        self.assertEqual([k for k, v in data.items() if re.search(r"(?i)\btel[ae]\b", v)], [])
+
+    def test_autodetect_and_spellcheck_are_translated(self):
+        for code, (_, data) in self.locales.items():
+            for key, word in (("(-1 for autodetect; 0 for the same as batch size)", "autodetect"),
+                              ("-1 for autodetect; 0 for the same as batch size", "autodetect"),
+                              ("Disable auto-correct / spellcheck for prompt fields", "spellcheck")):
+                with self.subTest(locale=code, key=key):
+                    self.assertNotRegex(data[key], r"(?i)(?<![a-z])%s(?![a-z])" % word)
 
     def test_portuguese_threshold_is_not_called_a_limit(self):
         # "limite" is the word for "limit": "Limite de Cache" read as the

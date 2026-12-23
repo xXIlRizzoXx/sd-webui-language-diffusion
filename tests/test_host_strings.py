@@ -692,6 +692,7 @@ NESTED_TITLE_KEYS = NESTED_TITLE_KEYS_BOTH + NESTED_TITLE_KEYS_FORGE + NESTED_TI
 # Core UI keys that the host builds at runtime from parts, so the source
 # check looks for each part instead of the whole text.
 A1111_EMPHASIS_HELP = next(k for k in CORE_UI_A1111 if k.startswith("(makes it possible to make model to pay"))
+A1111_LEARNING_RATE_ERROR = next(k for k in CORE_UI_A1111 if k.startswith("Exception: Invalid learning rate schedule."))
 RUNTIME_BUILT_PARTS = {
     "V1 - original v1": ['f"{self.name} - {self.label}"', 'name = "V1"', 'label = "original v1"'],
     "sdp - scaled dot product": ['f"{self.name} - {self.label}"', 'name = "sdp"', 'label = "scaled dot product"'],
@@ -737,7 +738,45 @@ RUNTIME_BUILT_PARTS = {
         ("assert resize_mode < 4", '"Preserve Aspect Ratio" does not support "Resize by"'),
         ("assert not inpaint_full_res", '"Only masked" does not support "Resize by"'),
         ("assert len(gallery) > 0", "No image to upscale"),
-        ("assert image", "Can't scale by because no image is selected"))},
+        ("assert image", "Can't scale by because no image is selected"),
+        ("assert isinstance(batch_size, int)", "Batch size must be integer"),
+        ("assert batch_size > 0", "Batch size must be positive"),
+        ("assert isinstance(create_image_every, int)", "Create image must be integer"),
+        ("assert create_image_every >= 0", "Create image must be positive or 0"),
+        ("assert os.path.isdir(data_root)", "Dataset directory doesn't exist"),
+        ("assert data_root", "Dataset directory is empty"),
+        ("assert isinstance(gradient_step, int)", "Gradient accumulation step must be integer"),
+        ("assert gradient_step > 0", "Gradient accumulation step must be positive"),
+        ("assert learn_rate", "Learning rate is empty or 0"),
+        ("assert log_directory", "Log directory is empty"),
+        ("assert steps", "Max steps is empty or 0"),
+        ("assert steps > 0", "Max steps must be positive"),
+        ("assert template_filename", "Prompt template file not selected"),
+        ("assert isinstance(save_model_every, int)", "Save {name} must be integer"),
+        ("assert save_model_every >= 0", "Save {name} must be positive or 0"),
+        ("assert not shared.cmd_opts.lowvram", "Training models with lowvram is not possible"),
+        ("assert not shared.cmd_opts.lowvram", "Training models with lowvram not possible"))},
+    **{"AssertionError: %s not selected" % name: ['assert model_name, f"{name} not selected"', 'name="%s")' % name,
+                                                  "{type(e).__name__}: {e}"] for name in ("embedding", "hypernetwork")},
+    # Forge Neo writes the errors of a generation in modules_forge/main_thread.py.
+    **{"AssertionError: You do not have %s state dict!" % name: [
+        'len(state_dict) > 16, "You do not have %s state dict!"' % name, 'last_exception = f"{type(e).__name__}: {e}"']
+       for name in ("CLIP", "Gemma2", "Qwen 2.5", "Qwen3", "Qwen3.5", "T5", "VAE")},
+    **{"%s: %s" % (error, message): ['raise %s("%s")' % (error, message), 'last_exception = f"{type(e).__name__}: {e}"']
+       for error, message in (("BufferError", "Failed to load model..."),
+                              ("ModuleNotFoundError", "Failed to recognize model..."),
+                              ("RuntimeError", "PiD does not support txt2img"),
+                              ("ValueError", "Failed to find available model..."))},
+    # A1111, Checkpoint Merger: no type of the error here.
+    **{"Error merging checkpoints: " + message: ['f"Error merging checkpoints: {e}"', 'raise RuntimeError("%s")' % message]
+       for message in ("When merging %s model with a normal one, A must be the %s model." % (name, name)
+                       for name in ("inpainting", "instruct-pix2pix"))},
+    A1111_LEARNING_RATE_ERROR: ["raise Exception('%s')" % A1111_LEARNING_RATE_ERROR[len("Exception: "):],
+                                "{type(e).__name__}: {e}"],
+    # A1111: devices.py puts the message together from two or three sentences.
+    **{key: ["raise NansException(message)", "{type(e).__name__}: {e}"] + [
+        json.dumps(part) for part in re.split(r"(?= This could | Use --disable)", key[len("NansException: "):])]
+       for key in CORE_UI_A1111 if key.startswith("NansException: ")},
 }
 
 
@@ -967,7 +1006,7 @@ def _core_ui_blob(root):
     """Every .py / .js / .html file of the host UI plus the Gradio front-end
     bundles, as written and with HTML entities and indentation undone."""
     parts = []
-    for sub in ("modules", "modules_forge", "scripts", "extensions-builtin", "javascript", "html"):
+    for sub in ("backend", "modules", "modules_forge", "scripts", "extensions-builtin", "javascript", "html"):
         for dirpath, dirnames, filenames in os.walk(os.path.join(root, sub)):
             dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__", "tests")]
             parts += [_read(os.path.join(dirpath, n)) for n in filenames if n.endswith((".py", ".js", ".html"))]
