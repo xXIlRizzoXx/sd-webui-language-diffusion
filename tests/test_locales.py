@@ -188,6 +188,11 @@ class LocaleFileTests(unittest.TestCase):
             ("Additional Generation Info", "Generation Info"),
             ("When using the [✨] button, lock the Batch Count and Batch Size to 1 regardless of the UI values", "Batch Count"),
             ("When using the [✨] button, lock the Batch Count and Batch Size to 1 regardless of the UI values", "Batch Size"),
+            ("Grid row count; use -1 for autodetect and 0 for it to be same as batch size", "Batch size", "batch size"),
+            ("(-1 for autodetect; 0 for the same as batch size)", "Batch size", "batch size"),
+            ("-1 for autodetect; 0 for the same as batch size", "Batch size", "batch size"),
+            ("Do not make DPM++ SDE deterministic across different batch sizes.", "Batch size", "batch size"),
+            ("Do not make DPM++ SDE deterministic across different batch sizes.", "Batch size", "batch sizes"),
             # A1111: the tooltip of "Denoising strength" and the note of
             # Outpainting mk2 are plain text. Names alone in a <b> are left
             # out: localization.js translates that node by itself.
@@ -219,6 +224,27 @@ class LocaleFileTests(unittest.TestCase):
             for key in keys:
                 with self.subTest(locale=code, key=key[35:]):
                     self.assertEqual(re.findall(r'"([^"]*)"', data[key]), [data["Only masked"]])
+
+    def test_error_box_messages_name_the_translated_controls(self):
+        # The type of the error stays as it is: it is what people search for.
+        prefix = "AssertionError: "
+        names = {
+            'Failed to "Resize by" because no input image is provided': ("Resize by",),
+            '"Preserve Aspect Ratio" does not support "Resize by"': ("Preserve Aspect Ratio", "Resize by"),
+            '"Only masked" does not support "Resize by"': ("Only masked", "Resize by"),
+        }
+        for code, (_, data) in self.locales.items():
+            keys = [k for k in data if k.startswith(prefix)]
+            with self.subTest(locale=code):
+                self.assertEqual(len(keys), 8)
+            for key in keys:
+                with self.subTest(locale=code, key=key):
+                    self.assertTrue(data[key].startswith(prefix), data[key])
+            for key, controls in names.items():
+                with self.subTest(locale=code, key=key, controls=controls):
+                    self.assertIn(prefix + key, data)
+                    quoted = re.findall(r'"([^"]*)"', data[prefix + key])
+                    self.assertEqual(sorted(quoted), sorted(data[c] for c in controls))
 
     def test_send_to_settings_name_the_translated_buttons(self):
         # The part of "Send to txt2img" around the destination, where each
@@ -561,6 +587,61 @@ class LocaleFileTests(unittest.TestCase):
         self.assertEqual([k for k, v in zh.items() if "选项卡" in v], [])
         for key in ("UI tab order", "Hidden UI tabs"):
             self.assertIn("标签页", zh[key])
+
+    def test_italian_spanish_and_polish_tab_has_one_name(self):
+        # Some of these settings are next to each other, and the Settings
+        # search box only finds the rows with the typed word.
+        keys = [k for k in self.locales["it_IT"][1] if re.search(r"(?i)\btabs?\b", k)]
+        self.assertGreater(len(keys), 130)
+        for code in ("it_IT", "es_ES"):
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertNotRegex(self.locales[code][1][key], r"(?i)\btabs?\b")
+        # Polish: "karta" is also a model card of the Extra Networks, so only
+        # the tabs of that page are called "zakładka".
+        pl = self.locales["pl_PL"][1]
+        extra_networks = [k for k in keys if k.lower() == "extra networks tab order" or "tab names" in k]
+        self.assertEqual(len(extra_networks), 5)
+        for key in keys:
+            with self.subTest(locale="pl_PL", key=key[:45]):
+                if key in extra_networks:
+                    self.assertIn("zakład", pl[key].lower())
+                    self.assertNotIn("kart", pl[key].lower())
+                else:
+                    self.assertNotIn("zakład", pl[key].lower())
+
+    def test_postprocessing_has_one_name_per_language(self):
+        # The title of the Settings page and its rows.
+        names = {"ja_JP": ("後処理", "ポストプロセ"), "pl_PL": ("przetwarzani[ea] końcow", "postproces"),
+                 "es_ES": ("postprocesado", "post-procesado")}
+        for code, (name, other_name) in names.items():
+            data = self.locales[code][1]
+            keys = [k for k in data if "postprocessing" in k.lower()]
+            self.assertEqual(len(keys), 8)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertRegex(data[key].lower(), name)
+                    self.assertNotIn(other_name, data[key].lower())
+
+    def test_token_merging_stays_english(self):
+        # Three A1111 settings in a row are about it.
+        for code, (_, data) in self.locales.items():
+            keys = [k for k in data if "token merging" in k.lower()]
+            self.assertGreaterEqual(len(keys), 12)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertIn("token merging", data[key].lower())
+
+    def test_portuguese_threshold_is_not_called_a_limit(self):
+        # "limite" is the word for "limit": "Limite de Cache" read as the
+        # maximum size of the cache.
+        pt = self.locales["pt_BR"][1]
+        keys = [k for k in pt if "threshold" in k.lower()]
+        self.assertGreaterEqual(len(keys), 35)
+        for key in keys:
+            with self.subTest(key=key[:45]):
+                self.assertIn("limiar", pt[key].lower())
+                self.assertNotIn("limite", pt[key].lower())
 
     def test_prompt_styles_have_one_name_per_language(self):
         # Tags, folder names and the name of an extension stay as they are.
@@ -1172,6 +1253,19 @@ class LocaleFileTests(unittest.TestCase):
         self.assertNotRegex(text, "번[짐지]")
         self.assertIn("타 버리", text)
         self.assertIn("v-pred checkpoint", text)
+
+    def test_korean_iterated_seed_is_not_called_repeated(self):
+        # "Prompts from file or textbox" raises the seed after each line; 반복
+        # next to "seed" reads as the same seed again, the box below this one.
+        text = self.locales["ko_KR"][1]["Iterate seed every line"]
+        self.assertNotIn("반복", text)
+        self.assertIn("증가", text)
+
+    def test_japanese_copy_source_and_destination_are_nouns(self):
+        # コピー元 / コピー先 take の; を needs a verb after it.
+        for key, value in self.locales["ja_JP"][1].items():
+            with self.subTest(key=key[:45]):
+                self.assertNotRegex(value, "をコピー[元先]")
 
     def test_russian_opacity_is_not_called_transparency(self):
         # прозрачность is the opposite of opacity: the viewer's sliders go

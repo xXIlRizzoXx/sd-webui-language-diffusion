@@ -727,6 +727,17 @@ RUNTIME_BUILT_PARTS = {
     "Shown Tags": ['label=("Hidden" if m == "hide" else "Shown") + " Tags"'],
     # The only item of the Markdown list of A1111's img2img alternative test.
     "<code>CFG Scale</code> should be 2 or lower.": ["* `CFG Scale` should be 2 or lower."],
+    # The red error box: call_queue.py writes the type of the error before the
+    # message of the assert. The hosts do not use the same quotes.
+    **{"AssertionError: " + message: [condition + ", ", message, "{type(e).__name__}: {e}"] for condition, message in (
+        ("assert image", "image not selected"),
+        ("assert input_dir", "input directory not selected"),
+        ("assert url", "No URL specified"),
+        ("assert image", 'Failed to "Resize by" because no input image is provided'),
+        ("assert resize_mode < 4", '"Preserve Aspect Ratio" does not support "Resize by"'),
+        ("assert not inpaint_full_res", '"Only masked" does not support "Resize by"'),
+        ("assert len(gallery) > 0", "No image to upscale"),
+        ("assert image", "Can't scale by because no image is selected"))},
 }
 
 
