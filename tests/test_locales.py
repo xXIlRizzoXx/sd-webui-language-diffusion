@@ -476,6 +476,36 @@ class LocaleFileTests(unittest.TestCase):
                     found = re.findall(r"(?<![\w/])%s(?!\w)" % re.escape(data["Off"]), data[key])
                     self.assertGreaterEqual(len(found), len(re.findall(r"\bOff\b", key)), data[key])
 
+    def test_adetailer_bbox_size_hints_name_the_translated_choices(self):
+        # Settings > ADetailer, "Try to match inpainting size to bounding box
+        # size": Off and 1 megapixel were translated, the two choices in the
+        # middle were not. The short hint belongs to older ADetailer versions.
+        for code in sorted(UNDECLINED_NAMES):
+            data = self.locales[code][1]
+            strict = re.split(r"[ (（]", data["Strict (SDXL only)"])[0]
+            with self.subTest(locale=code, key="choices"):
+                self.assertNotEqual(data["Free"], "Free")
+                # French spells it like English.
+                (self.assertEqual if code == "fr_FR" else self.assertNotEqual)(strict, "Strict")
+            hints = [k for k in data if k.startswith("(Strict is for SDXL only, ")]
+            self.assertEqual(len(hints), 2)
+            for key in hints:
+                for name in (strict, data["Free"]):
+                    with self.subTest(locale=code, key=len(key), choice=name):
+                        self.assertRegex(data[key], r"(?<!\w)%s(?!\w)" % re.escape(name))
+
+    def test_script_menu_has_one_name(self):
+        # The menu at the bottom of txt2img and img2img, and the ADetailer hint
+        # that names it. Italian, Spanish, French and Portuguese say "script".
+        for code in sorted(UNDECLINED_NAMES):
+            data = self.locales[code][1]
+            (hint,) = [v for k, v in data.items() if k.startswith("(Adds the picture with the detection boxes of every")]
+            with self.subTest(locale=code):
+                self.assertRegex(hint, r"(?<!\w)%s(?!\w)" % re.escape(data["Script"]))
+                if code not in ("it_IT", "es_ES", "fr_FR", "pt_BR"):
+                    self.assertNotEqual(data["Script"], "Script")
+                    self.assertNotIn("script", hint.lower())
+
     def test_loopback_curve_tooltip_keeps_the_english_choice_names_too(self):
         # A1111's Loopback menu: the open list shows the translated choices,
         # the closed box (an <input>, Gradio 3.41) the English one.
