@@ -1099,8 +1099,9 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertNotEqual(data["Token Merging - No Random"], "Token Merging - No Random")
                 if code in UNDECLINED_NAMES:
                     self.assertNotIn("no random", data["Token Merging - No Random"].lower())
-            # European languages keep "Upscale" and the settings page in English.
-            if data["Upscale"] != "Upscale":
+            # These translate "Upscale", so the settings page too. The others may
+            # keep "Upscaling" in English, whatever they do with "Upscale".
+            if code in ("zh_CN", "ja_JP", "ko_KR"):
                 with self.subTest(locale=code, key="Upscaling"):
                     self.assertNotEqual(data["Upscaling"], "Upscaling")
 
@@ -2199,6 +2200,27 @@ class LocaleFileTests(unittest.TestCase):
         ):
             with self.subTest(test=test, still="checked"):
                 self.assertGreater(failures(test, "xx_XX", words), 0)
+
+    def test_a_new_language_may_keep_upscaling_in_english(self):
+        # Dutch translates the verb ("Upscalen") and uses "Upscaling" as its own
+        # noun; German could do the same.
+        def failures(code, words):
+            raw, data = self.locales["it_IT" if code == "xx_XX" else code]
+
+            class OtherLocales(LocaleFileTests):
+                locales = dict(self.locales, **{code: (raw, dict(data, **words))})
+
+            result = unittest.TestResult()
+            OtherLocales("test_common_words_of_settings_are_translated").run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        for code, verb in (("xx_XX", "Upscalen"), ("de_DE", "Hochskalieren")):
+            with self.subTest(locale=code):
+                self.assertEqual(failures(code, {"Upscale": verb, "Upscaling": "Upscaling"}), 0)
+        for code in ("zh_CN", "ja_JP", "ko_KR"):
+            with self.subTest(locale=code):
+                self.assertEqual(failures(code, {"Upscaling": "Upscaling"}), 1)
 
     def test_a_new_language_may_attach_its_article_to_preprocessor(self):
         # Danish: "preprocessoren" is "the preprocessor", with the name kept in
