@@ -271,6 +271,8 @@ class LocaleFileTests(unittest.TestCase):
                                      r"(?i)(?<![\w.])%s(?![\d.])" % re.escape(name))
             with self.subTest(locale=code):
                 self.assertRegex(data["RuntimeError: PiD does not support txt2img"], "PiD.*txt2img")
+                self.assertRegex(data["SystemError: Nunchaku T5XXL does not support CPU!"],
+                                 "^SystemError: .*Nunchaku T5XXL.*CPU")
 
     def test_train_tab_errors_name_the_translated_fields(self):
         for code, (_, data) in self.locales.items():
@@ -1305,6 +1307,27 @@ class LocaleFileTests(unittest.TestCase):
         self.assertIn("修复", zh["Move the model to CPU after restoration"])
         self.assertNotIn("恢复", zh["Move the model to CPU after restoration"])
         self.assertIn("隐藏目录中的", zh["Show the Extra Networks in hidden directories"])
+
+    def test_chinese_denoising_tooltip_says_how_much_is_ignored(self):
+        # "How little respect": a high value keeps less of the image, not more.
+        zh = self.locales["zh_CN"][1]
+        text, = [value for key, value in zh.items() if key.startswith("Determines how little respect")]
+        first = text.split("。")[0]
+        self.assertIn("忽略", first)
+        self.assertNotIn("保留", first)
+
+    def test_chinese_token_wrap_help_speaks_of_room(self):
+        # The text moves on when the chunk has no room for it (放不下), not
+        # when it does not suit the chunk (不适合). Same option on both hosts.
+        zh = self.locales["zh_CN"][1]
+        forge = ("for prompts shorter than the threshold, move them to the next chunk of 75 tokens "
+                 "if they do not fit inside the current chunk")
+        a1111 = ("in tokens - for texts shorter than specified, if they don't fit into 75 token limit, "
+                 "move them to the next 75 token chunk")
+        for key in (forge, "(%s)" % forge, "(%s)" % a1111):
+            with self.subTest(key=key):
+                self.assertRegex(zh[key], "放不[下进]")
+                self.assertNotIn("不适合", zh[key])
 
     def test_adetailer_denoising_is_named_like_the_main_slider(self):
         # Both sliders are on the page, and both names in the X/Y/Z menu.

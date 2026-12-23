@@ -421,6 +421,7 @@
     "BufferError: Failed to load model...": "BufferError: 모델을 로드하지 못했습니다...",
     "ModuleNotFoundError: Failed to recognize model...": "ModuleNotFoundError: 모델을 인식하지 못했습니다...",
     "RuntimeError: PiD does not support txt2img": "RuntimeError: PiD는 txt2img를 지원하지 않습니다",
+    "SystemError: Nunchaku T5XXL does not support CPU!": "SystemError: Nunchaku T5XXL은 CPU를 지원하지 않습니다!",
     "ValueError: Failed to find available model...": "ValueError: 사용 가능한 모델을 찾지 못했습니다...",
     "AssertionError: Batch size must be integer": "AssertionError: 배치 크기는 정수여야 합니다",
     "AssertionError: Batch size must be positive": "AssertionError: 배치 크기는 양수여야 합니다",

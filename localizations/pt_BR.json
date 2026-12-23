@@ -421,6 +421,7 @@
     "BufferError: Failed to load model...": "BufferError: não foi possível carregar o modelo...",
     "ModuleNotFoundError: Failed to recognize model...": "ModuleNotFoundError: não foi possível reconhecer o modelo...",
     "RuntimeError: PiD does not support txt2img": "RuntimeError: PiD não é compatível com txt2img",
+    "SystemError: Nunchaku T5XXL does not support CPU!": "SystemError: Nunchaku T5XXL não é compatível com a CPU!",
     "ValueError: Failed to find available model...": "ValueError: nenhum modelo disponível encontrado...",
     "AssertionError: Batch size must be integer": "AssertionError: o tamanho do batch deve ser um número inteiro",
     "AssertionError: Batch size must be positive": "AssertionError: o tamanho do batch deve ser positivo",

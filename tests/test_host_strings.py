@@ -790,6 +790,7 @@ RUNTIME_BUILT_PARTS = {
        for error, message in (("BufferError", "Failed to load model..."),
                               ("ModuleNotFoundError", "Failed to recognize model..."),
                               ("RuntimeError", "PiD does not support txt2img"),
+                              ("SystemError", "Nunchaku T5XXL does not support CPU!"),
                               ("ValueError", "Failed to find available model..."))},
     # Checkpoint Merger: no type of the error here.
     **{"Error: Keys Mismatch between %s..." % names: ['raise SystemError("Keys Mismatch between %s...")' % names,
