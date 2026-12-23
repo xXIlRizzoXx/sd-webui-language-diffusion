@@ -1459,5 +1459,23 @@ class LocaleFileTests(unittest.TestCase):
             with self.subTest(key="very " + size):
                 self.assertEqual(ko["very " + size], "매우 " + ko[size])
 
+    def test_korean_only_choice_of_search_negative_prompt_names_the_prompt(self):
+        # Image Browser's "Search negative prompt" (No / Yes / Only): "Only"
+        # looks in the negative prompt alone, it is not an exact-value search.
+        # 만 is a particle and needs a noun before it.
+        ko = self.locales["ko_KR"][1]
+        self.assertEqual(ko["Only"], ko["Negative prompt"] + "만")
+        self.assertIn(ko["Negative prompt"], ko["Search negative prompt"])
+
+    def test_russian_guidance_is_not_called_a_guide_rail(self):
+        # направляющая is a rail or a guide line; "guidance" stays in English
+        # like in the reference extensions' "Ref guidance end".
+        ru = self.locales["ru_RU"][1]
+        self.assertEqual(ru["ControlNet guidance start"], "Начало guidance ControlNet")
+        self.assertEqual(ru["ControlNet guidance end"], "Окончание guidance ControlNet")
+        for key, value in ru.items():
+            with self.subTest(key=key[:45]):
+                self.assertNotIn("направляющ", value.lower())
+
 if __name__ == "__main__":
     unittest.main()
