@@ -1095,7 +1095,10 @@ is hugely useful.
    Some help texts quote the name of a control: search the file for the
    old translation and update them too.
 4. Save the file.
-5. In Forge, click **Reload UI** (no need to restart the process).
+5. If you edited a copy kept elsewhere, copy the file over the one in
+   `extensions/sd-webui-language-diffusion/localizations/` of your WebUI,
+   which reads only that one. Then click **Reload UI** (no need to
+   restart the process).
 6. Verify your change.
 7. Open a Pull Request against this repository.
 
@@ -1130,6 +1133,10 @@ stays consistent across locales:
   `{batch_count}`, etc. must remain unchanged and in the same position
   inside the string. Reordering them or removing them breaks the
   runtime string formatting.
+  Exception: in the two AUTOMATIC1111 errors `Save {name} must be …` the
+  WebUI never fills in `{name}` and shows the braces as they are. Leave
+  `{name}` out of the translation and say what is saved instead (the
+  interval for saving copies).
 
 - **Preserve emoji and special characters.** Symbols like `↙️`, `📂`,
   `✨`, `⚠️`, `▶`, `⏸` must be kept where they appear.

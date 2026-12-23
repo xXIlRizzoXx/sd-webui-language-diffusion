@@ -276,7 +276,23 @@ class LocaleFileTests(unittest.TestCase):
             # Shown as it is by A1111, whose source misses the "f" of the f-string.
             for message in ("Save {name} must be integer", "Save {name} must be positive or 0"):
                 with self.subTest(locale=code, message=message):
-                    self.assertNotIn("{", data["AssertionError: " + message])
+                    self.assertNotIn("{", data["AssertionError: " + message],
+                                     "A1111 never fills in {name}: say what is saved instead")
+
+    def test_a_placeholder_kept_in_the_save_errors_gets_a_hint(self):
+        # The guides ask to keep placeholders: the failure must say why not here.
+        raw, data = self.locales["it_IT"]
+        keys = [k for k in data if "Save {name}" in k]
+
+        class NewLanguage(LocaleFileTests):
+            locales = {"xx_XX": (raw, dict(data, **{key: key for key in keys}))}
+
+        result = unittest.TestResult()
+        NewLanguage("test_train_tab_errors_name_the_translated_fields").run(result)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(len(result.failures), len(keys))
+        for _, text in result.failures:
+            self.assertIn("A1111 never fills in {name}", text.strip().splitlines()[-1])
 
     def test_long_a1111_errors_keep_the_setting_the_arguments_and_the_example(self):
         for code, (_, data) in self.locales.items():

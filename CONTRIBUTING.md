@@ -81,9 +81,11 @@ your edit changes that figure, update it and commit `README.md` too.
 
 ### 3. Test locally (optional but recommended)
 
-If you have Forge with the extension installed, just click
-**Reload UI** in the WebUI — the new value is picked up
-immediately. No process restart needed for JSON-only changes.
+If you have Forge with the extension installed, copy the edited file
+over the one in `extensions/sd-webui-language-diffusion/localizations/`
+of your WebUI (it does not read a clone kept elsewhere), then click
+**Reload UI** — the new value is picked up immediately. No process
+restart needed for JSON-only changes.
 
 ### 4. Commit and push
 
@@ -211,7 +213,11 @@ These must remain **byte-identical** to the English source:
   (`"Variational autoencoder"`, `"red/green/blue"`). The title of a
   `<span>` is not: it lists model names.
 - Format placeholders: `%s`, `%d`, `%.2f`, `{prompt}`, `{batch_count}`,
-  `{seed}`, etc. — same names, same order
+  `{seed}`, etc. — same names, same order.
+  Exception: in the two AUTOMATIC1111 errors `Save {name} must be …` the
+  WebUI never fills in `{name}` and shows the braces as they are. Leave
+  `{name}` out of the translation and say what is saved instead (the
+  interval for saving copies).
 - Emoji: `↙️`, `📂`, `✨`, `⚠️`, `▶`, `⏸`, `🔄`, etc.
 
 ### Match the upstream tone

@@ -850,6 +850,45 @@ class DocsExampleKeysTests(unittest.TestCase):
                 # Only <abbr>: the <span> tooltips list model names.
                 self.assertIn("title of a `<span>`", text)
 
+    def test_placeholder_rules_name_the_messages_that_drop_them(self):
+        # Placeholders stay as in the English source, except in the messages
+        # whose braces A1111 never fills in: a guide without the exception
+        # sends its reader against test_locales.py.
+        dropped = set()
+        for path in LOCALE_FILES:
+            with open(path, encoding="utf-8") as f:
+                for key, value in json.load(f).items():
+                    if set(re.findall(r"\{\w+\}", key)) - set(re.findall(r"\{\w+\}", value)):
+                        dropped.add(key)
+        self.assertTrue(dropped)
+        readme = _read(README)
+        start = readme.index("- **Preserve format specifiers.**")
+        guide = _read(os.path.join(REPO, "CONTRIBUTING.md"))
+        placeholders = guide.index("- Format placeholders:")
+        rules = {
+            "README.md": readme[start:readme.index("\n- **", start)],
+            "CONTRIBUTING.md": guide[placeholders:guide.index("\n- ", placeholders)],
+        }
+        for name, text in rules.items():
+            text = _flat(text)
+            named = re.findall(r"`([^`]+) …`", text)
+            with self.subTest(doc=name):
+                self.assertIn("Exception:", text)
+                # Exactly those messages: the others must keep their placeholders.
+                self.assertEqual({k for k in dropped if not any(n in k for n in named)}, set())
+                self.assertEqual([n for n in named if not any(n in k for k in dropped)], [])
+
+    def test_edited_file_is_copied_where_the_webui_reads_it(self):
+        # The WebUI reads the installed extension only: after an edit in a
+        # clone kept elsewhere, "Reload UI" alone still shows the old text.
+        for doc, heading in (("CONTRIBUTING.md", "### 3. Test locally"),
+                             ("README.md", "#### B. Fix a single string yourself")):
+            with self.subTest(doc=doc):
+                section = _flat(_section(_read(os.path.join(REPO, doc)), heading))
+                self.assertIn("**Reload UI**", section)
+                before = section[:section.index("**Reload UI**")]
+                self.assertRegex(before, "copy .*`extensions/sd-webui-language-diffusion/localizations/`")
+
     def test_edit_examples_cover_every_host_spelling(self):
         # Forge Neo says "Sampling Method", AUTOMATIC1111 "Sampling method":
         # an edit example must change every spelling, or one host shows no change.
