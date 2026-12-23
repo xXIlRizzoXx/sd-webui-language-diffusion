@@ -1092,6 +1092,8 @@ is hugely useful.
    - "Generate": "Generate",
    + "Generate": "Genera",
    ```
+   Some help texts quote the name of a control: search the file for the
+   old translation and update them too.
 4. Save the file.
 5. In Forge, click **Reload UI** (no need to restart the process).
 6. Verify your change.

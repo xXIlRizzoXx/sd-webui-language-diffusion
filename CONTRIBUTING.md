@@ -60,6 +60,10 @@ Some labels are spelled differently on the two WebUIs and have one
 key each: Forge Neo shows "Sampling Method", AUTOMATIC1111 "Sampling
 method". Change both keys together, or one WebUI keeps the old text.
 
+Some help texts and notes quote the name of a control. Search the file
+for the old translation and update those texts too, or they name a
+control that is no longer on the page.
+
 Example diff:
 ```diff
 - "Sampling Method": "Metodo di Sampling",
@@ -67,7 +71,13 @@ Example diff:
 ...
 - "Sampling method": "Metodo di Sampling",
 + "Sampling method": "Metodo di campionamento",
+...
+- "Override `Sampling method` to Euler?(this method is built for it)": "Forzare `Metodo di Sampling` su Euler? (questo metodo è fatto per lui)",
++ "Override `Sampling method` to Euler?(this method is built for it)": "Forzare `Metodo di campionamento` su Euler? (questo metodo è fatto per lui)",
 ```
+
+The README lists the size of every locale file, rounded to the KB. If
+your edit changes that figure, update it and commit `README.md` too.
 
 ### 3. Test locally (optional but recommended)
 

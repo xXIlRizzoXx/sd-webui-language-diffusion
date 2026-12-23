@@ -854,6 +854,35 @@ class DocsExampleKeysTests(unittest.TestCase):
             with self.subTest(title=title):
                 self.assertIn('titles["%s"]' % title, patch)
 
+    def test_edit_example_leaves_no_text_with_the_old_name(self):
+        # Help texts and notes quote the name of a control: an example that
+        # renames only the control leaves them naming one that is gone.
+        with open(os.path.join(REPO, "localizations", "it_IT.json"), encoding="utf-8") as f:
+            it = json.load(f)
+        text = _read(os.path.join(REPO, "CONTRIBUTING.md"))
+        diffs = "\n".join(re.findall(r"```diff\n(.*?)```", text, re.DOTALL))
+        old, new = (dict(re.findall(r'^%s\s*"([^"]+)": "([^"]+)",?$' % sign, diffs, re.MULTILINE))
+                    for sign in (r"-", r"\+"))
+        self.assertTrue(old)
+        self.assertEqual(set(old), set(new))
+        for key, value in old.items():
+            with self.subTest(key=key):
+                # Or the new value: whoever follows the example must pass too.
+                self.assertIn(it.get(key), (value, new[key]))
+        # Case-sensitive: "Hires sampling method" is another label.
+        edited = dict(it, **new)
+        for name in sorted(set(old.values())):
+            with self.subTest(name=name):
+                self.assertEqual([k for k, v in edited.items() if name in v], [])
+        # Both guides tell to look for those texts.
+        readme = _read(README)
+        for doc, section in (("CONTRIBUTING.md", _section(text, "### 2. Edit the JSON")),
+                             ("README.md", _section(readme, "#### B. Fix a single string yourself"))):
+            with self.subTest(doc=doc):
+                self.assertIn("quote the name of a control", _flat(section))
+        # A longer value can move the rounded size listed in the README.
+        self.assertIn("size of every locale file", _flat(_section(text, "### 2. Edit the JSON")))
+
 
 if __name__ == "__main__":
     unittest.main()
