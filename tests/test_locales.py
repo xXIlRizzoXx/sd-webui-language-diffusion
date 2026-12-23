@@ -643,6 +643,16 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertIn("limiar", pt[key].lower())
                 self.assertNotIn("limite", pt[key].lower())
 
+    def test_portuguese_tab_order_settings_speak_of_several_tabs(self):
+        # Both settings sort a list of tabs; "da Aba Extra Networks" reads as
+        # the place of that single tab, which is what "UI tab order" sets.
+        data = self.locales["pt_BR"][1]
+        for name, keys in (("Extra Networks", ("Extra Networks Tab Order", "Extra networks tab order")),
+                           ("UI", ("UI Tab Order", "UI tab order"))):
+            for key in keys:
+                with self.subTest(key=key):
+                    self.assertRegex(data[key], r"^Ordem das Abas d[ae] " + name + "$")
+
     def test_prompt_styles_have_one_name_per_language(self):
         # Tags, folder names and the name of an extension stay as they are.
         # "style" is also a French and a Polish word: those two are left out, and
