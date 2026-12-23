@@ -25,7 +25,9 @@ TRIGGER_WORDS = {"it_IT": "parole trigger", "es_ES": "palabras trigger", "fr_FR"
                  "ru_RU": "триггерные слова", "ko_KR": "트리거 단어", "pl_PL": "słowa trigger"}
 # The languages that write the name of a control inside a sentence as the
 # control shows it. Not a list of every language: a new one may decline the
-# names ("Шкала CFG", "шкалу CFG") and needs no entry here.
+# names ("Шкала CFG", "шкалу CFG") and needs no entry here. The words that must
+# not stay in English are looked for in these languages only, too: a new one may
+# really use them ("i-detect" in Filipino).
 UNDECLINED_NAMES = {"it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR", "ru_RU", "ko_KR", "pl_PL"}
 # "Masked content" choices that a language really spells like English.
 MASKED_CONTENT_SAME = {("es_ES", "original"), ("pt_BR", "original")}
@@ -132,7 +134,9 @@ class LocaleFileTests(unittest.TestCase):
         for code, (_, data) in self.locales.items():
             for key in ("Use separate noise multiplier", "Noise multiplier for img2img"):
                 with self.subTest(locale=code, key=key):
-                    self.assertNotIn("noise multiplier", data[key].lower())
+                    self.assertNotEqual(data[key], key)
+                    if code in UNDECLINED_NAMES:
+                        self.assertNotIn("noise multiplier", data[key].lower())
             with self.subTest(locale=code, key="Noise multiplier for img2img"):
                 self.assertEqual(data["Noise multiplier for img2img"].lower(),
                                  data["Noise Multiplier for img2img"].lower())
@@ -350,7 +354,11 @@ class LocaleFileTests(unittest.TestCase):
                     self.assertNotEqual(data.get(key, key), key)
             for key, names in merger.items():
                 with self.subTest(locale=code, key=key, names=names):
-                    self.assertEqual(re.findall(r"(?<![A-Za-zÀ-ž])[A-C](?![A-Za-zÀ-ž])", data.get(key, "")), names)
+                    found = re.findall(r"(?<![A-Za-zÀ-ž])[A-C](?![A-Za-zÀ-ž])", data.get(key, ""))
+                    if code in UNDECLINED_NAMES:
+                        self.assertEqual(found, names)
+                    else:  # Hungarian: "A" is also the article.
+                        self.assertLessEqual(set(names), set(found))
             with self.subTest(locale=code, key=divisible, figure="0.25"):
                 self.assertRegex(data.get(divisible, ""), r"%s.*(?<![\d.])0\.25(?!\d)" % re.escape(data["Inpaint"]))
             with self.subTest(locale=code, key=uni_pc, setting="UniPC order"):
@@ -1022,12 +1030,18 @@ class LocaleFileTests(unittest.TestCase):
             # Forge and A1111 spell the same check box in two ways.
             with self.subTest(locale=code, key="Profile Memory"):
                 self.assertEqual(data["Profile Memory"].lower(), data["Profile memory"].lower())
-                self.assertNotRegex(data["Profile Memory"], r"(?i)(?<![a-z])(profile|memory)(?![a-z])")
+                self.assertNotEqual(data["Profile Memory"], "Profile Memory")
+                if code in UNDECLINED_NAMES:
+                    self.assertNotRegex(data["Profile Memory"], r"(?i)(?<![a-z])(profile|memory)(?![a-z])")
             with self.subTest(locale=code, key="Profile Filename"):
                 self.assertEqual(data["Profile Filename"].lower(), data["Profile filename"].lower())
-                self.assertNotRegex(data["Profile Filename"], r"(?i)(?<![a-z])(profile|filename)(?![a-z])")
+                self.assertNotEqual(data["Profile Filename"], "Profile Filename")
+                if code in UNDECLINED_NAMES:
+                    self.assertNotRegex(data["Profile Filename"], r"(?i)(?<![a-z])(profile|filename)(?![a-z])")
             with self.subTest(locale=code, key="Token Merging - No Random"):
-                self.assertNotIn("no random", data["Token Merging - No Random"].lower())
+                self.assertNotEqual(data["Token Merging - No Random"], "Token Merging - No Random")
+                if code in UNDECLINED_NAMES:
+                    self.assertNotIn("no random", data["Token Merging - No Random"].lower())
             # European languages keep "Upscale" and the settings page in English.
             if data["Upscale"] != "Upscale":
                 with self.subTest(locale=code, key="Upscaling"):
@@ -1086,7 +1100,9 @@ class LocaleFileTests(unittest.TestCase):
                               ("-1 for autodetect; 0 for the same as batch size", "autodetect"),
                               ("Disable auto-correct / spellcheck for prompt fields", "spellcheck")):
                 with self.subTest(locale=code, key=key):
-                    self.assertNotRegex(data[key], r"(?i)(?<![a-z])%s(?![a-z])" % word)
+                    self.assertNotEqual(data[key], key)
+                    if code in UNDECLINED_NAMES:
+                        self.assertNotRegex(data[key], r"(?i)(?<![a-z])%s(?![a-z])" % word)
 
     def test_common_words_of_help_lines_are_translated(self):
         # Their twins of the other host, or the name of the tab, always were.
@@ -1103,7 +1119,9 @@ class LocaleFileTests(unittest.TestCase):
                     continue  # German: the same word.
                 for key in keys:
                     with self.subTest(locale=code, key=key[:45], word=word):
-                        self.assertNotRegex(data[key], r"(?i)(?<![a-z])%s(?![a-z])" % word)
+                        self.assertNotEqual(data[key], key)
+                        if code in UNDECLINED_NAMES:
+                            self.assertNotRegex(data[key], r"(?i)(?<![a-z])%s(?![a-z])" % word)
         for code in ("ja_JP", "ko_KR"):
             for key in ("(do both positive and negative denoising in the same batch ; increase speed & VRAM usage)",
                         "append to positive prompt along with Lora",
@@ -1129,7 +1147,9 @@ class LocaleFileTests(unittest.TestCase):
             for key in ("[SDXL] High Aesthetic Score", "[SDXL] Low Aesthetic Score",
                         "SDXL high aesthetic score", "SDXL low aesthetic score"):
                 with self.subTest(locale=code, key=key):
-                    self.assertNotIn("aesthetic score", data[key].lower())
+                    self.assertNotEqual(data[key], key)
+                    if code in UNDECLINED_NAMES:
+                        self.assertNotIn("aesthetic score", data[key].lower())
 
     def test_large_image_copy_is_saved_when_a_limit_is_exceeded(self):
         # Forge Neo: the English text says the opposite of what the code does,
@@ -1266,7 +1286,9 @@ class LocaleFileTests(unittest.TestCase):
         for code, (_, data) in self.locales.items():
             value = data["Delete 0-entries from exif cache"]
             with self.subTest(locale=code):
-                self.assertNotIn("entries", value.lower())
+                self.assertNotEqual(value, "Delete 0-entries from exif cache")
+                if code in UNDECLINED_NAMES:
+                    self.assertNotIn("entries", value.lower())
                 self.assertIn("0", value)
                 self.assertIn(words.get(code, ""), value)
 
@@ -1623,10 +1645,11 @@ class LocaleFileTests(unittest.TestCase):
                 if code in UNDECLINED_NAMES:
                     self.assertIn(data["ADetailer detector"].replace("ADetailer", "").strip().lower(), value)
                 self.assertIn(data["Confidence"].lower(), value)
-                self.assertNotRegex(value, r"(?<![a-z])(?:detect|confidence)(?![a-z])")
-                # "classes" is also the French and the Portuguese word.
-                if "classes" not in data["Process classes sequentially"].lower():
-                    self.assertNotRegex(value, r"(?<![a-z])classes(?![a-z])")
+                if code in UNDECLINED_NAMES:
+                    self.assertNotRegex(value, r"(?<![a-z])(?:detect|confidence)(?![a-z])")
+                    # "classes" is also the French and the Portuguese word.
+                    if "classes" not in data["Process classes sequentially"].lower():
+                        self.assertNotRegex(value, r"(?<![a-z])classes(?![a-z])")
 
     def test_run_adetailer_tooltip_names_the_translated_detector(self):
         # The tooltip of the button (ADetailer's button-tooltips.js) and the
@@ -1641,7 +1664,7 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, value=value[:45]):
                     if code in UNDECLINED_NAMES:
                         self.assertIn(data["ADetailer detector"].replace("ADetailer", "").strip().lower(), value)
-                    self.assertNotRegex(value, r"(?<![a-z])detect(?![a-z])")
+                        self.assertNotRegex(value, r"(?<![a-z])detect(?![a-z])")
 
     def test_portuguese_run_adetailer_tooltip_speaks_of_a_pass(self):
         # "passo" is a step ("Passo de Resolução"); the guide of the same panel
@@ -2027,13 +2050,53 @@ class LocaleFileTests(unittest.TestCase):
              dict({k: '"Gönder" düğmeleri kullanılırken bilgileri gönder' for k in send_to},
                   **{"Send to txt2img": "txt2img'e gönder"})),
         )
+        # Hungarian: "A" is also the article. Filipino: "i-" makes a verb of an
+        # English word, and many English nouns are its own words too.
+        profile = "I-profile ang memory"
+        keys_test = "test_short_fixed_errors_are_translated_and_keep_names_and_figures"
+        words_test = "test_common_words_of_settings_are_translated"
+        help_test = "test_common_words_of_help_lines_are_translated"
+        cases += (
+            (keys_test, {"Error: Keys Mismatch between A & B...": "Hiba: A kulcsok nem egyeznek A és B között..."}),
+            (keys_test, {"Error: Keys Mismatch between B & C...": "Hiba: A kulcsok nem egyeznek B és C között..."}),
+            (words_test, {"Profile Memory": profile, "Profile memory": profile}),
+            (words_test, {"Profile Filename": "Filename ng profile", "Profile filename": "Filename ng profile"}),
+            (words_test, {"Token Merging - No Random": "Token Merging - Walang random (no random)"}),
+            ("test_autodetect_and_spellcheck_are_translated",
+             {"-1 for autodetect; 0 for the same as batch size": "-1 para i-autodetect; 0 para katulad ng batch size"}),
+            ("test_autodetect_and_spellcheck_are_translated",
+             {"Disable auto-correct / spellcheck for prompt fields": "I-disable ang auto-correct / spellcheck ng prompt"}),
+            # Together: "training" is also a German word.
+            (help_test, {"produce a tileable image": "gumawa ng tileable na larawan",
+                         "e.g. training output directory": "hal. output directory ng training"}),
+            (help_test, {"Show gradio deprecation warnings in console": "Ipakita ang mga deprecation warning ng gradio"}),
+            ("test_dropdown_top_and_aesthetic_score_are_translated",
+             {"SDXL high aesthetic score": "Mataas na aesthetic score ng SDXL"}),
+            ("test_noise_multiplier_is_translated_in_adetailer_keys",
+             {"Use separate noise multiplier": "Gumamit ng hiwalay na noise multiplier"}),
+            ("test_image_browser_zero_entries_button_is_translated",
+             {"Delete 0-entries from exif cache": "I-delete ang mga 0-entries sa exif cache"}),
+            ("test_detection_preview_guide_names_the_translated_controls",
+             {"Confidence": "Antas ng confidence", guide: "Pindutin para i-detect (classes, NOT, antas ng confidence)."}),
+            ("test_run_adetailer_tooltip_names_the_translated_detector",
+             {run_tip: "Patakbuhin ang buong ADetailer (i-detect at i-inpaint) sa larawan."}),
+        )
         for test, words in cases:
             with self.subTest(test=test, words=len(words)):
                 self.assertEqual(failures(test, "xx_XX", words), 0)
             for code in ("it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR", "ru_RU", "ko_KR", "pl_PL"):
                 with self.subTest(test=test, words=len(words), locale=code):
                     self.assertGreater(failures(test, code, words), 0)
-        # What stays English in every language is still checked in a new one.
+        # What stays English in every language is still checked in a new one, and
+        # so is a text that is not translated at all.
+        english = (
+            (words_test, "Token Merging - No Random"),
+            ("test_autodetect_and_spellcheck_are_translated", "-1 for autodetect; 0 for the same as batch size"),
+            (help_test, "produce a tileable image"),
+            ("test_dropdown_top_and_aesthetic_score_are_translated", "SDXL high aesthetic score"),
+            ("test_noise_multiplier_is_translated_in_adetailer_keys", "Use separate noise multiplier"),
+            ("test_image_browser_zero_entries_button_is_translated", "Delete 0-entries from exif cache"),
+        )
         for test, words in (
             (cases[0][0], {"CFG scale": "Шкала CFG", "Image CFG Scale": "Шкала зображення"}),
             (cases[1][0], {denoising: "(0 = вимкнено (типово); має бути меншою за denoising strength)"}),
@@ -2043,6 +2106,10 @@ class LocaleFileTests(unittest.TestCase):
             (cases[8][0], {uni_pc: "AssertionError: Järjestyksen on oltava < sampling steps"}),
             (cases[9][0], dict(cases[9][1], **{send_to[0]: '"Send to" düğmeleri kullanılırken bilgileri gönder'})),
             (cases[9][0], dict(cases[9][1], **{send_to[0]: "Düğmeler kullanılırken bilgileri gönder"})),
+            (keys_test, {"Error: Keys Mismatch between A & B...": "Hiba: A kulcsok nem egyeznek..."}),
+            (words_test, {"Profile Memory": profile}),
+            (words_test, {k: k for k in ("Profile Filename", "Profile filename")}),
+            *((test, {key: key}) for test, key in english),
         ):
             with self.subTest(test=test, still="checked"):
                 self.assertGreater(failures(test, "xx_XX", words), 0)

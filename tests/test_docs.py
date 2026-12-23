@@ -47,6 +47,11 @@ NUMBER_WORDS = {
     "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
 }
 
+# A sentence that states how many languages there are: "all 10 languages".
+LOCALE_COUNT = re.compile(
+    r"\b(\w+)\s+(?:complete\s+)?(?:JSON files|languages|locales|locale dictionaries"
+    r"|files live)\b", re.IGNORECASE)
+
 
 def _read(path):
     with open(path, encoding="utf-8") as f:
@@ -81,11 +86,10 @@ class ReadmeFiguresTests(unittest.TestCase):
                 cls.keys |= set(json.load(f))
 
     def test_locale_counts_match_the_locale_files(self):
-        pattern = re.compile(
-            r"\b(\w+)\s+(?:complete\s+)?(?:JSON files|languages|locales|locale dictionaries"
-            r"|files live)\b", re.IGNORECASE)
+        # The rows of the release table tell the past: their counts stay.
+        current = _flat(re.sub(r"^\| v\d.*$", "", self.readme, flags=re.MULTILINE))
         found = []
-        for match in pattern.finditer(self.flat):
+        for match in LOCALE_COUNT.finditer(current):
             word = match.group(1).lower()
             number = int(word) if word.isdigit() else NUMBER_WORDS.get(word)
             if number is not None:
@@ -94,6 +98,38 @@ class ReadmeFiguresTests(unittest.TestCase):
         for phrase, number in found:
             with self.subTest(phrase=phrase):
                 self.assertEqual(number, len(LOCALE_FILES))
+
+    def test_a_new_language_leaves_the_release_history_alone(self):
+        # One more language changes the counts of today, not the row of a
+        # release that shipped with the languages of its day.
+        n = len(LOCALE_FILES)
+        history = _section(self.readme, "## Releases")
+        self.assertRegex(history, r"(?m)^\| v2\.3\.0 .* in all 10 languages")
+
+        def failures(text):
+            class NewLanguageReadme(ReadmeFiguresTests):
+                readme = text
+                flat = _flat(text)
+
+            result = unittest.TestResult()
+            with mock.patch(__name__ + ".LOCALE_FILES", LOCALE_FILES + ["xxx_XX.json"]):
+                NewLanguageReadme("test_locale_counts_match_the_locale_files").run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        def counted(match):
+            word = match.group(1).lower()
+            if word not in (str(n), *(w for w, number in NUMBER_WORDS.items() if number == n)):
+                return match.group(0)
+            return match.group(0).replace(match.group(1), str(n + 1), 1)
+
+        before, after = self.readme.split(history)
+        parts = [LOCALE_COUNT.sub(counted, part) for part in (before, after)]
+        self.assertEqual(failures(history.join(parts)), 0)
+        # Every count of today left as it was is still reported.
+        stale = sum(counted(m) != m.group(0) for part in (before, after) for m in LOCALE_COUNT.finditer(part))
+        self.assertGreater(stale, 5)
+        self.assertEqual(failures(self.readme), stale)
 
     def test_no_locale_count_escapes_the_check(self):
         # The test above reads a number only before the words it knows. These

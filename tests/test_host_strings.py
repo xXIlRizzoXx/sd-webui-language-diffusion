@@ -22,7 +22,7 @@ import unittest
 from unittest import mock
 
 from _host import HOST_ROOT
-from test_locales import load_locales
+from test_locales import UNDECLINED_NAMES, load_locales
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 
@@ -1323,10 +1323,28 @@ class HostStringKeyTests(unittest.TestCase):
         self.assertTranslated(FORGE_SINCE_DECEMBER)
         for code, data in sorted(self.locales.items()):
             with self.subTest(locale=code):
-                # The same word in French only.
-                self.assertEqual(data["Architecture"] == "Architecture", code == "fr_FR")
+                # The same word in French only, among the languages shipped today.
+                if code in UNDECLINED_NAMES:
+                    self.assertEqual(data["Architecture"] == "Architecture", code == "fr_FR")
                 # One radio: "Off" already means closed in some languages.
                 self.assertEqual(len({data[k] for k in ("Off", "Closed", "Opened")}), 3)
+
+    def test_a_new_language_may_spell_architecture_like_english(self):
+        # Canadian French, say: SAME_AS_ENGLISH allows the word, and the check
+        # on the languages shipped today does not look at the others.
+        def failures(code, value):
+            class OtherLocales(HostStringKeyTests):
+                locales = {code: dict(self.locales["it_IT" if code == "xx_XX" else code], Architecture=value)}
+
+            result = unittest.TestResult()
+            OtherLocales("test_forge_strings_added_since_december_are_keys").run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        self.assertEqual(failures("xx_XX", "Architecture"), 0)
+        self.assertEqual(failures("xx_XX", "Architettura"), 0)
+        self.assertEqual(failures("it_IT", "Architecture"), 1)
+        self.assertEqual(failures("fr_FR", "Structure"), 1)
 
     def test_preset_editor_relabelled_checkbox_stays_translated(self):
         self.assertTranslated(["Display Shift Slider"] + PRESET_EDITOR_SLIDER_LABELS)
