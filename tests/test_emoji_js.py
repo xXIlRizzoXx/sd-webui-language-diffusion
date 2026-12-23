@@ -58,10 +58,10 @@ def load_locale(code):
 
 @unittest.skipUnless(NODE, "node not found (set LD_NODE): emoji text script tests skipped")
 class EmojiTextScriptTests(unittest.TestCase):
-    def simulate(self, locale, emoji="none", patch=PATCH_JS):
+    def simulate(self, locale, emoji="none", patch=PATCH_JS, host=None):
         target = locale if locale is None or os.path.isabs(locale) else os.path.join(LOCALE_DIR, locale + ".json")
         proc = subprocess.run(
-            [NODE, SIM_JS, patch, target or "none", host_script(), emoji],
+            [NODE, SIM_JS, patch, target or "none", host or host_script(), emoji],
             capture_output=True, text=True, encoding="utf-8", timeout=120,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -91,6 +91,39 @@ class EmojiTextScriptTests(unittest.TestCase):
                 # Reported again: nothing is written twice.
                 again = steps["again"]
                 self.assertEqual(dict(again, step=None, rounds=None), dict(late, step=None, rounds=None))
+
+    def test_text_in_an_editable_area_is_never_translated(self):
+        # AUTOMATIC1111's "Custom code" script (--allow-code): the code editor
+        # puts every word in its own span and reads the page back, so a
+        # translated "None" or "or" changed the code sent to Python.
+        for code in locale_codes():
+            with self.subTest(locale=code):
+                loc = load_locale(code)
+                steps = self.simulate(code)
+                for name, step in (("codeWord", "loaded"), ("codeEmoji", "loaded"), ("lateCodeWord", "late"),
+                                   ("lateCodeEmoji", "late"), ("typedWord", "late"), ("typedText", "late"),
+                                   ("cell", "late")):
+                    self.assertEqual(steps[step][name], "🎲 Set [gacha]" if name.endswith("Emoji") else "None", name)
+                    self.assertEqual(steps["inPlace"]["writes"][name], 0, name)
+                # The same word anywhere else, also in a part of the editor
+                # the user cannot type in, is still translated.
+                self.assertEqual(steps["loaded"]["plain"], loc["None"])
+                self.assertEqual(steps["loaded"]["codeWidget"], loc["None"])
+                self.assertEqual(steps["late"]["lateCodeWidget"], loc["None"])
+
+    def test_loads_without_the_host_function(self):
+        # A host whose localization.js has no canBeTranslated: the script must
+        # still load and translate the emoji texts.
+        tmp = tempfile.mkdtemp(prefix="ld-nohost-")
+        try:
+            path = os.path.join(tmp, "localization.js")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("var ignore_ids_for_localization = {};\n")
+            done = self.simulate("it_IT", host=path)["loaded"]
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        self.assertEqual(done["setGacha"], load_locale("it_IT")["🎲 Set [gacha]"])
+        self.assertEqual(done["codeEmoji"], "🎲 Set [gacha]")
 
     def test_booru_tip_names_the_button_as_drawn(self):
         # The translated Booru tip (third part) names the translated button: the

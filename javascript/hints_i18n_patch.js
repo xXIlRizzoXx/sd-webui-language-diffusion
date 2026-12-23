@@ -437,10 +437,16 @@
 // sees it and the button went back to English. A MutationObserver on
 // gradioApp(), limited to text changes, translates such a text when it is
 // exactly a key, under the host's rules (no emoji, no number, never in a
-// script, style or textarea, nor in the menus the host leaves alone) and
-// never in an editable area (a code editor line the user types). A text that
-// is a translation is never translated again: the change caused by this
+// script, style or textarea, nor in the menus the host leaves alone). A text
+// that is a translation is never translated again: the change caused by this
 // script's own write, or by localization.js, is left alone.
+//
+// No text is ever translated in an editable area, neither here nor by
+// localization.js: it is what the user types, not a label. AUTOMATIC1111's
+// "Custom code" script (--allow-code) has a code editor that puts every word
+// in its own span and reads the page back, so a translated "None" or "steps"
+// changed the code sent to Python. localization.js has no such rule: its
+// canBeTranslated is wrapped at script load, before it walks the page.
 
 (function () {
     "use strict";
@@ -468,10 +474,24 @@
         return cache.ok ? d : null;
     }
 
+    // In a code editor or an editable cell. The attribute, not
+    // isContentEditable: it does not depend on the area being shown.
+    function editable(node) {
+        var area = node.parentElement && node.parentElement.closest("[contenteditable]");
+        return !!area && area.getAttribute("contenteditable") !== "false";
+    }
+
+    if (typeof canBeTranslated === "function") {
+        var hostRule = canBeTranslated;
+        canBeTranslated = function (node, text) {
+            return hostRule(node, text) && !editable(node);
+        };
+    }
+
     // The host's own rules, but for the emoji.
     function allowed(node) {
         var parent = node.parentElement;
-        if (!parent) return false;
+        if (!parent || editable(node)) return false;
         var type = parent.nodeName;
         if (type === "SCRIPT" || type === "STYLE" || type === "TEXTAREA") return false;
         if ((type === "OPTION" || type === "SPAN") && typeof ignore_ids_for_localization !== "undefined") {
@@ -518,7 +538,7 @@
         if (re_num.test(key) || re_emoji.test(key)) return;
         var tl = loc[key];
         if (typeof tl !== "string" || !tl || tl === key || has.call(loc, tl)) return;
-        if (!allowed(node) || node.parentElement.isContentEditable) return;
+        if (!allowed(node)) return;
         // Already shown ("Model:" -> "Model: "): writing it again would
         // queue the same change forever.
         if (node.textContent === tl) return;

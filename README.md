@@ -761,6 +761,9 @@ it does not invent a new system. The flow is:
    changes, such as Booru Tags Gacha's `Check sites` / `Checking…`) adds no
    node, so `localization.js` never sees it: the same file watches such
    text changes and translates the new text when it is exactly a key.
+   Text in an editable area (the code editor of AUTOMATIC1111's `Custom
+   code` script) is what the user types: the same file keeps
+   `localization.js` from translating it.
 
 That's the entire system: the dictionaries and scripts above, plus the
 startup script described under
@@ -1035,10 +1038,15 @@ Ultimate), finds nothing left to do. The same part also watches, with a
 `MutationObserver` on `gradioApp()` limited to text changes, the texts
 Gradio rewrites in place (a button whose value the server changes, such
 as Booru Tags Gacha's `Check sites` / `Checking…`): the new text gets its
-translation under the same rules, never in an editable area, and a text
-that is already a translation, or already shows it (`Model:` translated as
-the same word plus a space), is left alone, so its own writes and
-`localization.js`'s never loop.
+translation under the same rules, and a text that is already a translation,
+or already shows it (`Model:` translated as the same word plus a space), is
+left alone, so its own writes and `localization.js`'s never loop.
+
+No text is translated in an editable area (`contenteditable`), such as the
+code editor of AUTOMATIC1111's `Custom code` script (`--allow-code`): that
+editor reads the page back, so a translated `None` or `steps` would change
+the code that runs. `localization.js` has no such rule, so the fourth part
+wraps its `canBeTranslated` function at script load.
 
 `aria-label` is left alone, as `localization.js` does. It adds no Gradio
 event listener and does nothing when no language is selected.

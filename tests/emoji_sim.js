@@ -19,10 +19,13 @@ const HOST_STUB = `
 var ignore_ids_for_localization = { txt2img_styles: "OPTION" };
 var re_emoji = /[\\p{Extended_Pictographic}\\u{1F3FB}-\\u{1F3FF}\\u{1F9B0}-\\u{1F9B3}]/u;
 function hasLocalization() { return window.localization && Object.keys(window.localization).length > 0; }
+function canBeTranslated(node, text) {
+    if (!text || !node.parentElement || /^(SCRIPT|STYLE|TEXTAREA)$/.test(node.parentElement.nodeName)) return false;
+    return !/^[.\\d]+$/.test(text) && !re_emoji.test(text);
+}
 function processTextNode(node) {
     var text = node.textContent.trim();
-    if (!text || !node.parentElement || /^(SCRIPT|STYLE|TEXTAREA)$/.test(node.parentElement.nodeName)) return;
-    if (/^[.\\d]+$/.test(text) || re_emoji.test(text)) return;
+    if (!canBeTranslated(node, text)) return;
     if (localization[text] !== undefined) node.textContent = localization[text];
 }
 function processNode(node) {
@@ -148,7 +151,9 @@ class El {
     setAttribute(n, v) {
         this.attrs[n] = String(v);
     }
-    closest() {
+    closest(sel) {
+        const hit = matcher(sel);
+        for (let e = this; e; e = e.parentElement) if (hit(e)) return e;
         return null;
     }
     appendChild(child, quiet) {
@@ -264,8 +269,9 @@ const text = (name, value) => (t[name] = new Text(value));
 // Present at load: Booru Tags Gacha's buttons and checkbox label, Settings
 // labels with an emoji in them, a plain label, emoji text that is no key,
 // a prompt box and a style menu entry (never translated by the host), a
-// number, a text that is no key in the shipped files, and a code editor line
-// (contenteditable).
+// number, a text that is no key in the shipped files, a code editor line
+// (contenteditable), and a code editor that puts every word in its own span
+// (AUTOMATIC1111's "Custom code" script), with a widget the user cannot edit.
 const booru = new El("DIV", {}, [
     new El("BUTTON", {}, [text("setGacha", "🎲 Set [gacha]")]),
     new El("BUTTON", {}, [text("replace", "🔄 Replace Prompt")]),
@@ -286,10 +292,20 @@ const settings = new El("DIV", {}, [
 const prompt = new El("TEXTAREA", {}, [text("prompt", "🎲 Set [gacha]")]);
 const styles = new El("DIV", { id: "txt2img_styles" }, [new El("SELECT", {}, [new El("OPTION", {}, [text("style", "⭐ Favorite")])])]);
 const editor = new El("DIV", { contenteditable: "true" }, [new El("DIV", {}, [text("editable", "my line")])]);
+const codeEditor = (prefix) =>
+    new El("DIV", { contenteditable: "true" }, [
+        new El("DIV", {}, [
+            new El("SPAN", {}, [text(prefix + "Word", "None")]),
+            new El("SPAN", {}, [text(prefix + "Emoji", "🎲 Set [gacha]")]),
+            new El("SPAN", { contenteditable: "false" }, [text(prefix + "Widget", "None")]),
+        ]),
+    ]);
+const code = codeEditor("code");
+const plain = new El("SPAN", {}, [text("plain", "None")]);
 // A row of a LoRA's metadata table: a key whose translation may be the key
 // itself plus a space.
 const meta = new El("TABLE", {}, [new El("TR", {}, [new El("TH", {}, [text("model", "Model:")])])]);
-[booru, settings, prompt, styles, editor, meta].forEach((b) => app.appendChild(b, true));
+[booru, settings, prompt, styles, editor, code, plain, meta].forEach((b) => app.appendChild(b, true));
 
 function snapshot(step, extra) {
     const out = { step };
@@ -311,6 +327,15 @@ const late = new El("DIV", {}, [
 ]);
 app.appendChild(late);
 rounds = flush();
+// The code editor of a script the user has just opened, then a line and a
+// lone text node added while typing.
+app.appendChild(codeEditor("lateCode"));
+rounds = Math.max(rounds, flush());
+code.appendChild(new El("DIV", {}, [new El("SPAN", {}, [text("typedWord", "None")])]));
+code.children[0].children[0].appendChild(text("typedText", "None"));
+// An editable table cell: the text sits in the editable element itself.
+app.appendChild(new El("TD", { contenteditable: "" }, [text("cell", "None")]));
+rounds = Math.max(rounds, flush());
 // A text node added on its own (Gradio rewriting a label).
 const lone = text("lone", "🔄 Replace Prompt");
 booru.children[1].appendChild(lone);
@@ -320,7 +345,7 @@ snapshot("late", { rounds });
 // Step 3: everything reported again: nothing is written twice. The metadata
 // row is left out: there the host itself writes "Model: " again (it trims to
 // its key).
-pending.push({ type: "childList", target: app, addedNodes: [booru, settings, prompt, styles, late] });
+pending.push({ type: "childList", target: app, addedNodes: [booru, settings, prompt, styles, code, late] });
 rounds = flush();
 snapshot("again", { rounds });
 

@@ -86,6 +86,11 @@ class El {
         if (name === "title") writes.set(this, (writes.get(this) || 0) + 1);
         pending.push({ type: "attributes", attributeName: name, target: this, addedNodes: [] });
     }
+    closest(sel) {
+        if (sel !== "[contenteditable]") throw new Error("unsupported selector " + sel);
+        for (let e = this; e; e = e.parentElement) if ("contenteditable" in e.attrs) return e;
+        return null;
+    }
     appendChild(child, quiet) {
         if (child.parentElement) {
             const sib = child.parentElement.childNodes;
