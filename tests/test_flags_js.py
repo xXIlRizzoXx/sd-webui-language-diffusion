@@ -122,6 +122,13 @@ class LanguagePickerScriptTests(unittest.TestCase):
         self.assertEqual(steps["picked"]["reloads"], 1)
         self.assertEqual(steps["picked"]["indicator"], "it")
 
+    def test_unknown_locale_of_the_simulation_is_no_real_language(self):
+        # The simulation needs a locale the picker does not know. A real code
+        # would break these tests the day that language is added.
+        with open(SIM_JS, encoding="utf-8") as f:
+            codes = set(re.findall(r"\b[a-z]{2,3}_[A-Z]{2}\b", f.read()))
+        self.assertEqual(codes - _locale_codes(), {"xx_XX"})
+
     def test_settings_page_instance_does_not_reload_before_apply(self):
         # Not pinned: the setting is on the Settings page, where a pick is
         # saved only by "Apply settings". Flags still apply there.
@@ -149,8 +156,8 @@ class LanguagePickerScriptTests(unittest.TestCase):
         # ("English" through the UI translation); the raw codes stay the
         # stored values, which Gradio 3 reads on click and the poller compares.
         steps = self.simulate("gradio3")
-        names = ["✓|Inglese", "✓|Italiano", "✓|Deutsch", "✓|zh_TW"]
-        values = ["None", "it_IT", "de_DE", "zh_TW"]
+        names = ["✓|Inglese", "✓|Italiano", "✓|Deutsch", "✓|xx_XX"]
+        values = ["None", "it_IT", "de_DE", "xx_XX"]
         self.assertEqual(steps["opened"]["optionLabels"], names)
         self.assertEqual(steps["opened"]["optionValues"], values)
         self.assertEqual(steps["opened"]["optionFlags"], ["flag", "flag", "flag", "-"])
@@ -242,7 +249,7 @@ class LanguagePickerScriptTests(unittest.TestCase):
     def assert_decorated(self, gradio, step):
         self.assertEqual(step["optionFlags"], ["flag", "flag", "flag", "-"] if gradio == "gradio3" else ["flag"] * 3)
         if gradio == "gradio3":
-            self.assertEqual(step["optionLabels"], ["✓|Inglese", "✓|Italiano", "✓|Deutsch", "✓|zh_TW"])
+            self.assertEqual(step["optionLabels"], ["✓|Inglese", "✓|Italiano", "✓|Deutsch", "✓|xx_XX"])
         self.assertEqual(step["reloads"], 0)
 
     def test_list_reopened_from_the_keyboard_gets_names_and_flags(self):

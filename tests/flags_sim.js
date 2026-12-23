@@ -130,18 +130,19 @@ const block = new El("div", { id: "setting_localization" });
 const wrap = block.appendChild(new El("div", { class: "wrap" }));
 let input;
 // Value the input shows when the script binds.
-const initial = { "thirdparty-from": "zh_TW", "mount-click": "", "missing-locale": "", "missing-locale-enter": "", tooltip: gradio === "gradio3" ? "None" : "Inglese" }[scenario];
+const initial = { "thirdparty-from": "xx_XX", "mount-click": "", "missing-locale": "", "missing-locale-enter": "", tooltip: gradio === "gradio3" ? "None" : "Inglese" }[scenario];
 const firstValue = initial === undefined ? "it_IT" : initial;
 const choiceNodes = [];
 // A fresh option list as Svelte builds it whenever the list opens.
 // Gradio 3.41: option text = check mark span + bare text nodes " ",
-// choice, " " (core localization.js may translate "None"; "zh_TW" stands
-// for a locale of another extension that LD does not know).
+// choice, " " (core localization.js may translate "None"; "xx_XX" stands
+// for a locale of another extension that LD does not know: no real code, so
+// it never meets a shipped one).
 // Gradio 4.40: (label, value) tuples show labels.
 function makeList(noneText, nodes, attrs) {
     const list = new El("ul", Object.assign({ class: "options" }, attrs || {}));
     if (gradio === "gradio3") {
-        [["None", noneText], ["it_IT", "it_IT"], ["de_DE", "de_DE"], ["zh_TW", "zh_TW"]].forEach(([v, t]) => {
+        [["None", noneText], ["it_IT", "it_IT"], ["de_DE", "de_DE"], ["xx_XX", "xx_XX"]].forEach(([v, t]) => {
             const li = list.appendChild(new El("li", { class: "item", role: "button", "data-value": v, "aria-label": v }));
             li.appendChild(new El("span", { class: "inner-item" }, "✓"));
             [" ", t, " "].forEach((x, i) => {
@@ -395,13 +396,13 @@ if (scenario === "missing-locale" || scenario === "missing-locale-enter") {
     tick();
     report("picked");
 } else if (scenario === "thirdparty-to" || scenario === "thirdparty-from") {
-    // zh_TW stands for a locale of another extension: LD shows its raw code.
+    // xx_XX stands for a locale of another extension: LD shows its raw code.
     mount();
     focus();
     tick();
     report("opened");
     pickOption(scenario === "thirdparty-to" ? ul.children.length - 1 : 1);
-    input.value = scenario === "thirdparty-to" ? "zh_TW" : show("it_IT", "Italiano");
+    input.value = scenario === "thirdparty-to" ? "xx_XX" : show("it_IT", "Italiano");
     blur();
     tick();
     tick();
@@ -447,12 +448,12 @@ if (scenario === "missing-locale" || scenario === "missing-locale-enter") {
     tick();
     report("again");
     if (gradio === "gradio3") {
-        first.attrs["data-value"] = "zh_TW";
-        choiceNodes[0].nodeValue = "zh_TW";
+        first.attrs["data-value"] = "xx_XX";
+        choiceNodes[0].nodeValue = "xx_XX";
     } else {
-        first.textContent = "zh_TW";
+        first.textContent = "xx_XX";
     }
-    type("zh");
+    type("xx");
     tick();
     report("unknown");
 } else if (scenario === "settings-page") {
@@ -531,7 +532,7 @@ if (scenario === "missing-locale" || scenario === "missing-locale-enter") {
     input.value = "None";
     tick();
     report("english");
-    input.value = "zh_TW"; // a locale LD does not know keeps its raw code
+    input.value = "xx_XX"; // a locale LD does not know keeps its raw code
     tick();
     report("unknown");
     input.value = "de_DE";
