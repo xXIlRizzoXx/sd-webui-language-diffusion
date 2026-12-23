@@ -276,7 +276,9 @@ class LocaleFileTests(unittest.TestCase):
             }.items():
                 for message in messages:
                     with self.subTest(locale=code, message=message):
-                        self.assertIn(data[label].lower(), data["AssertionError: " + message].lower())
+                        self.assertNotEqual(data["AssertionError: " + message], "AssertionError: " + message)
+                        if code in UNDECLINED_NAMES:
+                            self.assertIn(data[label].lower(), data["AssertionError: " + message].lower())
             # Shown as it is by A1111, whose source misses the "f" of the f-string.
             for message in ("Save {name} must be integer", "Save {name} must be positive or 0"):
                 with self.subTest(locale=code, message=message):
@@ -344,7 +346,8 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertRegex(data.get(divisible, ""), r"%s.*(?<![\d.])0\.25(?!\d)" % re.escape(data["Inpaint"]))
             with self.subTest(locale=code, key=uni_pc, setting="UniPC order"):
                 # The name of the setting, and the sign when its help line has it.
-                self.assertIn(data["UniPC order"].lower(), data.get(uni_pc, "").lower())
+                self.assertIn(data["UniPC order"].lower() if code in UNDECLINED_NAMES else "unipc",
+                              data.get(uni_pc, "").lower())
                 self.assertEqual("<" in data.get(uni_pc, ""), "<" in data["(must be < sampling steps)"])
             with self.subTest(locale=code, key=old_emphasis, name="Open Clip"):
                 self.assertIn("Open Clip", data.get(old_emphasis, ""))
@@ -1320,7 +1323,8 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertIn("txt2img", data[key])
                 self.assertIn("img2img", data[key])
                 detector = data["ADetailer detector"].replace("ADetailer", "").strip().lower()
-                self.assertIn(detector, data[key].lower())
+                if code in UNDECLINED_NAMES:
+                    self.assertIn(detector, data[key].lower())
 
     def test_detection_preview_guide_names_the_translated_controls(self):
         # ADetailer's "Detection preview": the guide names the detector menu and
@@ -1690,6 +1694,9 @@ class LocaleFileTests(unittest.TestCase):
         run_tip = next(k for k in it if k.startswith("Run the full ADetailer detect + inpaint pass on the input image"))
         guide = next(k for k in it if k.startswith("Drop or paste an image and press the button to run the detector with"))
         variation = next(k for k in it if k.startswith("How strong of a variation to produce"))
+        refresh = next(k for k in it if k.startswith("Read the detector folders again"))
+        positive = "AssertionError: Max steps must be positive"
+        uni_pc = "AssertionError: UniPC order must be < sampling steps"
         denoising = "(0 = disabled (default); should be lower than denoising strength)"
         cases = (
             ("test_adetailer_cfg_scale_is_named_like_the_main_slider",
@@ -1709,6 +1716,14 @@ class LocaleFileTests(unittest.TestCase):
               guide: "Paina painiketta tunnistimen ajamiseksi (luokat, NOT, varmuus)."}),
             ("test_run_adetailer_tooltip_names_the_translated_detector",
              {"ADetailer detector": "ADetailer tunnistin", run_tip: "Käyttää tämän välilehden tunnistimen asetuksia."}),
+            # Lithuanian: "detektorius" is "detektoriaus" in the genitive.
+            ("test_plus9_beta3_refresh_tooltip_is_translated",
+             {"ADetailer detector": "ADetailer detektorius", refresh: "Atnaujina detektoriaus meniu (txt2img, img2img)."}),
+            # Finnish: the subject of "must be" is in the genitive.
+            ("test_train_tab_errors_name_the_translated_fields",
+             {"Max steps": "Enimmäisaskeleet", positive: "AssertionError: Enimmäisaskelten on oltava positiivisia"}),
+            ("test_short_fixed_errors_are_translated_and_keep_names_and_figures",
+             {"UniPC order": "UniPC-järjestys", uni_pc: "AssertionError: UniPC-järjestyksen on oltava < sampling steps"}),
         )
         for test, words in cases:
             with self.subTest(test=test, words=len(words)):
@@ -1721,6 +1736,9 @@ class LocaleFileTests(unittest.TestCase):
             (cases[0][0], {"CFG scale": "Шкала CFG", "Image CFG Scale": "Шкала зображення"}),
             (cases[1][0], {denoising: "(0 = вимкнено (типово); має бути меншою за denoising strength)"}),
             (cases[4][0], {guide: it[guide].replace(it["Confidence"].lower(), "confidence")}),
+            (cases[6][0], {refresh: "Atnaujina detektoriaus meniu (txt2img)."}),
+            (cases[7][0], {positive: positive}),
+            (cases[8][0], {uni_pc: "AssertionError: Järjestyksen on oltava < sampling steps"}),
         ):
             with self.subTest(test=test, still="checked"):
                 self.assertGreater(failures(test, "xx_XX", words), 0)
