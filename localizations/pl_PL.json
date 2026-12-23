@@ -3641,6 +3641,7 @@
     "Found new versions for following models:": "Znaleziono nowe wersje dla następujących modeli:",
     "Requesting model information from Civitai": "Pobieranie informacji o modelu z Civitai",
     "Scanning...": "Skanowanie...",
+    "models": "modeli",
     "] Do not use this option if you have made changes with the metadata editor without backing up your data!!": "] Nie używaj tej opcji, jeśli wprowadzono zmiany w edytorze metadanych bez kopii zapasowej danych!!",
     "New Version:": "Nowa wersja:",
     "[Download into SD]": "[Pobierz do SD]",

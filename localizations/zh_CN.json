@@ -3641,6 +3641,7 @@
     "Found new versions for following models:": "发现以下模型有新版本：",
     "Requesting model information from Civitai": "正在从 Civitai 请求模型信息",
     "Scanning...": "正在扫描...",
+    "models": "模型",
     "] Do not use this option if you have made changes with the metadata editor without backing up your data!!": "] 如果你用元数据编辑器做过修改且未备份数据，请勿使用此选项！！",
     "New Version:": "新版本：",
     "[Download into SD]": "[下载到 SD]",

@@ -1814,6 +1814,17 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code):
                     self.assertNotEqual(data.get("Config", "Config"), "Config")
 
+    def test_civitai_helper_scan_progress_bar_is_translated(self):
+        # Scanning models, Civitai Helper calls gr.Progress with these fixed
+        # texts (ch_lib/model_action_civitai.py). Gradio draws the unit after
+        # "3/57" in a text node of its own, so it is a key like the others.
+        for code, (_, data) in self.locales.items():
+            for key in ("Scanning...", "Requesting model information from Civitai", "models"):
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(key, data)
+                    if code in UNDECLINED_NAMES:
+                        self.assertNotEqual(data[key], key)
+
     def test_agent_scheduler_checkpoint_choices_stay_english(self):
         # Agent Scheduler's enqueue script reads the value of its (hidden by
         # default) checkpoint menu and compares it with "Current Checkpoint";

@@ -3641,6 +3641,7 @@
     "Found new versions for following models:": "次のモデルに新しいバージョンが見つかりました:",
     "Requesting model information from Civitai": "Civitai からモデル情報を取得中",
     "Scanning...": "スキャン中...",
+    "models": "モデル",
     "] Do not use this option if you have made changes with the metadata editor without backing up your data!!": "] メタデータエディターで変更を加えていてデータをバックアップしていない場合は、このオプションを使用しないでください!!",
     "New Version:": "新バージョン:",
     "[Download into SD]": "[SD にダウンロード]",
