@@ -329,7 +329,8 @@ class ReadmeBehaviourTests(unittest.TestCase):
 
     def test_new_language_recipes_name_the_same_as_english_list(self):
         # A word spelled like English in the new language fails the tests
-        # until its key is in this list: both new-language recipes must say so.
+        # until its key is in this list: both new-language recipes must say so,
+        # and that a few choices have a list of their own.
         self.assertIn("\nSAME_AS_ENGLISH = {", _read(os.path.join(REPO, "tests", "test_host_strings.py")))
         recipes = {
             "README": _flat(_section(self.readme, "## Adding a brand-new language")),
@@ -338,6 +339,7 @@ class ReadmeBehaviourTests(unittest.TestCase):
         for doc, recipe in recipes.items():
             with self.subTest(doc=doc):
                 self.assertIn("`SAME_AS_ENGLISH` in `tests/test_host_strings.py`", recipe)
+                self.assertIn("their own list of `(locale, key)` pairs", recipe)
 
     def test_new_language_recipes_name_every_locale_map(self):
         # Every per-locale map in the picker script (the ones holding the

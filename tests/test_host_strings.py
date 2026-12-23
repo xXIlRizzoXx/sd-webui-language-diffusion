@@ -1592,7 +1592,23 @@ class HostStringKeyTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key):
                     self.assertIn(key, data)
                     if (code, key) not in UNTRANSLATED_CHOICES_SAME:
-                        self.assertNotEqual(data[key], key)
+                        self.assertNotEqual(data[key], key, "translate it or, if this language really spells it like "
+                                                            "English, add the (locale, key) pair to "
+                                                            "UNTRANSLATED_CHOICES_SAME in tests/test_host_strings.py")
+
+    def test_a_choice_spelled_like_english_gets_a_hint(self):
+        # These choices have their own exceptions, one language at a time: the
+        # failure must name that list, SAME_AS_ENGLISH does not count here.
+        class NewLanguage(HostStringKeyTests):
+            locales = {"xx_XX": {key: key for key in UNTRANSLATED_CHOICES}}
+
+        result = unittest.TestResult()
+        NewLanguage("test_choices_with_translated_siblings_are_translated").run(result)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(len(result.failures), len(UNTRANSLATED_CHOICES))
+        for _, text in result.failures:
+            message = text.strip().splitlines()[-1]
+            self.assertIn("UNTRANSLATED_CHOICES_SAME in tests/test_host_strings.py", message)
 
     @unittest.skipUnless(HOST_ROOT and os.path.isdir(os.path.join(HOST_ROOT, "modules")),
                          "LD_HOST_ROOT not set: host choice groups not checked")

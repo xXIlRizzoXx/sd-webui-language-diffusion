@@ -1241,10 +1241,11 @@ below uses Dutch, `nl_NL`):
    figures are checked
    by `tests/test_docs.py`). If your language really spells a word like
    English, keep it and add its key to `SAME_AS_ENGLISH` in
-   `tests/test_host_strings.py`. Then run the unit tests from the
-   repository folder, once per WebUI, with that WebUI's own Python and
-   `LD_HOST_ROOT` set to that WebUI's folder (Node.js on `PATH` for the
-   JavaScript tests):
+   `tests/test_host_strings.py`; a few choices have their own list of
+   `(locale, key)` pairs, named by the message of the failing test.
+   Then run the unit tests from the repository folder, once per WebUI,
+   with that WebUI's own Python and `LD_HOST_ROOT` set to that WebUI's
+   folder (Node.js on `PATH` for the JavaScript tests):
 
    ```bash
    LD_HOST_ROOT=/path/to/webui /path/to/webui/venv/bin/python -m unittest discover -s tests -v

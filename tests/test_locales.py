@@ -21,6 +21,8 @@ EXPECTED_LOCALES = {"it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR
 TRIGGER_WORDS = {"it_IT": "parole trigger", "es_ES": "palabras trigger", "fr_FR": "mots trigger",
                  "de_DE": "Trigger-Wörter", "zh_CN": "触发词", "ja_JP": "トリガーワード", "pt_BR": "palavras trigger",
                  "ru_RU": "триггерные слова", "ko_KR": "트리거 단어", "pl_PL": "słowa trigger"}
+# "Masked content" choices that a language really spells like English.
+MASKED_CONTENT_SAME = {("es_ES", "original"), ("pt_BR", "original")}
 # A1111's tooltip of the "Denoising strength curve" menu (Loopback script).
 LOOPBACK_CURVE = ("The denoising curve controls the rate of denoising strength change each loop. Aggressive: Most of the "
                   "change will happen towards the start of the loops. Linear: Change will be constant through all loops. "
@@ -442,16 +444,31 @@ class LocaleFileTests(unittest.TestCase):
 
     def test_masked_content_choices_are_translated(self):
         # Inpaint "Masked content" radio (type="index" on both hosts).
-        same = {("es_ES", "original"), ("pt_BR", "original")}
         for code, (_, data) in self.locales.items():
             for key in ("fill", "original", "latent noise", "latent nothing"):
                 with self.subTest(locale=code, key=key):
-                    if (code, key) in same:
+                    if (code, key) in MASKED_CONTENT_SAME:
                         self.assertEqual(data[key], key)
                     else:
-                        self.assertNotEqual(data[key], key)
+                        self.assertNotEqual(data[key], key, "translate it or, if this language really spells it like "
+                                                            "English, add the (locale, key) pair to "
+                                                            "MASKED_CONTENT_SAME in tests/test_locales.py")
                     if key.startswith("latent"):
                         self.assertIn("latent", data[key].lower())
+
+    def test_a_masked_content_choice_spelled_like_english_gets_a_hint(self):
+        # The failure must name the list of the exceptions.
+        choices = ("fill", "original", "latent noise", "latent nothing")
+
+        class NewLanguage(LocaleFileTests):
+            locales = {"xx_XX": (b"", {key: key for key in choices})}
+
+        result = unittest.TestResult()
+        NewLanguage("test_masked_content_choices_are_translated").run(result)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(len(result.failures), len(choices))
+        for _, text in result.failures:
+            self.assertIn("MASKED_CONTENT_SAME in tests/test_locales.py", text.strip().splitlines()[-1])
 
     def test_inpaint_padding_is_not_called_a_fill(self):
         # The padding slider sits next to the "fill" choice of Masked content.
