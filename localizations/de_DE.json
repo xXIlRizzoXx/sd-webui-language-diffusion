@@ -2111,7 +2111,7 @@
     "[NeverOOM] Enabled for UNet (always offload)": "[NeverOOM] Für UNet aktiviert (immer offload)",
     "[NeverOOM] Enabled for VAE (always tiled)": "[NeverOOM] Für VAE aktiviert (immer tiled)",
     "[Qwen 2.1] Enable Reference": "[Qwen 2.1] Referenz aktivieren",
-    "[Qwen-Image-Edit] Resize input image to 1 megapixel for ref_latent": "[Qwen-Image-Edit] Eingabebild auf 1 Megapixel für ref_latent verkleinern",
+    "[Qwen-Image-Edit] Resize input image to 1 megapixel for ref_latent": "[Qwen-Image-Edit] Eingabebild auf 1 Megapixel für ref_latent skalieren",
     "[SDXL] Crop-Left Coordinate": "[SDXL] Crop-Links-Koordinate",
     "[SDXL] Crop-Top Coordinate": "[SDXL] Crop-Oben-Koordinate",
     "[SDXL] High Aesthetic Score": "[SDXL] Hoher ästhetischer Score",

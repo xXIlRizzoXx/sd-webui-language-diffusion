@@ -1031,12 +1031,19 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key="Upscaling"):
                     self.assertNotEqual(data["Upscaling"], "Upscaling")
 
-    def test_auto_sized_crop_area_has_one_name(self):
+    def test_area_as_a_measure_has_one_name(self):
         # A1111's "Auto-sized crop": "Maximize area" picks the largest width x
         # height between the two bounds, it is not about a zone of the image.
+        # Same for ADetailer, which sorts and filters the masks by their size
+        # (a hint names the choice "Area"), and for Anima's megapixels.
         for code, area in {"it_IT": "area", "es_ES": "área", "fr_FR": "surface", "de_DE": "fläche", "zh_CN": "面积",
                            "ja_JP": "面積", "pt_BR": "área", "ru_RU": "площад", "ko_KR": "면적", "pl_PL": "powierzchni"}.items():
-            for key in ("Area lower bound", "Area upper bound", "Maximize area"):
+            for key in ("Area lower bound", "Area upper bound", "Maximize area", "Area",
+                        "Method to filter top k masks by (confidence or area)",
+                        "What 'Mask only the top k' ranks the detections by: their area or their confidence.",
+                        "Mask min area ratio", "Mask max area ratio", "Area (large to small)",
+                        "Area (small to large)", "Dynamic denoise by area",
+                        "Reference area for v2 and SnapRef (1.0 MP ≈ 1024 × 1024)"):
                 with self.subTest(locale=code, key=key):
                     self.assertIn(area, self.locales[code][1][key].lower())
 
@@ -2167,6 +2174,21 @@ class LocaleFileTests(unittest.TestCase):
         for key, value in ru.items():
             with self.subTest(key=key[:45]):
                 self.assertNotIn("направляющ", value.lower())
+
+    def test_polish_ctrl_enter_option_interrupts_and_does_not_pause(self):
+        # przerwa is a break or a gap; the option makes the keys only stop the
+        # generation, without starting a new one.
+        text = self.locales["pl_PL"][1]["Revert [Ctrl + Enter] to only interrupt the generation"]
+        self.assertIn("[Ctrl + Enter]", text)
+        self.assertRegex(text, r"\b(przerywa|przerwani)")
+        self.assertNotRegex(text, r"\bprzerw(a|y|ie|ę|ą)\b")
+
+    def test_german_one_megapixel_resize_is_not_called_shrinking(self):
+        # Older Forge Neo versions scale the image to 1 megapixel both ways:
+        # a small one is enlarged.
+        text = self.locales["de_DE"][1]["[Qwen-Image-Edit] Resize input image to 1 megapixel for ref_latent"]
+        self.assertIn("skalieren", text)
+        self.assertNotIn("verkleiner", text)
 
 if __name__ == "__main__":
     unittest.main()
