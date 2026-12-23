@@ -456,6 +456,18 @@ class LocaleFileTests(unittest.TestCase):
                     with self.subTest(locale=code, key=key[:40], choice=choice):
                         self.assertIn(data[choice], data[key])
 
+    def test_adetailer_settings_hints_name_the_translated_off_choice(self):
+        # Two radios of Settings > ADetailer whose hint speaks of "Off". Whole
+        # words: German "Aus" is also in "Auswahl" and in "Ein/Aus".
+        for code in sorted(UNDECLINED_NAMES):
+            data = self.locales[code][1]
+            for start in ("(Starts the ADetailer panel already switched on in the chosen tabs. Off keeps",
+                          "(Any choice other than Off is used instead of 'Sort bounding boxes by'"):
+                (key,) = [k for k in data if k.startswith(start)]
+                with self.subTest(locale=code, key=key[:40]):
+                    found = re.findall(r"(?<![\w/])%s(?!\w)" % re.escape(data["Off"]), data[key])
+                    self.assertGreaterEqual(len(found), len(re.findall(r"\bOff\b", key)), data[key])
+
     def test_loopback_curve_tooltip_keeps_the_english_choice_names_too(self):
         # A1111's Loopback menu: the open list shows the translated choices,
         # the closed box (an <input>, Gradio 3.41) the English one.
@@ -878,6 +890,24 @@ class LocaleFileTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIn("canvas", data[key].lower())
         self.assertEqual([k for k, v in data.items() if re.search(r"(?i)\btel[ae]\b", v)], [])
+
+    def test_controlnet_canvas_has_one_name(self):
+        # Forge's ControlNet unit: with the "Region" type the canvas editor
+        # stays next to the "Open New Canvas" box. A language that translates
+        # the word (ja, ko, zh) does it in both.
+        for code, (_, data) in self.locales.items():
+            if "canvas" not in data["Create New Canvas"].lower():
+                continue
+            for key in ("Generate Canvas", "0 for Blank Canvas", "Open New Canvas", "Open new canvas",
+                        "New Canvas Width", "New Canvas Height"):
+                with self.subTest(locale=code, key=key):
+                    self.assertIn("canvas", data[key].lower())
+
+    def test_italian_video_loop_setting_is_a_sentence(self):
+        # Who repeats needs its preposition: "Fai ripetere X al lettore video".
+        text = self.locales["it_IT"][1]["Make the video player loop the playback"]
+        self.assertIn("al lettore video", text)
+        self.assertNotIn("ripetere il", text)
 
     def test_autodetect_and_spellcheck_are_translated(self):
         for code, (_, data) in self.locales.items():
@@ -1356,6 +1386,17 @@ class LocaleFileTests(unittest.TestCase):
                     if code in UNDECLINED_NAMES:
                         self.assertIn(data["ADetailer detector"].replace("ADetailer", "").strip().lower(), value)
                     self.assertNotRegex(value, r"(?<![a-z])detect(?![a-z])")
+
+    def test_portuguese_run_adetailer_tooltip_speaks_of_a_pass(self):
+        # "passo" is a step ("Passo de Resolução"); the guide of the same panel
+        # says "passagem".
+        data = self.locales["pt_BR"][1]
+        for start, end in (("Run the full ADetailer detect + inpaint pass on the input image", ""),
+                           ("Drop or paste an image and press the button to run the full ADetailer detect",
+                            "saving each result.")):
+            (value,) = [v for k, v in data.items() if k.startswith(start) and k.endswith(end)]
+            with self.subTest(key=start[:45]):
+                self.assertIn("passagem completa", value)
 
     def test_plus9_folder_batch_disabled_status_is_translated(self):
         # ADetailer Ultimate v26.2.0+plus.9 (stable): the status of "Run
@@ -1841,6 +1882,13 @@ class LocaleFileTests(unittest.TestCase):
                         self.assertEqual(particle == "로", final in (0, 8))
                     else:
                         self.assertEqual(after_consonant[particle], final != 0)
+
+    def test_korean_cleaned_images_hint_keeps_its_verb(self):
+        # Metadata Removal draws only the bold name of the settings page and a
+        # full stop after this piece: "is configured" must be in it.
+        text = self.locales["ko_KR"][1]["Where cleaned images are saved (dedicated folder / overwrite / copy in the"
+                                        " same folder) is configured in"]
+        self.assertIn("설정합니다", text)
 
     def test_korean_tipo_length_choices_use_the_noun_form_of_each_verb(self):
         # TIPO's length radios (very short / short / long / very long, "long"

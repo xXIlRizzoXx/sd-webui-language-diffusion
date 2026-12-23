@@ -1207,7 +1207,7 @@
     "MaHiRo": "MaHiRo",
     "Make K-diffusion samplers produce same images in a batch as when making a single image": "Fai produrre ai sampler K-diffusion in un batch le stesse immagini che da sole",
     "Make an attempt to produce a picture similar to what would have been produced with same seed at specified resolution": "Tenta di produrre un'immagine simile a quella che si otterrebbe con lo stesso seed alla risoluzione indicata",
-    "Make the video player loop the playback": "Fai ripetere il video player la riproduzione",
+    "Make the video player loop the playback": "Fai ripetere la riproduzione al lettore video",
     "Mask": "Maschera",
     "Mask Shape": "Forma Maschera",
     "Mask blur": "Sfocatura maschera",

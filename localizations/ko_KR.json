@@ -2902,7 +2902,7 @@
     "e.g. F:\\Stable-Diffusion\\outputs\\txt2img-images": "예: F:\\Stable-Diffusion\\outputs\\txt2img-images",
     "Removes everything readable by «PNG Info» (prompt, parameters, EXIF, XMP, …) from your images. PNG is rewritten losslessly; JPEG/WEBP are re-encoded at high quality (95).": "이미지에서 «PNG Info»로 읽을 수 있는 모든 것(프롬프트, 매개변수, EXIF, XMP, …)을 제거합니다. PNG는 무손실로 다시 작성되며, JPEG/WEBP는 고품질(95)로 다시 인코딩됩니다.",
     "When enabled, every image generated in this tab is saved without prompt, parameters or any other data readable by «PNG Info» (the file is cleaned in place). Leave it off to save normally.": "활성화하면 이 탭에서 생성된 모든 이미지가 프롬프트, 매개변수 또는 «PNG Info»로 읽을 수 있는 다른 데이터 없이 저장됩니다(파일이 제자리에서 정리됩니다). 평소처럼 저장하려면 꺼 두세요.",
-    "Where cleaned images are saved (dedicated folder / overwrite / copy in the same folder) is configured in": "정리된 이미지를 저장하는 위치(전용 폴더 / 덮어쓰기 / 같은 폴더에 사본)는 ",
+    "Where cleaned images are saved (dedicated folder / overwrite / copy in the same folder) is configured in": "정리된 이미지를 저장하는 위치(전용 폴더 / 덮어쓰기 / 같은 폴더에 사본)는 다음에서 설정합니다: ",
     "Settings → Metadata Removal": "설정 → 메타데이터 제거",
     "When cleaning images on disk (Batch from Directory and the Image Browser button):": "디스크의 이미지를 정리할 때 (디렉터리에서 배치 및 Image Browser 버튼):",
     "Dedicated folder name (created inside the images root, next to txt2img-images, extras-images, …)": "전용 폴더 이름 (이미지 루트 안, txt2img-images, extras-images, … 옆에 생성됨)",
