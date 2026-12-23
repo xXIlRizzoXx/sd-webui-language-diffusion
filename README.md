@@ -1174,6 +1174,14 @@ stays consistent across locales:
   `Settings` is translated as `Impostazioni`, do not also use
   `Configurazione` for the same concept elsewhere.
 
+- **Use two different words for these pairs:** `Original` / `original`,
+  `Keep` / `Save`, `No` / `None`, `Don't` / `None`. The WebUI finds a
+  tooltip by the text on the page, so with the same word the first one
+  would show the tooltip of the second. A capital letter is enough of a
+  difference; if your script has no capital letters, add a word (for
+  example "original image" for `original`). With the same word several
+  tests fail: the message to read is `choose another word than for …`.
+
 ### Submitting a PR
 
 1. Fork this repository on GitHub.

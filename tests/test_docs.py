@@ -11,6 +11,8 @@ import os
 import re
 import unittest
 
+from test_locales import TOOLTIP_PAIRS
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 README = os.path.join(REPO, "README.md")
 FLAGS_JS = os.path.join(REPO, "javascript", "forge_language_flags.js")
@@ -995,6 +997,20 @@ class DocsExampleKeysTests(unittest.TestCase):
                 for quotes in ("“…”", "«…»", "„…“"):
                     self.assertIn(quotes, rules[0])
                 self.assertIn("`Lists differ: [] != [", rules[0])
+
+    def test_guides_name_the_pairs_that_need_two_different_words(self):
+        # test_locales.py refuses one word for both texts of a pair, which is
+        # the natural choice for "Original" / "original" in Hindi or Arabic.
+        for doc, heading in (("README.md", "### Translation guidelines"),
+                             ("CONTRIBUTING.md", "### Be consistent with your locale's terminology")):
+            section = _section(_read(os.path.join(REPO, doc)), heading)
+            rules = [_flat(p) for p in section.split("\n\n") if "two different words" in _flat(p)]
+            with self.subTest(doc=doc):
+                self.assertEqual(len(rules), 1)
+                self.assertEqual(set(re.findall(r"`([^`]+)` / `([^`]+)`", rules[0])), set(TOOLTIP_PAIRS))
+                self.assertIn("no capital letters", rules[0])
+                self.assertIn("`choose another word than for …`", rules[0])
+                self.assertIn("tooltip", rules[0])
 
     def test_edited_file_is_copied_where_the_webui_reads_it(self):
         # The WebUI reads the installed extension only: after an edit in a

@@ -27,6 +27,9 @@ TRIGGER_WORDS = {"it_IT": "parole trigger", "es_ES": "palabras trigger", "fr_FR"
 UNDECLINED_NAMES = {"it_IT", "es_ES", "fr_FR", "de_DE", "zh_CN", "ja_JP", "pt_BR", "ru_RU", "ko_KR", "pl_PL"}
 # "Masked content" choices that a language really spells like English.
 MASKED_CONTENT_SAME = {("es_ES", "original"), ("pt_BR", "original")}
+# A choice with no tooltip of its own / the text whose tooltip it would show
+# if a language translated the two in the same way.
+TOOLTIP_PAIRS = (("Original", "original"), ("Keep", "Save"), ("No", "None"), ("Don't", "None"))
 # A1111's tooltip of the "Denoising strength curve" menu (Loopback script).
 LOOPBACK_CURVE = ("The denoising curve controls the rate of denoising strength change each loop. Aggressive: Most of the "
                   "change will happen towards the start of the loops. Linear: Change will be constant through all loops. "
@@ -630,15 +633,32 @@ class LocaleFileTests(unittest.TestCase):
         help_text = ("What fills the region before it is redrawn. Original keeps it as it is (the usual choice). Latent "
                      "noise and latent nothing redraw it from scratch and need a denoising strength of about 0.8 or more.")
         for code, (_, data) in self.locales.items():
-            for key, other in (("Original", "original"), ("Keep", "Save"), ("No", "None"), ("Don't", "None")):
+            for key, other in TOOLTIP_PAIRS:
                 with self.subTest(locale=code, key=key):
-                    self.assertNotEqual(data[key], data[other])
+                    self.assertNotEqual(data[key], data[other],
+                                        'choose another word than for "%s": the WebUI finds a tooltip by the text on '
+                                        'the page' % other)
             with self.subTest(locale=code, key="texts that name them"):
                 legend = data["<b>Original</b>: the default emphasis implementation"]
                 self.assertTrue(legend.startswith("<b>%s</b>" % data["Original"]), legend)
                 self.assertIn(data["original"].lower(), data[help_text].lower())
             with self.subTest(locale=code, key="Don't says what is not done"):
                 self.assertIn(copy_words.get(code, ""), data["Don't"].lower())
+
+    def test_a_choice_named_like_another_control_gets_a_hint(self):
+        # A script without capital letters has one natural word for "Original"
+        # and "original": "'x' == 'x'" alone does not say what is wrong.
+        code, (raw, data) = sorted(self.locales.items())[0]
+        for key, other in TOOLTIP_PAIRS:
+            class EditedLocale(LocaleFileTests):
+                locales = {code: (raw, dict(data, **{key: data[other]}))}
+
+            result = unittest.TestResult()
+            EditedLocale("test_choices_do_not_take_the_tooltip_of_another_control").run(result)
+            with self.subTest(key=key):
+                self.assertEqual(result.errors, [])
+                lines = [text.strip().splitlines()[-1] for _, text in result.failures]
+                self.assertEqual(len([n for n in lines if 'choose another word than for "%s"' % other in n]), 1, lines)
 
     def test_listed_values_are_not_left_in_english(self):
         # Keys a locale left untranslated although it translates their siblings.

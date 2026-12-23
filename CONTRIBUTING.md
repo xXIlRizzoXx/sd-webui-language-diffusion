@@ -261,6 +261,15 @@ Pick one translation for each recurring concept and stick with it.
 If you translate `"Settings"` as `"Impostazioni"`, don't also use
 `"Configurazione"` for the same concept elsewhere.
 
+The opposite holds for four pairs, which need two different words:
+`Original` / `original`, `Keep` / `Save`, `No` / `None`,
+`Don't` / `None`. The WebUI finds a tooltip by the text on the page, so
+with the same word the first one would show the tooltip of the second. A
+capital letter is enough of a difference; if your script has no capital
+letters, add a word (for example "original image" for `original`). With
+the same word several tests fail: the message to read is
+`choose another word than for …`.
+
 ### Don't translate keys
 
 The JSON **keys** are the English source strings. They must stay
