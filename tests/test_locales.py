@@ -1220,7 +1220,7 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertIn(word, self.locales[code][1][key])
         for code, (_, data) in self.locales.items():
             with self.subTest(locale=code, key="(%s)" % key):
-                self.assertEqual(data["(%s)" % key], "(%s)" % data[key])
+                self.assertIn(data["(%s)" % key], ("(%s)" % data[key], "（%s）" % data[key]))
 
     def test_portuguese_threshold_is_not_called_a_limit(self):
         # "limite" is the word for "limit": "Limite de Cache" read as the
@@ -1910,8 +1910,8 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, text=text[:30]):
                     self.assertIn("(" + text + ")", data)
                     self.assertNotIn(text, data)
-                    self.assertTrue(data["(" + text + ")"].startswith("("))
-                    self.assertTrue(data["(" + text + ")"].endswith(")"))
+                    self.assertTrue(data["(" + text + ")"].startswith(("(", "（")))
+                    self.assertTrue(data["(" + text + ")"].endswith((")", "）")))
 
     def test_any_is_shared_by_tags_logic_and_booru_rating_without_clashing_with_all(self):
         # One key serves Forge's Tags Logic radio (any / all) and the Rating
@@ -2245,6 +2245,29 @@ class LocaleFileTests(unittest.TestCase):
         for code in ("zh_CN", "ja_JP", "ko_KR"):
             with self.subTest(locale=code):
                 self.assertEqual(failures(code, {"Upscaling": "Upscaling"}), 1)
+
+    def test_help_lines_may_use_full_width_parentheses(self):
+        # Chinese and Japanese write （…）: the page draws the value as it is.
+        raw, data = self.locales["zh_CN"]
+        lines = [k for k in data if k.startswith("(") and k.endswith(")")]
+        self.assertGreater(len(lines), 250)
+
+        def failures(test, form):
+            class OtherLocales(LocaleFileTests):
+                locales = dict(self.locales, xx_XX=(raw, dict(data, **{k: form % data[k][1:-1] for k in lines})))
+
+            result = unittest.TestResult()
+            OtherLocales(test).run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        for test in ("test_large_image_copy_is_saved_when_a_limit_is_exceeded",
+                     "test_plus9_settings_info_lines_keep_their_parentheses",
+                     "test_plus9_beta2_texts_are_translated",
+                     "test_community_settings_info_lines_keep_their_parentheses"):
+            with self.subTest(test=test):
+                self.assertEqual(failures(test, "（%s）"), 0)
+                self.assertGreater(failures(test, "%s"), 0)
 
     def test_a_new_language_may_attach_its_article_to_preprocessor(self):
         # Danish: "preprocessoren" is "the preprocessor", with the name kept in

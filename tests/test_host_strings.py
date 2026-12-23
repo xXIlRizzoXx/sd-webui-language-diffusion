@@ -1075,7 +1075,8 @@ class HostStringKeyTests(unittest.TestCase):
                                                         "tests/test_host_strings.py")
                     if key.startswith("(") and key.endswith(")"):
                         # Settings hints are drawn inside their parentheses.
-                        self.assertTrue(value.startswith("(") and value.endswith(")"), value)
+                        self.assertIn(value[:1] + value[-1:], ("()", "（）"),
+                                      "keep the help line inside its parentheses: " + value)
 
     def test_a_word_spelled_like_english_gets_a_hint(self):
         # A contributor's language may really spell a word like English: the
@@ -1095,6 +1096,28 @@ class HostStringKeyTests(unittest.TestCase):
         message = result.failures[0][1].strip().splitlines()[-1]
         self.assertIn("'xyzzy' == 'xyzzy'", message)
         self.assertIn("SAME_AS_ENGLISH in tests/test_host_strings.py", message)
+
+    def test_a_help_line_may_use_full_width_parentheses(self):
+        # Chinese and Japanese write （…）: the page draws the value as it is.
+        def failures(value):
+            class NewLanguage(HostStringKeyTests):
+                locales = {"xx_XX": {"(0 = no limit)": value}}
+
+                def runTest(self):
+                    self.assertTranslated(["(0 = no limit)"])
+
+            result = unittest.TestResult()
+            NewLanguage().run(result)
+            self.assertEqual(result.errors, [])
+            return [text.strip().splitlines()[-1] for _, text in result.failures]
+
+        for value in ("（0 = 無限制）", "(0 = 無限制)"):
+            with self.subTest(value=value):
+                self.assertEqual(failures(value), [])
+        for value in ("0 = 無限制", "（0 = 無限制", "0 = 無限制）", "（0 = 無限制)"):
+            with self.subTest(value=value):
+                (message,) = failures(value)
+                self.assertIn("keep the help line inside its parentheses", message)
 
     def test_a1111_core_strings_are_keys(self):
         self.assertGreater(len(A1111_STRINGS), 300)

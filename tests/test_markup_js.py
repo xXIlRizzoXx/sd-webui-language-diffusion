@@ -15,9 +15,11 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from html import unescape
+from unittest import mock
 
 from _host import HOST_ROOT
 from test_flags_js import NODE
@@ -315,11 +317,28 @@ class MarkupKeyTests(unittest.TestCase):
                     with self.subTest(locale=code, key=key[:40]):
                         if not key.startswith(("(", "<p ")):
                             # A Settings note (OptionHTML), drawn as it is: its tags are checked below.
-                            self.assertFalse(data[key].startswith("("), data[key][:40])
+                            self.assertFalse(data[key].startswith(("(", "（")), data[key][:40])
                         else:
                             self.assertTrue(key.startswith("(") and key.endswith(")") or key.startswith("<p "), key)
-                            self.assertTrue(data[key].startswith(("(", "<p ")))
+                            self.assertTrue(data[key].startswith(("(", "（", "<p ")))
                         self.assertEqual(re.findall(r"</?\w+", data[key]), re.findall(r"</?\w+", key))
+
+    def test_bold_help_lines_may_use_full_width_parentheses(self):
+        # Chinese and Japanese write （…）; a Settings note still has none.
+        data = locales()["zh_CN"]
+
+        def failures(key, form):
+            changed = dict(data, **{key: form % data[key].strip("()（）")})
+            result = unittest.TestResult()
+            with mock.patch.object(sys.modules[__name__], "locales", lambda: {"xx_XX": changed}):
+                MarkupKeyTests("test_bold_keys_are_drawn_forms").run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        for key, form, expected in ((QUICK, "（%s）", 0), (QUICK, "(%s)", 0), (QUICK, "%s", 1),
+                                    (NOTE, "%s", 0), (NOTE, "（%s）", 1), (NOTE, "(%s)", 1)):
+            with self.subTest(key=key[:40], form=form):
+                self.assertEqual(failures(key, form), expected)
 
     def test_community_blocks_split_by_markup_are_keys(self):
         # Seen in English (or Russian) on the live page: TIPO's timing line,
