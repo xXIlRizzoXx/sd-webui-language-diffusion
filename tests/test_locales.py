@@ -979,7 +979,8 @@ class LocaleFileTests(unittest.TestCase):
                 "Reapply ranking after moving files", "Rebuild ranking from exif info", "Set ranking to", "ranking",
                 "Ranking", "Save ranking in image's pnginfo", "Ranking Bar")
         self.assertEqual(sorted(keys), sorted(k for k in self.locales["it_IT"][1] if "ranking" in k.lower()))
-        names = {"it_IT": ("valutazione", "classific"), "fr_FR": ("note", "classement"), "ko_KR": ("평점", "순위")}
+        names = {"it_IT": ("valutazione", "classific"), "fr_FR": ("note", "classement"), "ko_KR": ("평점", "순위"),
+                 "ja_JP": ("評価", "ランキング"), "pl_PL": ("ocen", "ranking")}
         for code, (name, position) in names.items():
             data = self.locales[code][1]
             for key in keys:
