@@ -1493,7 +1493,7 @@
     "Record Shapes": "Shape 기록",
     "Record shapes": "Shape 기록",
     "Rectangle": "직사각형",
-    "Reduce the high-contrast burnt-color effects (mainly for v-pred checkpoints)": "고대비 번짐 색상 효과를 감소시킵니다 (주로 v-pred checkpoint용)",
+    "Reduce the high-contrast burnt-color effects (mainly for v-pred checkpoints)": "고대비로 색이 타 버리는 효과를 줄입니다 (주로 v-pred checkpoint용)",
     "Reference Image(s)": "참조 이미지",
     "Refiner": "Refiner",
     "Refiner CFG Scale": "Refiner의 CFG Scale",

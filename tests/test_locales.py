@@ -382,11 +382,12 @@ class LocaleFileTests(unittest.TestCase):
         # hints_i18n_patch.js adds the translated texts to it: a choice with no
         # tooltip must not read like a control that has one. "Original"
         # (Emphasis mode) / "original" (Masked content), "Keep" (existing
-        # captions) / "Save" (the button).
+        # captions) / "Save" (the button), "No" (Image Browser's "Search
+        # negative prompt") / "None" (any script or model menu).
         help_text = ("What fills the region before it is redrawn. Original keeps it as it is (the usual choice). Latent "
                      "noise and latent nothing redraw it from scratch and need a denoising strength of about 0.8 or more.")
         for code, (_, data) in self.locales.items():
-            for key, other in (("Original", "original"), ("Keep", "Save")):
+            for key, other in (("Original", "original"), ("Keep", "Save"), ("No", "None")):
                 with self.subTest(locale=code, key=key):
                     self.assertNotEqual(data[key], data[other])
             with self.subTest(locale=code, key="texts that name them"):
@@ -1043,6 +1044,15 @@ class LocaleFileTests(unittest.TestCase):
             for key in ("Unload All Models", "Unload SD checkpoint to RAM"):
                 with self.subTest(locale=code, key=key):
                     self.assertNotIn(verb, data[key].lower())
+
+    def test_korean_burnt_colors_are_not_called_bleeding(self):
+        # The only explanation of "Rescale CFG": 번짐 is a color that spreads
+        # over its edges, a different defect from an over-saturated one.
+        data = self.locales["ko_KR"][1]
+        text = data["Reduce the high-contrast burnt-color effects (mainly for v-pred checkpoints)"]
+        self.assertNotRegex(text, "번[짐지]")
+        self.assertIn("타 버리", text)
+        self.assertIn("v-pred checkpoint", text)
 
     def test_russian_opacity_is_not_called_transparency(self):
         # прозрачность is the opposite of opacity: the viewer's sliders go
