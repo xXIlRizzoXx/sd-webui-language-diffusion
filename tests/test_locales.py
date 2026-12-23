@@ -1801,6 +1801,19 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key):
                     self.assertIn(key, data)
 
+    def test_civitai_helper_file_types_are_translated(self):
+        # Civitai Helper's Download Model tab uses FILE_TYPES (ch_lib/civitai.py)
+        # as the labels of the rows under "Files": one left out would stay in
+        # English next to the others. The code compares its own values with
+        # Civitai's API, never the text on the page.
+        for code, (_, data) in self.locales.items():
+            for key in ("Model", "Config", "VAE"):
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(key, data)
+            if code in UNDECLINED_NAMES:
+                with self.subTest(locale=code):
+                    self.assertNotEqual(data.get("Config", "Config"), "Config")
+
     def test_agent_scheduler_checkpoint_choices_stay_english(self):
         # Agent Scheduler's enqueue script reads the value of its (hidden by
         # default) checkpoint menu and compares it with "Current Checkpoint";

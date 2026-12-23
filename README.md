@@ -174,7 +174,7 @@ to **Stable Diffusion WebUI Forge — Neo**. It ships:
 
 - **Ten complete locale dictionaries** (Italian, Spanish, French, German,
   Simplified Chinese, Japanese, Brazilian Portuguese, Russian, Korean,
-  Polish), each translating 3671 UI strings end to end — labels,
+  Polish), each translating 3672 UI strings end to end — labels,
   dropdown choices, settings descriptions, tooltips, error messages,
   sub-tab names, modal text, for both the Forge Neo and the
   AUTOMATIC1111 1.10 core UI. Includes 534 keys covering the panel and
@@ -230,7 +230,7 @@ English UI string that Forge's localization system can match against,
 mapped to its translation in that locale — the Forge Neo and
 AUTOMATIC1111 core UI (2356 keys), ADetailer Ultimate (534 keys),
 Metadata Removal + Image Browser (165 keys) and six community
-extensions (616 keys); extension keys are used only
+extensions (617 keys); extension keys are used only
 if that extension is installed and are harmless otherwise. The core UI
 keys cover both hosts end to end, Gradio's own texts and the built-in
 extensions included, down to the hover tooltips that the hosts draw inside
@@ -495,7 +495,7 @@ extension stays English if Language Diffusion isn't installed.
 | 🤝 [**Booru Tags Gacha**](https://github.com/LeonWGal/booru-tags-gacha) commit f4414c0 | 155 | **10 / 10** | ✅ verified |
 | 🤝 [**Anima Ref Adapter**](https://github.com/LeonWGal/anima-ref-adapter-neo) commit 4ae0bce | 86 | **10 / 10** | ✅ verified |
 | 🤝 [**TIPO / DanTagGen**](https://github.com/KohakuBlueleaf/z-tipo-extension) commit 549a433 | 52 | **10 / 10** | ✅ verified |
-| 🤝 [**Civitai Helper**](https://github.com/zixaphir/Stable-Diffusion-Webui-Civitai-Helper) commit 93ca8af | 123 | **10 / 10** | ✅ verified |
+| 🤝 [**Civitai Helper**](https://github.com/zixaphir/Stable-Diffusion-Webui-Civitai-Helper) commit 93ca8af | 124 | **10 / 10** | ✅ verified |
 | 🤝 [**Tag Autocomplete**](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) commit 42ad4a3 (settings and suggestion popup; also the copy bundled in Lobe Theme Neo) | 145 | **10 / 10** | ✅ verified |
 
 **Languages** (all 10 covered for every extension above):
@@ -793,7 +793,7 @@ sd-webui-language-diffusion/
     ├── fr_FR.json    ← Français                  ~387 KB
     ├── de_DE.json    ← Deutsch                   ~376 KB
     ├── zh_CN.json    ← Simplified Chinese        ~341 KB
-    ├── ja_JP.json    ← 日本語                     ~400 KB
+    ├── ja_JP.json    ← 日本語                     ~401 KB
     ├── pt_BR.json    ← Português (Brasil)        ~374 KB
     ├── ru_RU.json    ← Русский                   ~485 KB
     ├── ko_KR.json    ← 한국어                     ~379 KB

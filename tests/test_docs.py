@@ -168,7 +168,7 @@ class ReadmeFiguresTests(unittest.TestCase):
         # Language Prompt, custom) to find TIPO's fields: TIPO draws them, so
         # they count under TIPO. Update this split with the README rows.
         split = {"Agent Scheduler": 55, "Booru Tags Gacha": 155, "Anima Ref Adapter": 86,
-                 "TIPO / DanTagGen": 52, "Civitai Helper": 123, "Tag Autocomplete": 145}
+                 "TIPO / DanTagGen": 52, "Civitai Helper": 124, "Tag Autocomplete": 145}
         table = _section(self.readme, "### Translated extensions")
         rows = dict(re.findall(r"^\| 🤝 \[\*\*(.+?)\*\*\].*? \| (\d+) \| %s" % ALL_LOCALES, table, re.M))
         self.assertEqual({name: int(n) for name, n in rows.items()}, split)
