@@ -756,6 +756,16 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, key=key[:45]):
                     self.assertIn("token merging", data[key].lower())
 
+    def test_attention_stays_english_when_it_is_the_mechanism(self):
+        # Not in "pay more attention to the prompt" and in the "ATTENTION:" of
+        # a warning, which are common words.
+        for code, (_, data) in self.locales.items():
+            keys = [k for k in data if "attention" in k.lower() and not re.search("attention to |ATTENTION:", k)]
+            self.assertGreaterEqual(len(keys), 21)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertIn("attention", data[key].lower())
+
     def test_token_merging_ratio_has_one_name(self):
         # Rows next to each other in Settings, and the help line below them.
         for code, (name, other_name) in {"es_ES": ("ratio", "proporción"), "ru_RU": ("коэффициент", "соотношени")}.items():
@@ -898,6 +908,17 @@ class LocaleFileTests(unittest.TestCase):
                     self.assertNotIn(position, data[key].lower())
             with self.subTest(locale=code, key="Rating"):
                 self.assertNotIn(name, data["Rating"].lower())
+
+    def test_image_browser_zero_entries_button_is_translated(self):
+        # It drops from the cache the images whose values are all 0; ja and ko
+        # use the word they have for the other entries.
+        words = {"ja_JP": "項目", "ko_KR": "항목"}
+        for code, (_, data) in self.locales.items():
+            value = data["Delete 0-entries from exif cache"]
+            with self.subTest(locale=code):
+                self.assertNotIn("entries", value.lower())
+                self.assertIn("0", value)
+                self.assertIn(words.get(code, ""), value)
 
     def test_interrogate_ranks_are_scores_not_positions(self):
         # A1111 writes the confidence next to the tag, as in (1girl:0.987).

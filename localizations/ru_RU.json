@@ -2878,6 +2878,7 @@
     "⚠️ ADetailer run failed: NaN error while inpainting.": "⚠️ Сбой запуска ADetailer: ошибка NaN во время inpaint.",
     "ℹ️ Detections found, but the detection numbers, mask filters or [SKIP] left none to inpaint — image unchanged.": "ℹ️ Детекции найдены, но номера детекций, фильтры масок или [SKIP] не оставили ни одной для inpaint — изображение не изменено.",
     "ℹ️ Nothing detected — image unchanged.": "ℹ️ Ничего не обнаружено — изображение не изменено.",
+    "✅ ADetailer pass complete.": "✅ Проход ADetailer завершён.",
     "no presets imported (file empty, invalid, or all names skipped).": "Пресеты не импортированы (файл пуст или некорректен либо все имена пропущены).",
     "no file received.": "Файл не получен.",
     "Metadata Removal": "Удаление метаданных",

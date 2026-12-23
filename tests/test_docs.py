@@ -661,6 +661,8 @@ class ReadmeBehaviourTests(unittest.TestCase):
                 self.assertIn("Seed", listed)
                 # test_token_merging_stays_english wants it in every locale.
                 self.assertIn("Token Merging", listed)
+                # And test_attention_stays_english_when_it_is_the_mechanism this one.
+                self.assertIn("Attention", listed)
                 self.assertNotIn("emphasis", listed)
                 self.assertNotIn("Steps", listed)
         with open(os.path.join(REPO, "localizations", "zh_CN.json"), encoding="utf-8") as f:

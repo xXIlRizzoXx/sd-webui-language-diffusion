@@ -625,6 +625,8 @@ ADETAILER_STATUS = [
     "⚠️ ADetailer run failed: NaN error while inpainting.",
     "ℹ️ Detections found, but the detection numbers, mask filters or [SKIP] left none to inpaint — image unchanged.",
     "ℹ️ Nothing detected — image unchanged.",
+    # Alone when the WebUI does not write the parameters in the images.
+    "✅ ADetailer pass complete.",
 ]
 # The fixed lines of a preset import, written "_..._" in the source: Markdown
 # draws them in italics, so the page text and the key have no underscores.
