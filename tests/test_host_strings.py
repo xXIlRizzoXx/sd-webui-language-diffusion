@@ -357,6 +357,11 @@ BOTH_HOSTS_CORE = ["Generate forever", "Cancel generate forever", "Model hash", 
 # Italian bundle); on an English browser they stay English, so LD keys them.
 GRADIO_UPLOAD_TEXTS = ["Drop Image Here", "Drop File Here", "Click to Upload"]
 
+# The box Gradio draws over a panel while it waits ("processing | 3.2s",
+# "queue: 2/3 |"): fixed English texts, as the front-end bundles write them.
+# The key is the trimmed one.
+GRADIO_STATUS_TEXTS = ["processing |", "queue: "]
+
 
 def _gradio_assets(root):
     """The .js files of the Gradio front-end in the host's venv: Lib/site-packages
@@ -687,6 +692,8 @@ RUNTIME_BUILT_PARTS = {
         'name = "Original"\n    description = "the original emphasis implementation"',
         'name = "No norm"\n    description = "same as original, but without normalization (seems to work better for SDXL)"',
         "options = [\n    EmphasisNone,\n    EmphasisIgnore,\n    EmphasisOriginal,\n    EmphasisOriginalNoNorm,\n]"],
+    # Extensions > Available: the label follows the "Filter Type" radio.
+    "Shown Tags": ['label=("Hidden" if m == "hide" else "Shown") + " Tags"'],
     # The only item of the Markdown list of A1111's img2img alternative test.
     "<code>CFG Scale</code> should be 2 or lower.": ["* `CFG Scale` should be 2 or lower."],
 }
@@ -1340,6 +1347,22 @@ class HostStringKeyTests(unittest.TestCase):
                    if os.path.basename(p).lower().startswith("index-")]
         blob = "\n".join(_read(p) for p in bundles)
         for text in GRADIO_UPLOAD_TEXTS:
+            with self.subTest(text=text):
+                self.assertIn('"%s"' % text, blob)
+
+    def test_gradio_status_texts_are_keys(self):
+        self.assertTranslated([text.strip() for text in GRADIO_STATUS_TEXTS])
+        for code, data in self.locales.items():
+            with self.subTest(locale=code):
+                self.assertTrue(data["processing |"].endswith(" |"))
+
+    @unittest.skipUnless(HOST_ROOT and _gradio_assets(HOST_ROOT),
+                         "LD_HOST_ROOT not set or no Gradio in its venv: host Gradio status texts not checked")
+    def test_host_gradio_status_texts_exist(self):
+        bundles = [p for p in _gradio_assets(HOST_ROOT)
+                   if os.path.basename(p).lower().startswith("index-")]
+        blob = "\n".join(_read(p) for p in bundles)
+        for text in GRADIO_STATUS_TEXTS:
             with self.subTest(text=text):
                 self.assertIn('"%s"' % text, blob)
 

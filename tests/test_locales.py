@@ -223,18 +223,28 @@ class LocaleFileTests(unittest.TestCase):
                     self.assertEqual(len(quoted), 1)
                     self.assertEqual([p.strip() for p in quoted[0].split("…") if p.strip()], parts)
 
-    def test_a1111_notes_name_the_sampling_and_denoising_sliders(self):
-        # The names the two sliders show on A1111.
+    def test_a1111_notes_name_the_translated_controls(self):
+        # The names the controls show on A1111. Compared in lower case: inside a
+        # sentence a name may lose its capital letter.
         cases = {
             "Determines how little respect": ("Sampling steps",),
             "Recommended settings: Sampling Steps": ("Sampling steps", "Denoising strength"),
+            "How strong of a variation to produce": ("Variation seed",),
+            "(0 = disabled (default); should be lower than denoising strength)": ("Denoising strength",),
+            # Script "img2img alternative test".
+            "Override `Sampling method` to Euler": ("Sampling method",),
+            "Override `prompt` to the same value": ("Original prompt", "Negative prompt"),
+            "Override `Sampling Steps` to the same value": ("Sampling steps", "Decode steps"),
+            "Override `Denoising strength` to 1": ("Denoising strength",),
         }
         for code, (_, data) in self.locales.items():
             for start, labels in cases.items():
                 (value,) = [v for k, v in data.items() if k.startswith(start)]
                 for label in labels:
                     with self.subTest(locale=code, key=start, label=label):
-                        self.assertIn(data[label], value)
+                        self.assertIn(data[label].lower(), value.lower())
+                        if data[label].lower() != label.lower():
+                            self.assertNotIn(label.lower(), value.lower())
 
     def test_preset_editor_notes_name_the_translated_controls(self):
         # Forge's Preset Editor: the names in quotes are controls of the page.
@@ -258,6 +268,8 @@ class LocaleFileTests(unittest.TestCase):
             ("None: do nothing, Merge: merge masks, Merge and Invert: merge all masks and invert",
              ("None", "Merge", "Merge and Invert")),
             (LOOPBACK_CURVE, ("Aggressive", "Linear", "Lazy")),
+            ("(Remote = always automatically start; Local = only when not sharing the server, such as <b>--share</b>)",
+             ("Remote", "Local")),
         ]
         for code, (_, data) in self.locales.items():
             for key, choices in cases:
@@ -274,6 +286,17 @@ class LocaleFileTests(unittest.TestCase):
                 with self.subTest(locale=code, choice=choice):
                     self.assertIn(name, data[LOOPBACK_CURVE])
 
+    def test_a1111_vae_and_unet_notes_name_none_like_the_menu(self):
+        # Same menus as Loopback's: translated in the open list, English in the
+        # closed box. "Automatic" is not a key and stays English in both.
+        for code, (_, data) in self.locales.items():
+            self.assertNotIn("Automatic", data)
+            for start in ("(choose Unet model: Automatic = ", "(choose VAE model: Automatic = "):
+                (value,) = [v for k, v in data.items() if k.startswith(start)]
+                with self.subTest(locale=code, key=start):
+                    self.assertIn("%s (None) = " % data["None"], value)
+                    self.assertIn("Automatic = ", value)
+
     def test_merge_choices_use_the_same_verb(self):
         # ADetailer's "Mask merge mode" radio shows Merge next to Merge and
         # Invert; the hint of the per-class pass names the third choice too.
@@ -289,7 +312,9 @@ class LocaleFileTests(unittest.TestCase):
         # so a space the layout needs ("Time taken: <span>", "<b>A</b> and
         # <b>B</b>", "images <a>[wiki]</a>") must be part of the value.
         # "Model:" is Civitai Helper's "<b>Model: <a>name</a></b>" line.
-        trailing = ["Time taken:", "Model:",
+        # "stars:" (Extensions > Available) and "queue:" (Gradio's waiting box)
+        # come right before a number.
+        trailing = ["Time taken:", "Model:", "stars:", "queue:",
                     "Train an embedding or Hypernetwork; you must specify a directory with a set of 1:1 ratio images"]
         for code, (_, data) in self.locales.items():
             for key in trailing:
@@ -425,8 +450,7 @@ class LocaleFileTests(unittest.TestCase):
         }
         for code, pattern in other_names.items():
             for key, value in self.locales[code][1].items():
-                # `negative prompt` in backticks is a parameter name.
-                if "negative" in key.lower() and "`negative prompt`" not in key:
+                if "negative" in key.lower():
                     with self.subTest(locale=code, key=key[:40]):
                         self.assertNotRegex(value, pattern)
 
@@ -448,6 +472,34 @@ class LocaleFileTests(unittest.TestCase):
                     with self.subTest(locale=code, key=key[:45]):
                         self.assertRegex(data[key].lower(), name)
                         self.assertNotRegex(data[key].lower(), other_name)
+        # Rows of the same page that only say "preview": A1111's, then Forge's.
+        rows = ("Show previews of all images generated in a batch as a grid", "Progressbar and preview update period",
+                "Show previews of all images in a batch as a grid", "Progress Bar and Preview update interval")
+        for code, name, other_name in (("pt_BR", "pré-visualizaç", "prévia"), ("ru_RU", "предпросмотр", "превью")):
+            for key in rows:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertIn(name, self.locales[code][1][key].lower())
+                    self.assertNotIn(other_name, self.locales[code][1][key].lower())
+
+    def test_japanese_styles_have_one_name(self):
+        # Tags, folder names and the name of an extension stay as they are.
+        for key, value in self.locales["ja_JP"][1].items():
+            text = re.sub(r"<[^>]*>|style-vars|Subfolder=style|models/Lora/style", "", value)
+            with self.subTest(key=key[:45]):
+                self.assertNotRegex(text, r"(?i)(?<![a-z])styles?(?![a-z])")
+
+    def test_tile_has_one_name_per_language(self):
+        # Upscaling tiles. "Tiling" and "tileable" are about seamless pictures,
+        # Hypertile is a proper name.
+        other_names = {"pl_PL": r"(?i)kafel", "de_DE": r"(?i)kachel", "ja_JP": r"(?i)(?<!hyper)tile"}
+        for code, pattern in other_names.items():
+            data = self.locales[code][1]
+            keys = [k for k in data if re.search(r"(?i)\btiles?\b", k)
+                    or k.startswith("Show a progress bar in the console for tiled")]
+            self.assertGreater(len(keys), 20)
+            for key in keys:
+                with self.subTest(locale=code, key=key[:45]):
+                    self.assertNotRegex(data[key], pattern)
 
     def test_image_browser_ranking_is_a_grade_not_a_leaderboard(self):
         # Image Browser's ranking is a grade from 1 to 5 given to one image:
@@ -698,6 +750,20 @@ class LocaleFileTests(unittest.TestCase):
                 detector = data["ADetailer detector"].replace("ADetailer", "").strip().lower()
                 self.assertIn(detector, data[key].lower())
 
+    def test_detection_preview_guide_names_the_translated_controls(self):
+        # ADetailer's "Detection preview": the guide names the detector menu and
+        # the confidence slider of the same panel. ASCII boundaries, not \b:
+        # kana and hangul are word characters too.
+        for code, (_, data) in self.locales.items():
+            (value,) = [v.lower() for k, v in data.items()
+                        if k.startswith("Drop or paste an image and press the button to run the detector with")]
+            with self.subTest(locale=code):
+                self.assertIn(data["ADetailer detector"].replace("ADetailer", "").strip().lower(), value)
+                self.assertIn(data["Confidence"].lower(), value)
+                self.assertNotRegex(value, r"(?<![a-z])(?:detect|confidence)(?![a-z])")
+                # "classes" is also the French and the Portuguese word.
+                if "classes" not in data["Process classes sequentially"].lower():
+                    self.assertNotRegex(value, r"(?<![a-z])classes(?![a-z])")
 
     def test_plus9_folder_batch_disabled_status_is_translated(self):
         # ADetailer Ultimate v26.2.0+plus.9 (stable): the status of "Run
