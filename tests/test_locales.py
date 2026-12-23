@@ -1223,9 +1223,12 @@ class LocaleFileTests(unittest.TestCase):
             self.assertEqual(result.errors, [])
             return len(result.failures)
 
-        def with_dont(code, value):
+        def with_words(code, words):
             raw, data = self.locales[code]
-            return raw, dict(data, **{"Don't": value})
+            return raw, dict(data, **words)
+
+        def with_dont(code, value):
+            return with_words(code, {"Don't": value})
 
         tooltips = "test_choices_do_not_take_the_tooltip_of_another_control"
         for word in ("Kopyalama", "Không sao chép", "لا تنسخ", "कॉपी न करें"):
@@ -1243,17 +1246,31 @@ class LocaleFileTests(unittest.TestCase):
         for code in ("it_IT", "es_ES", "de_DE", "pt_BR", "ru_RU", "zh_CN", "ja_JP", "ko_KR"):
             with self.subTest(locale=code, text="style"):
                 self.assertGreater(failures(styles, **{code: french}), 0)
+        # Turkish: the "indir" inside a sentence is the "İndir" of the button.
+        unload = "test_unload_buttons_do_not_read_as_downloads"
+        turkish = {"Download": "İndir",
+                   "Download localization template": "Yerelleştirme şablonunu indir",
+                   "Unload All Models": "Tüm modelleri bellekten kaldır",
+                   "Unload SD checkpoint to RAM": "SD checkpoint'i RAM'e taşı"}
+        self.assertEqual(failures(unload, xx_XX=with_words("it_IT", turkish)), 0)
+        # An "Unload" button that says "Download" is still caught.
+        turkish["Unload All Models"] = "Tüm modelleri indir"
+        self.assertEqual(failures(unload, xx_XX=with_words("it_IT", turkish)), 1)
 
     def test_unload_buttons_do_not_read_as_downloads(self):
         # Settings > Actions shows them next to "Download localization
         # template"; scaricare / descargar mean both download and unload.
+        def lower(text):
+            # Python lowers the Turkish "İ" to "i" plus a combining dot.
+            return text.lower().replace("\u0307", "")
+
         for code, (_, data) in self.locales.items():
-            verb = data["Download"].lower()
+            verb = lower(data["Download"])
             with self.subTest(locale=code):
-                self.assertIn(verb, data["Download localization template"].lower())
+                self.assertIn(verb, lower(data["Download localization template"]))
             for key in ("Unload All Models", "Unload SD checkpoint to RAM"):
                 with self.subTest(locale=code, key=key):
-                    self.assertNotIn(verb, data[key].lower())
+                    self.assertNotIn(verb, lower(data[key]))
 
     def test_korean_burnt_colors_are_not_called_bleeding(self):
         # The only explanation of "Rescale CFG": 번짐 is a color that spreads

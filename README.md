@@ -600,7 +600,7 @@ locale:
 > ControlNet · IP-Adapter · Hires · txt2img · img2img · inpaint ·
 > Sampler · Scheduler · Seed · sigma · eta · Karras ·
 > Euler · DPM++ · DDIM · UniPC · LCM · Restart · infotext ·
-> MaHiRo · RescaleCFG · Spectrum ·
+> MaHiRo · RescaleCFG · Spectrum · Token Merging ·
 > Flux · Wan · Lumina · Klein · Qwen-Image · Ernie-Image ·
 > Z-Image · Anima · Chroma · Mugen · Nunchaku · SVDQ ·
 > fp4mixed · fp8mixed · mxfp8 · nvfp4 · fp16 · bf16 · fp32 ·

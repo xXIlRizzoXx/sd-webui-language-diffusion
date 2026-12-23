@@ -182,7 +182,7 @@ English even inside non-English values:
 > ControlNet · IP-Adapter · Hires · Hires.fix · txt2img · img2img ·
 > inpaint · Sampler · Scheduler · Seed · sigma · eta ·
 > Karras · Euler · DPM++ · DDIM · UniPC · LCM · Restart ·
-> infotext · MaHiRo · RescaleCFG · Spectrum ·
+> infotext · MaHiRo · RescaleCFG · Spectrum · Token Merging ·
 > Flux · Wan · Lumina · Klein · Qwen-Image ·
 > Ernie-Image · Z-Image · Anima · Chroma · Mugen · Nunchaku ·
 > SVDQ · fp4mixed · fp8mixed · mxfp8 · nvfp4 · fp16 · bf16 ·
