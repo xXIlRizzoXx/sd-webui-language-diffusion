@@ -588,8 +588,31 @@ class LocaleFileTests(unittest.TestCase):
             entry = data["Generate forever"]
             for key in ('(for "Generate forever")', "Right click generate forever menu"):
                 with self.subTest(locale=code, key=key):
-                    self.assertIn(entry, data[key])
+                    self.assertIn(entry.lower(), data[key].lower())
                     self.assertNotIn("generate forever", data[key].lower())
+
+    def test_a_new_language_may_write_the_menu_entry_in_lowercase(self):
+        # Without quotes, like the English tooltip, the name is lowercase
+        # inside the sentence. Dutch is an example.
+        def failures(tooltip):
+            raw, data = self.locales["it_IT"]
+            dutch = {"Generate forever": "Voor altijd genereren",
+                     '(for "Generate forever")': '(voor "Voor altijd genereren")',
+                     "Right click generate forever menu": tooltip}
+
+            class NewLanguage(LocaleFileTests):
+                locales = {"xx_XX": (raw, dict(data, **dutch))}
+
+            result = unittest.TestResult()
+            NewLanguage("test_generate_forever_hints_name_the_translated_menu_entry").run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        self.assertEqual(failures("Rechtsklikmenu voor altijd genereren"), 0)
+        self.assertEqual(failures('Rechtsklikmenu "Voor altijd genereren"'), 0)
+        # Another name, or the English one, is still caught.
+        self.assertEqual(failures("Rechtsklikmenu eindeloos genereren"), 1)
+        self.assertEqual(failures("Rechtsklikmenu voor altijd genereren (generate forever)"), 1)
 
     def test_masked_content_choices_are_translated(self):
         # Inpaint "Masked content" radio (type="index" on both hosts).

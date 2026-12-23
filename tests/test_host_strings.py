@@ -1153,7 +1153,7 @@ class HostStringKeyTests(unittest.TestCase):
             with self.subTest(locale=code, key="names shown in the panel"):
                 name = re.split(r" ?[(]", data["Preset name to save (letters, digits, basic punctuation)"])[0]
                 self.assertIn(name, data.get(ADETAILER_STATUS[7], ""))
-                self.assertIn(data["Input"], data.get(ADETAILER_STATUS[0], ""))
+                self.assertIn(data["Input"].lower(), data.get(ADETAILER_STATUS[0], "").lower())
                 self.assertIn("NaN", data.get(ADETAILER_STATUS[11], ""))
                 self.assertIn("[SKIP]", data.get(ADETAILER_STATUS[12], ""))
                 for i in (11, 12):
@@ -1162,6 +1162,22 @@ class HostStringKeyTests(unittest.TestCase):
             for piece in ("ℹ️ No detections across tabs —", "⚠️ ADetailer run failed:", "⚠️ ADetailer did not run."):
                 with self.subTest(locale=code, piece=piece):
                     self.assertNotIn(piece, data)
+
+    def test_a_new_language_may_join_the_input_box_name_to_its_word(self):
+        # Dutch makes one lowercase word of "Input box".
+        def failures(line):
+            class NewLanguage(HostStringKeyTests):
+                locales = {"xx_XX": dict(self.locales["it_IT"], **{"Input": "Invoer", ADETAILER_STATUS[0]: line})}
+
+            result = unittest.TestResult()
+            NewLanguage("test_adetailer_fixed_status_lines_are_keys").run(result)
+            self.assertEqual(result.errors, [])
+            return len(result.failures)
+
+        self.assertEqual(failures("⚠️ Sleep eerst een afbeelding naar het invoervak."), 0)
+        self.assertEqual(failures("⚠️ Sleep eerst een afbeelding naar het vak 'Invoer'."), 0)
+        # Another name is still caught.
+        self.assertEqual(failures("⚠️ Sleep eerst een afbeelding naar het bronvak."), 1)
 
     def test_adetailer_italic_status_lines_are_keys(self):
         self.assertTranslated(ADETAILER_ITALIC_STATUS)
@@ -1762,7 +1778,23 @@ class HostStringKeyTests(unittest.TestCase):
                     self.assertEqual(data.get(key, "")[:4], key[:4])
             with self.subTest(locale=code, key="empty box"):
                 # Said of the box left blank, not of a folder with no images.
-                self.assertIn(data["Images directory"], data.get("Images directory is empty", ""))
+                self.assertIn(data["Images directory"], data.get("Images directory is empty", ""),
+                              "name the box exactly as its label, for example in quotes")
+
+    def test_an_empty_box_is_not_called_an_empty_folder(self):
+        # The capital of the box name is what tells the two apart: this check
+        # stays case sensitive, and its failure says what to write.
+        for code, value in (("it_IT", "La cartella delle immagini è vuota"),
+                            ("fr_FR", "Le dossier des images est vide")):
+            class Reworded(HostStringKeyTests):
+                locales = {code: dict(self.locales[code], **{"Images directory is empty": value})}
+
+            with self.subTest(locale=code):
+                result = unittest.TestResult()
+                Reworded("test_image_browser_fixed_texts_are_keys").run(result)
+                self.assertEqual(result.errors, [])
+                self.assertEqual(len(result.failures), 1)
+                self.assertIn("name the box", result.failures[0][1].strip().splitlines()[-1])
 
     @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, IMAGE_BROWSER_SCRIPT)),
                          "Image Browser not installed in LD_HOST_ROOT")
