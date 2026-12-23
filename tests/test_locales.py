@@ -421,6 +421,7 @@ class LocaleFileTests(unittest.TestCase):
             "ja_JP": r"(?i)negative prompt|ネガティブ prompt",
             "zh_CN": r"反向|负面",
             "ko_KR": r"(?i)negative 프롬프트|부정 프롬프트",
+            "ru_RU": r"(?i)негативн\w* запрос",
         }
         for code, pattern in other_names.items():
             for key, value in self.locales[code][1].items():
@@ -428,6 +429,60 @@ class LocaleFileTests(unittest.TestCase):
                 if "negative" in key.lower() and "`negative prompt`" not in key:
                     with self.subTest(locale=code, key=key[:40]):
                         self.assertNotRegex(value, pattern)
+
+    def test_live_preview_has_one_name_per_language(self):
+        # The Settings search box hides the rows without the typed text, so
+        # every row must use the name in the title of the Live previews page.
+        names = {
+            "ko_KR": ("라이브 미리보기", "실시간"),
+            "pt_BR": (r"pré-visualizaç(?:ão|ões) ao vivo", "prévia"),
+            "ru_RU": (r"жив\w+ предпросмотр", "превью"),
+            "fr_FR": (r"aperçus? en direct", r"aperçus? live"),
+        }
+        for code, (name, other_name) in names.items():
+            data = self.locales[code][1]
+            for title in ("Live previews", "Live Previews"):
+                self.assertRegex(data[title].lower(), name)
+            for key in data:
+                if "live preview" in key.lower():
+                    with self.subTest(locale=code, key=key[:45]):
+                        self.assertRegex(data[key].lower(), name)
+                        self.assertNotRegex(data[key].lower(), other_name)
+
+    def test_image_browser_ranking_is_a_grade_not_a_leaderboard(self):
+        # Image Browser's ranking is a grade from 1 to 5 given to one image:
+        # several images can have the same one. The words refused here mean a
+        # position in a list. "Rating" (Booru Tags Gacha) is another setting
+        # and must not get the same name.
+        keys = ("Current ranking", "Maximum ranking", "Minimum ranking", "Ranking filter", "Ranking Filter",
+                "Reapply ranking after moving files", "Rebuild ranking from exif info", "Set ranking to", "ranking",
+                "Ranking", "Save ranking in image's pnginfo", "Ranking Bar")
+        self.assertEqual(sorted(keys), sorted(k for k in self.locales["it_IT"][1] if "ranking" in k.lower()))
+        names = {"it_IT": ("valutazione", "classific"), "fr_FR": ("note", "classement"), "ko_KR": ("평점", "순위")}
+        for code, (name, position) in names.items():
+            data = self.locales[code][1]
+            for key in keys:
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(name, data[key].lower())
+                    self.assertNotIn(position, data[key].lower())
+            with self.subTest(locale=code, key="Rating"):
+                self.assertNotIn(name, data["Rating"].lower())
+
+    def test_resize_by_is_not_just_resize(self):
+        # "Resize to" and "Resize by" are two tabs side by side in img2img.
+        for code, (_, data) in self.locales.items():
+            with self.subTest(locale=code):
+                self.assertEqual(len({data["Resize"], data["Resize to"], data["Resize by"]}), 3)
+
+    def test_chinese_restoration_and_hidden_directories_keep_their_meaning(self):
+        # 恢复 is to resume or recover (backups, configurations): restoring
+        # faces is 修复. The hidden directories hold the networks, they are
+        # not the place where the networks get shown.
+        zh = self.locales["zh_CN"][1]
+        self.assertIn("修复", zh["Face restoration"])
+        self.assertIn("修复", zh["Move the model to CPU after restoration"])
+        self.assertNotIn("恢复", zh["Move the model to CPU after restoration"])
+        self.assertIn("隐藏目录中的", zh["Show the Extra Networks in hidden directories"])
 
     def test_adetailer_denoising_is_named_like_the_main_slider(self):
         # Both sliders are on the page, and both names in the X/Y/Z menu.
