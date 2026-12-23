@@ -377,6 +377,11 @@ GRADIO_UPLOAD_TEXTS = ["Drop Image Here", "Drop File Here", "Click to Upload"]
 # The key is the trimmed one.
 GRADIO_STATUS_TEXTS = ["processing |", "queue: "]
 
+# The box of a running upload in Gradio 4 (Forge Neo), "Uploading 12 files...":
+# five text nodes, and the words "file" / "files" are too common to be keys.
+# Gradio 3.41 writes "Uploading..." in one piece.
+GRADIO4_UPLOADING_TEXT = "Uploading "
+
 
 def _gradio_assets(root):
     """The .js files of the Gradio front-end in the host's venv: Lib/site-packages
@@ -1552,6 +1557,19 @@ class HostStringKeyTests(unittest.TestCase):
         for text in GRADIO_STATUS_TEXTS:
             with self.subTest(text=text):
                 self.assertIn('"%s"' % text, blob)
+
+    def test_gradio_4_uploading_text_is_a_key(self):
+        self.assertTranslated([GRADIO4_UPLOADING_TEXT.strip()])
+        for code, data in sorted(self.locales.items()):
+            with self.subTest(locale=code):
+                self.assertNotIn("file", data)
+                self.assertNotIn("files", data)
+
+    @unittest.skipUnless(HOST_ROOT and _is_forge(HOST_ROOT) and _host_gradio_assets(HOST_ROOT),
+                         "LD_HOST_ROOT is not a Forge Neo with Gradio: host Gradio 4 uploading text not checked")
+    def test_host_gradio_4_uploading_text_exists(self):
+        # Not in an index-*.js bundle: Gradio 4 has a separate Upload-*.js.
+        self.assertTrue(any('"%s"' % GRADIO4_UPLOADING_TEXT in _read(p) for p in _host_gradio_assets(HOST_ROOT)))
 
     def test_gradio_assets_are_found_in_both_venv_layouts(self):
         # Windows: venv/Lib/site-packages; Linux and macOS: venv/lib/python3.x/site-packages.

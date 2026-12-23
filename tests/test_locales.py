@@ -555,10 +555,10 @@ class LocaleFileTests(unittest.TestCase):
         # so a space the layout needs ("Time taken: <span>", "<b>A</b> and
         # <b>B</b>", "images <a>[wiki]</a>") must be part of the value.
         # "Model:" is Civitai Helper's "<b>Model: <a>name</a></b>" line.
-        # "stars:" (Extensions > Available) and "queue:" (Gradio's waiting box)
-        # come right before a number.
+        # "stars:" (Extensions > Available), "queue:" (Gradio's waiting box) and
+        # "Uploading" (Gradio 4's upload box) come right before a number.
         # "Where cleaned images are saved ..." comes before a bold menu path.
-        trailing = ["Time taken:", "Model:", "stars:", "queue:",
+        trailing = ["Time taken:", "Model:", "stars:", "queue:", "Uploading",
                     "Train an embedding or Hypernetwork; you must specify a directory with a set of 1:1 ratio images",
                     "Where cleaned images are saved (dedicated folder / overwrite / copy in the same folder) is "
                     "configured in"]
@@ -942,6 +942,32 @@ class LocaleFileTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIn("Wiederholintervall", self.locales["de_DE"][1][key])
                 self.assertNotIn("rate", self.locales["de_DE"][1][key].lower())
+
+    def test_japanese_gamepad_repeat_period_is_an_interval(self):
+        # The pause between two images, not how long the repetition lasts.
+        for key in ("[Lightbox]: gamepad repeat period", "Full page image viewer: gamepad repeat period"):
+            with self.subTest(key=key):
+                self.assertIn("間隔", self.locales["ja_JP"][1][key])
+                self.assertNotIn("期間", self.locales["ja_JP"][1][key])
+
+    def test_img2img_batch_results_limit_counts_images(self):
+        # The same setting on the two hosts: both cut the list of results to N
+        # images, whatever the batch size, although Forge writes "N batch of".
+        for code in sorted(UNDECLINED_NAMES):
+            data = self.locales[code][1]
+            with self.subTest(locale=code):
+                self.assertEqual(data["Show the first N batch of img2img results in UI"],
+                                 data["Show the first N batch img2img results in UI"])
+
+    def test_extension_also_fits_a_file_type(self):
+        # One key for the header of the extension tables and, in Forge's Saving
+        # Videos settings, for the label of mp4 / mkv: the word for an add-on
+        # alone is wrong there, the word for a file suffix alone in the tables.
+        for code, (word, add_on, suffix) in {"ja_JP": ("拡張", "機能", "拡張子"), "ko_KR": ("확장", "기능", "확장자")}.items():
+            value = self.locales[code][1]["Extension"]
+            with self.subTest(locale=code):
+                self.assertIn(word, value)
+                self.assertEqual(add_on in value, suffix in value, value)
 
     def test_grid_stays_english_in_german_spanish_and_portuguese(self):
         # "Rasterbilder" are bitmap images, not the grid of the gallery.
