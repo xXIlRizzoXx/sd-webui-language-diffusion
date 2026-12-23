@@ -977,6 +977,25 @@ class DocsExampleKeysTests(unittest.TestCase):
                 self.assertTrue(examples)
                 self.assertLessEqual(examples, spaced)
 
+    def test_guides_say_to_keep_the_straight_quotes_of_the_quoted_names(self):
+        # The tests read the quoted names between straight quotes: a new
+        # language with quotes of its own fails, and the message shows an
+        # empty list, not the quotes.
+        for doc, heading in (("README.md", "### Translation guidelines"),
+                             ("CONTRIBUTING.md", "### Preserve markup, format specifiers, and emoji")):
+            section = _section(_read(os.path.join(REPO, doc)), heading)
+            rules = [_flat(p) for p in re.split(r"\n\n|\n(?=- )", section) if "straight quotes" in _flat(p)]
+            with self.subTest(doc=doc):
+                self.assertEqual(len(rules), 1)
+                # What to type, also inside the JSON, and around what.
+                self.assertIn('"…" (`\\"` in the JSON)', rules[0])
+                self.assertIn("name of a control", rules[0])
+                self.assertIn("example", rules[0])
+                # The quotes to avoid, and how the failure looks.
+                for quotes in ("“…”", "«…»", "„…“"):
+                    self.assertIn(quotes, rules[0])
+                self.assertIn("`Lists differ: [] != [", rules[0])
+
     def test_edited_file_is_copied_where_the_webui_reads_it(self):
         # The WebUI reads the installed extension only: after an edit in a
         # clone kept elsewhere, "Reload UI" alone still shows the old text.

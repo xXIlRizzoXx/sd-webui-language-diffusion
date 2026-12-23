@@ -236,6 +236,11 @@ These must remain **byte-identical** to the English source:
   `{name}` out of the translation and say what is saved instead (the
   interval for saving copies).
 - Emoji: `↙️`, `📂`, `✨`, `⚠️`, `▶`, `⏸`, `🔄`, etc.
+- The straight quotes "…" (`\"` in the JSON) around the name of a control
+  or an example, even if your language normally uses “…”, «…» or „…“. The
+  tests look for the names between straight quotes: with others they fail
+  with a message like `Lists differ: [] != ['…']` or `0 != 1`, which does
+  not mention the quotes.
 
 Keep the space at the start or end of a value too, even though the
 English key does not show it: a few values have one on purpose

@@ -1154,6 +1154,13 @@ stays consistent across locales:
 - **Preserve emoji and special characters.** Symbols like `↙️`, `📂`,
   `✨`, `⚠️`, `▶`, `⏸` must be kept where they appear.
 
+- **Preserve the straight quotes around a quoted name.** Keep "…" (`\"`
+  in the JSON) around the name of a control or an example, as in the
+  English text, even if your language normally uses “…”, «…» or „…“. The
+  tests look for the names between straight quotes: with others they fail
+  with a message like `Lists differ: [] != ['…']` or `0 != 1`, which does
+  not mention the quotes.
+
 - **Preserve the space at the start or end of a value.** A few values
   have one that the English key does not show (`"Time taken:"`, `"and"`,
   `"- Reset zoom"`): the WebUI glues the text to its neighbour. If in
