@@ -290,6 +290,9 @@ Canvas Controls: scroll to zoom, middle-drag to pan, double-click empty space or
 # spellings ("Generate live preview every N step") stay keys too. Left
 # English: the heading "txt2img Hires. Fix", the method names Sol-Attn and
 # Spark-Attn, Tau, and 'Name "..." already exists...', built on the spot.
+# From d36fbbd7 (29/12/2026): the two options of PiD Integrated and the Forecast
+# Cache method of Spectrum Integrated. Left English: the choices of its "Mode"
+# radio, Spectrum and Forecast Cache, which are method names.
 FORGE_SINCE_DECEMBER = [
     'Block "Read generation parameters" (↙️) when the negative prompt is not empty',
     "Preset Editor",
@@ -314,6 +317,15 @@ FORGE_SINCE_DECEMBER = [
     "Opened",
     "Keep Percent",
     "percentage of key blocks kept for exact attention",
+    "Save Original Image",
+    "(before PiD)",
+    "Override Sampling Parameters",
+    "(show PiD parameters in infotext)",
+    "Mode",
+    "Reuse Threshold",
+    "higher = more speed & less accurate",
+    "Max Skip",
+    "higher = skip more steps",
 ]
 
 # Forge Neo's Preset Editor draws its checkbox as "Display Shift Slider" and
@@ -672,6 +684,8 @@ SAME_AS_ENGLISH = {"Latent Upscale", "Meta", "Detector", "📖 Guide", "Horizont
                    "Hash:", "total",
                    # Preset Editor: the same word in French.
                    "Architecture",
+                   # Spectrum Integrated: the same word in French.
+                   "Mode",
                    # Copy image to: button, the lowercase twin of the "Inpaint sketch" tab.
                    "inpaint sketch"}
 
@@ -1367,9 +1381,10 @@ class HostStringKeyTests(unittest.TestCase):
         self.assertTranslated(FORGE_SINCE_DECEMBER)
         for code, data in sorted(self.locales.items()):
             with self.subTest(locale=code):
-                # The same word in French only, among the languages shipped today.
+                # The same words in French only, among the languages shipped today.
                 if code in UNDECLINED_NAMES:
                     self.assertEqual(data["Architecture"] == "Architecture", code == "fr_FR")
+                    self.assertEqual(data["Mode"] == "Mode", code == "fr_FR")
                 # One radio: "Off" already means closed in some languages.
                 self.assertEqual(len({data[k] for k in ("Off", "Closed", "Opened")}), 3,
                                  'use three different words for "Off", "Closed" and "Opened": they are the choices '
