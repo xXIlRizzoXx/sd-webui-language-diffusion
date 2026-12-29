@@ -1608,10 +1608,12 @@ class LocaleFileTests(unittest.TestCase):
                     self.assertIn(str(n), data[key])
                     self.assertTrue(data[key].startswith("🔁 "))
                     self.assertNotEqual(data[key], key)
-        # Russian: "with the Nth tab" takes the instrumental case.
+        # Russian: "with the Nth tab" takes the instrumental case, and "with"
+        # is "со" before "второй" (2nd).
         for n in range(1, 16):
             key = f"🔁 Swapped with the {ordinal(n)} tab."
-            self.assertEqual(self.locales["ru_RU"][1][key], f"🔁 Поменяно местами с {n}-й вкладкой.")
+            with_ = "со" if n == 2 else "с"
+            self.assertEqual(self.locales["ru_RU"][1][key], f"🔁 Поменяно местами {with_} {n}-й вкладкой.")
 
     def test_preset_export_failure_status_is_translated(self):
         # ADetailer plus.9 shows this in the preset status on Gradio 3 when the
