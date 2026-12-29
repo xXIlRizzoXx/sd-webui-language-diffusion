@@ -76,6 +76,12 @@
     width: 3.6em;
     padding-left: 0;
     padding-right: 0;
+}
+
+/* Only where a flag stands for the name: a locale of another extension has
+ * none, and its code stays readable. So does the text typed to filter the
+ * list, which removes the flag. */
+#quicksettings.forge-flag-only .quicksettings_row>#setting_localization .wrap:has(>.forge-flag-indicator) input {
     color: transparent;
     caret-color: transparent;
 }
@@ -189,4 +195,31 @@ ul.options.forge-language-options li.item {
 #setting_localization .wrap.forge-flag-named:focus-within .forge-flag-name,
 .forge-language-dropdown .wrap.forge-flag-named:focus-within .forge-flag-name {
     visibility: hidden;
+}
+
+/* The choice of a closed dropdown, translated (javascript/closed_dropdown_i18n.js).
+ * The input keeps its English value: the translation is only drawn over it,
+ * and the input's own text shows again while the box has the focus. */
+.secondary-wrap[data-ld-choice] {
+    position: relative;
+}
+
+.secondary-wrap[data-ld-choice]:not(:focus-within) > input {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+}
+
+.secondary-wrap[data-ld-choice]:not(:focus-within)::before {
+    content: attr(data-ld-choice);
+    position: absolute;
+    left: var(--spacing-sm); /* the margin of the input */
+    right: 1.6em; /* the arrow */
+    top: 50%;
+    transform: translateY(-50%);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    color: var(--body-text-color);
+    font-size: var(--input-text-size);
 }

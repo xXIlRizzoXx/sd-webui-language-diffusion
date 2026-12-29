@@ -55,7 +55,7 @@ class PickerStyleTests(unittest.TestCase):
         # The two rows of the host become one line that wraps, only while the
         # picker is pinned: no rule may reach a bar without it.
         rules = {s: decls for sels, decls in css_rules(read(os.path.join(REPO, "style.css"))) for s in sels
-                 if ":has(" in s}
+                 if ":has(" in s and not s.startswith("#quicksettings.forge-flag-only ")}
         pinned = "#quicksettings:has(.quicksettings_row>#setting_localization)"
         self.assertTrue(rules)
         for selector in rules:
@@ -80,9 +80,19 @@ class PickerStyleTests(unittest.TestCase):
             with self.subTest(selector=selector):
                 self.assertTrue(selector.startswith("#quicksettings.forge-flag-only "))
         bar = "#quicksettings.forge-flag-only "
-        self.assertEqual(rules[bar + ".quicksettings_row>#setting_localization input"].get("color"), "transparent")
+        self.assertEqual(rules[bar + ".quicksettings_row>#setting_localization input"].get("width"), "3.6em")
         self.assertEqual(rules[bar + "#setting_localization ul.options"].get("width"), "158px !important")
         self.assertEqual(rules[bar + "#setting_localization ul.options li.item"], {"width": "100% !important"})
+
+    def test_flag_only_picker_hides_its_text_only_behind_a_flag(self):
+        # A locale of another extension has no flag: with its code hidden too
+        # the box would be empty. The text typed to filter the list
+        # shows too: forge_language_flags.js removes the flag meanwhile.
+        hiding = [s for sels, decls in css_rules(read(os.path.join(REPO, "style.css"))) for s in sels
+                  if "forge-flag-only" in s and decls.get("color") == "transparent"]
+        self.assertTrue(hiding)
+        for selector in hiding:
+            self.assertIn(".wrap:has(>.forge-flag-indicator)", selector)
 
     @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, "modules", "ui_settings.py")),
                          "LD_HOST_ROOT not set: host layout check skipped")

@@ -577,32 +577,17 @@ class ReadmeBehaviourTests(unittest.TestCase):
             with self.subTest(section=heading):
                 self.assertRegex(section, r"Agent Scheduler's pop-up notifications[^.]*outside the Gradio page")
 
-    def test_closed_dropdown_choice_in_english_is_documented(self):
-        # Gradio writes the English choice back into a closed dropdown's input
-        # after a pick or a blur, and the WebUI never translates input values:
-        # the open list is translated, the closed box may not be.
+    def test_dropdown_box_in_english_while_in_use_is_documented(self):
+        # closed_dropdown_i18n.js draws the translation over the closed box; the
+        # field keeps the English choice, which shows while it has the focus.
         limits = _flat(_section(self.readme, "### Known limitations"))
-        self.assertRegex(limits, r"closed dropdown\W+The open list[^.]*translated")
+        self.assertRegex(limits, r"box of a dropdown while you use it\W+The open list[^.]*translated")
+        self.assertRegex(limits, r"field itself stays in English")
         self.assertRegex(limits, r"value sent to the WebUI is the same")
-        # ADetailer Ultimate re-translates only Gradio 4 inputs (role="listbox"):
-        # on AUTOMATIC1111 (Gradio 3) the closed boxes of the other extensions
-        # stay English even with it, and Language Diffusion rewrites only the
-        # ADetailer ones there (adetailer_ordinal_i18n.js).
-        self.assertRegex(limits, r"On Forge Neo, ADetailer Ultimate[^.]*translates these boxes")
-        self.assertRegex(limits, r"On AUTOMATIC1111 it does not[^.]*English from the start")
-        self.assertRegex(limits, r"on AUTOMATIC1111 it rewrites only those of the ADetailer panels")
-        self.assertNotIn("Language Diffusion does not rewrite these boxes", limits)
-        translated = _flat(_section(self.readme, "### Translated"))
-        self.assertIn("(#known-limitations)", translated)
-
-    def test_closed_dropdown_choice_is_documented_where_users_look(self):
-        # The troubleshooting entry tells users to open an issue for English
-        # text, except for the parts listed in Translated extensions: both
-        # must name the closed dropdown limit and link to Known limitations.
-        for heading in ("### Translated extensions", "### Some parts of the UI are still in English"):
+        for heading in ("### Translated", "### Some parts of the UI are still in English"):
             section = _flat(_section(self.readme, heading))
             with self.subTest(section=heading):
-                self.assertRegex(section, r"closed dropdown[^.]*English")
+                self.assertRegex(section, r"[Ww]hile you click or type in[^.;]*English")
                 self.assertIn("(#known-limitations)", section)
 
     def test_browser_dialogs_are_documented_where_users_look(self):

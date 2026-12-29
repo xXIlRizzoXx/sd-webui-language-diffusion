@@ -192,7 +192,7 @@ to **Stable Diffusion WebUI Forge — Neo**. It ships:
   no tooltip at all (because Forge's stock tooltip system indexes by
   the English label and the visible text is no longer English).
 
-The extension is **almost entirely frontend** — ten JSON files, three
+The extension is **almost entirely frontend** — ten JSON files, four
 JavaScript files, one CSS file — plus one small Python startup script
 that adjusts the host's Localization setting in memory (hides it from
 the Settings page while pinned, labels the choices, pins it to the top bar). It does
@@ -462,8 +462,8 @@ entries are kept.
   buttons, checkboxes, accordions.
 - **Dropdown choice values**: e.g. "Just resize" / "Crop and resize" /
   "Resize and fill" / "Just resize (latent upscale)", in the open list
-  (the closed box can show the picked choice in English, see
-  [Known limitations](#known-limitations)).
+  and in the closed box (while you click or type in the box it shows the
+  English choice, see [Known limitations](#known-limitations)).
 - **Settings page**: section names, every setting label, every setting
   description and info text.
 - **Buttons**: Generate, Interrupt, Skip, Save, Send to img2img / inpaint
@@ -534,9 +534,6 @@ extension stays English if Language Diffusion isn't installed.
   model, download a new version) and Agent Scheduler (clear the queue or
   the history, queue with a task name) are drawn by the browser outside
   the page, where no dictionary can reach them, and stay English too.
-  The choice shown in a closed dropdown of these extensions can stay
-  English after you pick it in the translated list: see
-  [Known limitations](#known-limitations).
 - **10 / 10** = every translatable string of that extension is translated
   in all 10 languages (the exceptions are listed in these notes).
 - **verified** = every string was checked against the extension's
@@ -788,6 +785,7 @@ sd-webui-language-diffusion/
 │   └── language_diffusion_setup.py        ← hides the setting, pins the top-bar picker
 ├── javascript/
 │   ├── adetailer_ordinal_i18n.js          ← ADetailer tabs 2..N, A1111 dropdown values
+│   ├── closed_dropdown_i18n.js            ← translated choice of a closed dropdown
 │   ├── forge_language_flags.js            ← flag decorator for the dropdown
 │   └── hints_i18n_patch.js                ← tooltip alias bridge, nested tooltips
 └── localizations/
@@ -872,7 +870,7 @@ registered.
 
 ### `style.css`
 
-Targets two selectors only:
+Targets three selectors only:
 
 - `#setting_localization` — Forge's stock localization dropdown
   element id. The dropdown is rendered in the quicksettings row, or on
@@ -880,6 +878,9 @@ Targets two selectors only:
 - `.forge-language-dropdown` — a marker class added by
   `forge_language_flags.js` to whatever dropdown it has bound to,
   for future-proofing if the elem_id ever changes upstream.
+- `.secondary-wrap[data-ld-choice]` — the box of a closed dropdown whose
+  choice has a translation; the attribute is set by
+  `closed_dropdown_i18n.js`.
 
 Rules cover:
 
@@ -891,10 +892,13 @@ Rules cover:
   (extra padding, flex-aligned items).
 - Sizing of the inline SVG flag images (18×13 px, with a thin border
   for visibility on light backgrounds).
+- Drawing the translated choice of a closed dropdown over the text of its
+  input, which is transparent until the box gets the focus.
 
-**Nothing in this file restyles any other Gradio dropdown** — every rule
-is scoped to the localization dropdown's element id or to the
-extension's own marker class.
+**Nothing in this file changes the size or the layout of any other Gradio
+dropdown** — every rule is scoped to the localization dropdown's element
+id, to the extension's own marker class or to its `data-ld-choice`
+attribute.
 
 ### `javascript/forge_language_flags.js`
 
@@ -981,6 +985,21 @@ script puts the English choice back before Gradio reads the box, so the
 choice is kept. On Forge Neo ADetailer does this itself.
 It uses the WebUI's `onUiUpdate`/`onUiLoaded` hooks and DOM listeners,
 adds no Gradio event listener, and does nothing when no language is
+selected.
+
+### `javascript/closed_dropdown_i18n.js`
+
+Shows the choice of a closed dropdown translated, on both Gradio
+versions. The box is an `<input>` whose value is the English choice, and
+that value is never changed. When it is exactly a key, the script writes
+the translation in the `data-ld-choice` attribute of the box, and
+`style.css` draws it with a pseudo-element while the box is not focused.
+Gradio writes the value without firing any event, so each dropdown input
+gets its own `value` property, which calls the browser's one and then
+updates the attribute; `input`, `change` and `focusout` DOM events cover
+what the user types. The language picker is left alone, and so are the
+menus the WebUI's `localization.js` skips (checkpoints, styles, ...).
+It adds no Gradio event listener and does nothing when no language is
 selected.
 
 ### `javascript/hints_i18n_patch.js`
@@ -1441,11 +1460,10 @@ with the WebUI fork name and version.
   (clear the queue or the history, queue with a task name) are drawn by
   the browser outside the page, where no dictionary can reach them: they
   stay English and are not missing translations.
-- The choice shown in a closed dropdown (for example in Booru Tags Gacha,
-  TIPO, Civitai Helper or Agent Scheduler) can stay English after you
-  pick it in the translated list; the open list is translated and the
-  value sent is the same. This is a known limit, not a missing
-  translation: see [Known limitations](#known-limitations).
+- While you click or type in a dropdown, its box shows the choice in
+  English; the open list is translated, and so is the box once you leave
+  it. This is a known limit, not a missing translation: see
+  [Known limitations](#known-limitations).
 - Some labels are constructed at runtime from translated fragments —
   let me know which ones,
   [open an issue](https://github.com/xXIlRizzoXx/sd-webui-language-diffusion/issues).
@@ -1530,24 +1548,19 @@ Then, if you don't want the dropdown in the top bar, open
   other extensions (third-party node packs, custom scripts) are
   unaffected and remain in their original language.
 
-- **The choice shown in a closed dropdown.** The open list of a
-  dropdown is translated, but the choice shown in the closed box is the
-  text of its input field, which the WebUI's translation never touches:
-  Gradio writes the English choice back into it each time you pick one
-  or leave the box. So the closed box can show in English the choice you
-  just picked in the translated list (in the menus of Booru Tags Gacha,
-  TIPO, Civitai Helper or Agent Scheduler, for example). On Forge Neo,
-  ADetailer Ultimate, when installed, translates these boxes once when
-  the page loads (and those of its own panel again after each pick);
-  without it they show English from the start. On AUTOMATIC1111 it does
-  not (it looks only for the Gradio 4 dropdowns of Forge Neo), so there
-  these boxes show English from the start, with or without it. Only the
-  text in the box differs: the value sent to the WebUI is the same.
-  Language Diffusion does not rewrite the boxes of the community
-  extensions, because some of them read that text back (Agent
-  Scheduler, for example); on AUTOMATIC1111 it rewrites only those of the
-  ADetailer panels and of Settings > ADetailer
-  (see `javascript/adetailer_ordinal_i18n.js`).
+- **The box of a dropdown while you use it.** The open list of a
+  dropdown is translated, and the closed box shows the translated choice,
+  drawn over the English text of its input field
+  (see `javascript/closed_dropdown_i18n.js`). The field itself stays in
+  English, because Gradio compares it with the choices and some
+  extensions read it back (Agent Scheduler, for example). So while you
+  click or type in the box you see, and can edit, the English choice, and
+  the text you type to filter the list is compared with the English
+  names. The value sent to the WebUI is the same.
+  Where ADetailer Ultimate (on Forge Neo) or
+  `javascript/adetailer_ordinal_i18n.js` (on AUTOMATIC1111, in the
+  ADetailer panels and Settings > ADetailer) already writes the
+  translation in the field, nothing is drawn over it.
 
 - **Translation quality.** The seed translations are machine-assisted
   with manual sanity passes. They are correct enough to ship but will
