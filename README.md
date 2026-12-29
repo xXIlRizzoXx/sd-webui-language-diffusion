@@ -28,7 +28,7 @@ labels such as Hires. fix, Prompt S/R, Full, Tab or Automatic (see
 
 | WebUI | Version checked | Translated |
 |---|---|:---:|
-| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) | 2026-12-01 (1d8acfe7) | **98.8 %** |
+| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) | 2026-12-29 (137a0bb8) | **98.6 %** |
 | 🌐 [AUTOMATIC1111](https://github.com/AUTOMATIC1111/stable-diffusion-webui) | 1.10.1 | **99.1 %** |
 
 **Translated extensions**, by author:
@@ -93,7 +93,7 @@ cannot be reached by any dictionary and are not counted.
 
 <img src="docs/img/16-community-extensions.jpg" alt="Six community extensions translated: the TIPO panel, the Anima Ref Adapter reference settings and the Tag Autocomplete settings, in Italian" width="100%" />
 
-<img src="docs/img/17-coverage.jpg" alt="Translation coverage: Forge Neo 98.8 % and AUTOMATIC1111 99.1 %, ADetailer Ultimate 99.6 % and Metadata Removal 100 % first, then the community extensions by author, each in all 10 languages" width="100%" />
+<img src="docs/img/17-coverage.jpg" alt="Translation coverage: Forge Neo 98.6 % and AUTOMATIC1111 99.1 %, ADetailer Ultimate 99.6 % and Metadata Removal 100 % first, then the community extensions by author, each in all 10 languages" width="100%" />
 
 <img src="docs/img/05-languages.jpg" alt="Ten languages: the same screen in German, Japanese, Russian and Simplified Chinese" width="100%" />
 
