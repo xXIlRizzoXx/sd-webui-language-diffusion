@@ -35,7 +35,7 @@ labels such as Hires. fix, Prompt S/R, Full, Tab or Automatic (see
 
 | Author | Extension | Version checked | Translated |
 |---|---|---|:---:|
-| [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate) | v26.2.0+plus.10 | **99.6 %** |
+| [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate) | v26.2.0+plus.11 | **99.6 %** |
 | [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [Metadata Removal](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) | v1.1.0 | **100 %** |
 | [AlUlkesh](https://github.com/AlUlkesh) | 📁 [Image Browser](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) | commit 4aff849 | **100 %** |
 | [DominikDoom](https://github.com/DominikDoom) | 🤝 [Tag Autocomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) | commit 42ad4a3 | **100 %** |
@@ -489,7 +489,7 @@ extension stays English if Language Diffusion isn't installed.
 | Extension | Strings | Languages | Status |
 |-----------|:-------:|:---------:|--------|
 | 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2368 | 10 | base coverage |
-| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 536 | **10 / 10** | ✅ verified |
+| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.11 | 536 | **10 / 10** | ✅ verified |
 | ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.1.0 | 50 | **10 / 10** | ✅ verified |
 | 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 127 | **10 / 10** | ✅ verified |
 | 🤝 [**Agent Scheduler**](https://github.com/LeonWGal/agent-scheduler-neo) (Forge Neo fork) commit f14b0b8 | 55 | **10 / 10** | ✅ verified |
@@ -588,6 +588,8 @@ extension stays English if Language Diffusion isn't installed.
   choice, the example words of its subject rows (typed into the prompt), the *None* shown in its LoRA menus (a
   translated value could end up as a LoRA name) and the guide status lines
   built on the spot stay in English.
+- ADetailer Ultimate v26.2.0+plus.11, fixes only: the two new messages
+  about a preset file that cannot be read are translated.
 
 ### Not translated (kept in English on purpose)
 

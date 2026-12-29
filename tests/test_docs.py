@@ -523,7 +523,7 @@ class ReadmeBehaviourTests(unittest.TestCase):
         head, tail = self.readme.split("\n## Releases", 1)
         body = head + "\n## ".join([""] + tail.split("\n## ")[1:])
         self.assertNotRegex(body, r"plus\.\d+\.beta")
-        self.assertIn("v26.2.0+plus.10 |", body)
+        self.assertIn("v26.2.0+plus.11 |", body)
 
     def test_coverage_table_lists_every_translated_extension_with_a_percentage(self):
         # The README opens with the measured coverage: every extension of the
