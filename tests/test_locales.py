@@ -1765,6 +1765,46 @@ class LocaleFileTests(unittest.TestCase):
                 self.assertNotIn("Done.", data)
                 self.assertNotIn("Metadata removed (original overwritten).", data)
 
+    def test_metadata_removal_1_1_0_and_adetailer_plus_11_messages_are_translated(self):
+        # Metadata Removal v1.1.0 and ADetailer Ultimate plus.11. The text under
+        # the "Strip metadata" checkbox has two forms: Forge Neo also saves videos.
+        kept = {
+            "⏳ Preparing the result… please wait.": ("⏳ ",),
+            "Not cleaned: the image changed while the previous one was still being cleaned. "
+            "Click «Remove metadata» again.": ("Remove metadata",),
+            "Not cleaned: the upload changed while the previous clean was still running. "
+            "Click «Clean metadata» again.": ("Clean metadata",),
+            "e.g. <web UI folder>\\output\\txt2img-images (outputs\\ on AUTOMATIC1111)":
+                (">\\output\\txt2img-images", "outputs\\", "AUTOMATIC1111"),
+            "Batch from Directory is disabled: the web UI was launched with "
+            "<code>--hide-ui-dir-config</code>.": ("<code>--hide-ui-dir-config</code>",),
+            "⚠️ The preset file could not be read, so nothing was exported: check user_presets.json "
+            "in the extension folder.": ("⚠️ ", "user_presets.json"),
+            "⚠️ The preset file could not be read, so nothing was loaded: check user_presets.json "
+            "in the extension folder.": ("⚠️ ", "user_presets.json"),
+        }
+        for code, (_, data) in self.locales.items():
+            for key, parts in kept.items():
+                with self.subTest(locale=code, key=key):
+                    self.assertIn(key, data)
+                    self.assertNotEqual(data[key], key)
+                    for part in parts:
+                        # A quoted button is named as the page shows it.
+                        self.assertIn(data.get(part, part), data[key])
+            enabled = [k for k in data if k.startswith("When enabled, every image")]
+            videos = [k for k in enabled if "every image and video" in k]
+            with self.subTest(locale=code, key="When enabled, every image"):
+                self.assertEqual((len(enabled), len(videos)), (3, 1))
+                for key in enabled:
+                    self.assertEqual("save_txt" in data[key], key in videos)
+                    self.assertEqual("16" in data[key], "16" in key)
+            with self.subTest(locale=code, key="Removes everything readable"):
+                key = [k for k in data if k.startswith("Removes everything readable by «PNG Info»")
+                       and "65.5" in k]
+                self.assertEqual(len(key), 1)
+                self.assertRegex(data[key[0]], r"65[.,]5")
+                self.assertIn("ICC", data[key[0]])
+
     def test_forge_preferred_vae_text_encoder_matches_preferred_vae(self):
         # Forge Neo 2026-11-06: the checkpoint metadata editor's singular
         # "Preferred VAE / Text Encoder" (formerly "Text encoder(s)") and its

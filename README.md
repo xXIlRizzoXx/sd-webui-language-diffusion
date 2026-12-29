@@ -36,7 +36,7 @@ labels such as Hires. fix, Prompt S/R, Full, Tab or Automatic (see
 | Author | Extension | Version checked | Translated |
 |---|---|---|:---:|
 | [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate) | v26.2.0+plus.10 | **99.6 %** |
-| [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [Metadata Removal](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) | v1.0.0 | **100 %** |
+| [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [Metadata Removal](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) | v1.1.0 | **100 %** |
 | [AlUlkesh](https://github.com/AlUlkesh) | 📁 [Image Browser](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) | commit 4aff849 | **100 %** |
 | [DominikDoom](https://github.com/DominikDoom) | 🤝 [Tag Autocomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) | commit 42ad4a3 | **100 %** |
 | [KohakuBlueleaf](https://github.com/KohakuBlueleaf) | 🤝 [TIPO / DanTagGen](https://github.com/KohakuBlueleaf/z-tipo-extension) | commit 549a433 | **97.9 %** |
@@ -174,10 +174,10 @@ to **Stable Diffusion WebUI Forge — Neo**. It ships:
 
 - **Ten complete locale dictionaries** (Italian, Spanish, French, German,
   Simplified Chinese, Japanese, Brazilian Portuguese, Russian, Korean,
-  Polish), each translating 3682 UI strings end to end — labels,
+  Polish), each translating 3695 UI strings end to end — labels,
   dropdown choices, settings descriptions, tooltips, error messages,
   sub-tab names, modal text, for both the Forge Neo and the
-  AUTOMATIC1111 1.10 core UI. Includes 534 keys covering the panel and
+  AUTOMATIC1111 1.10 core UI. Includes 536 keys covering the panel and
   settings of the [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate)
   extension (when installed) so the ADetailer panel translates in place
   with the rest of the UI (a few parts stay English by that extension's
@@ -225,11 +225,11 @@ entry in the Quicksettings list — see [Uninstall](#uninstall).
 | 한국어 | `localizations/ko_KR.json` | 🇰🇷 | full seed translation |
 | Polski | `localizations/pl_PL.json` | 🇵🇱 | full seed translation |
 
-Each non-English JSON is approximately 341–486 KB and contains every
+Each non-English JSON is approximately 347–494 KB and contains every
 English UI string that Forge's localization system can match against,
 mapped to its translation in that locale — the Forge Neo and
-AUTOMATIC1111 core UI (2365 keys), ADetailer Ultimate (534 keys),
-Metadata Removal + Image Browser (165 keys) and six community
+AUTOMATIC1111 core UI (2368 keys), ADetailer Ultimate (536 keys),
+Metadata Removal + Image Browser (173 keys) and six community
 extensions (618 keys); extension keys are used only
 if that extension is installed and are harmless otherwise. The core UI
 keys cover both hosts end to end, Gradio's own texts and the built-in
@@ -488,9 +488,9 @@ extension stays English if Language Diffusion isn't installed.
 
 | Extension | Strings | Languages | Status |
 |-----------|:-------:|:---------:|--------|
-| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2365 | 10 | base coverage |
-| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 534 | **10 / 10** | ✅ verified |
-| ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.0.0 | 42 | **10 / 10** | ✅ verified |
+| 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2368 | 10 | base coverage |
+| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.10 | 536 | **10 / 10** | ✅ verified |
+| ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.1.0 | 50 | **10 / 10** | ✅ verified |
 | 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 127 | **10 / 10** | ✅ verified |
 | 🤝 [**Agent Scheduler**](https://github.com/LeonWGal/agent-scheduler-neo) (Forge Neo fork) commit f14b0b8 | 55 | **10 / 10** | ✅ verified |
 | 🤝 [**Booru Tags Gacha**](https://github.com/LeonWGal/booru-tags-gacha) commit f4414c0 | 155 | **10 / 10** | ✅ verified |
@@ -789,16 +789,16 @@ sd-webui-language-diffusion/
 │   ├── forge_language_flags.js            ← flag decorator for the dropdown
 │   └── hints_i18n_patch.js                ← tooltip alias bridge, nested tooltips
 └── localizations/
-    ├── it_IT.json    ← Italiano                  ~376 KB
-    ├── es_ES.json    ← Español                   ~381 KB
-    ├── fr_FR.json    ← Français                  ~387 KB
-    ├── de_DE.json    ← Deutsch                   ~377 KB
-    ├── zh_CN.json    ← Simplified Chinese        ~341 KB
-    ├── ja_JP.json    ← 日本語                     ~401 KB
-    ├── pt_BR.json    ← Português (Brasil)        ~375 KB
-    ├── ru_RU.json    ← Русский                   ~486 KB
-    ├── ko_KR.json    ← 한국어                     ~379 KB
-    └── pl_PL.json    ← Polski                    ~368 KB
+    ├── it_IT.json    ← Italiano                  ~382 KB
+    ├── es_ES.json    ← Español                   ~387 KB
+    ├── fr_FR.json    ← Français                  ~394 KB
+    ├── de_DE.json    ← Deutsch                   ~383 KB
+    ├── zh_CN.json    ← Simplified Chinese        ~347 KB
+    ├── ja_JP.json    ← 日本語                     ~408 KB
+    ├── pt_BR.json    ← Português (Brasil)        ~381 KB
+    ├── ru_RU.json    ← Русский                   ~494 KB
+    ├── ko_KR.json    ← 한국어                     ~386 KB
+    └── pl_PL.json    ← Polski                    ~375 KB
 ```
 
 ### `install.py`

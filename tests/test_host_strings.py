@@ -293,6 +293,7 @@ Canvas Controls: scroll to zoom, middle-drag to pan, double-click empty space or
 # From d36fbbd7 (29/12/2026): the two options of PiD Integrated and the Forecast
 # Cache method of Spectrum Integrated. Left English: the choices of its "Mode"
 # radio, Spectrum and Forecast Cache, which are method names.
+# From 137a0bb8 (29/12/2026): the setting of its batched prompt encoding.
 FORGE_SINCE_DECEMBER = [
     'Block "Read generation parameters" (↙️) when the negative prompt is not empty',
     "Preset Editor",
@@ -326,6 +327,9 @@ FORGE_SINCE_DECEMBER = [
     "higher = more speed & less accurate",
     "Max Skip",
     "higher = skip more steps",
+    "Batch Prompt Encoding",
+    "(encode multiple prompts at once before sampling)",
+    "(currently support Scripts [e.g. Prompt Matrix] only)",
 ]
 
 # Forge Neo's Preset Editor draws its checkbox as "Display Shift Slider" and
