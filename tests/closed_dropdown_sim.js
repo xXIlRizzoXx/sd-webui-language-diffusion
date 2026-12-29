@@ -39,6 +39,9 @@ const boxes = {
     gradio3: new Box("b", "None", false),
     picker: new Box("setting_localization", "None", true),
     ignored: new Box("setting_sd_model_checkpoint", "None", true),
+    upscaler: new Box("extras_upscaler_1", "None", true),
+    styleName: new Box("txt2img_styles_edit_select", "None", true),
+    other: new Box("setting_other_localization_file", "None", true),
     file: new Box("c", "my_file.safetensors", true),
 };
 const late = new Box("d", "None", true);
@@ -47,7 +50,7 @@ let onUpdate = null;
 let onLoaded = null;
 const sandbox = {
     HTMLInputElement,
-    ignore_ids_for_localization: { setting_sd_model_checkpoint: "OPTION" },
+    ignore_ids_for_localization: { setting_sd_model_checkpoint: "OPTION", extras_upscaler_1: "OPTION" },
     localization: locale === "none" ? {} : JSON.parse(fs.readFileSync(locale, "utf8")),
     document: {
         readyState: "loading",

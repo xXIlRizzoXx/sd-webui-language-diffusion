@@ -46,6 +46,16 @@ class ClosedDropdownScriptTests(unittest.TestCase):
         self.assertEqual(loaded["picker"], ["None", None])
         self.assertEqual(loaded["ignored"], ["None", None])
         self.assertEqual(loaded["file"], ["my_file.safetensors", None])
+        self.assertEqual(loaded["styleName"], ["None", None])
+
+    def test_menus_whose_list_is_translated_are_not_skipped(self):
+        # localization.js translates "None" in the list of the upscalers, and
+        # "localization" inside another id is no language picker.
+        with open(os.path.join(LOCALE_DIR, "it_IT.json"), encoding="utf-8") as f:
+            none = json.load(f)["None"]
+        loaded = self.simulate("it_IT")["loaded"]
+        self.assertEqual(loaded["upscaler"], ["None", none])
+        self.assertEqual(loaded["other"], ["None", none])
 
     def test_nothing_happens_without_a_language(self):
         for step in self.simulate(None).values():
@@ -65,6 +75,13 @@ class ClosedDropdownStyleTests(unittest.TestCase):
         self.assertEqual(rules[closed + "::before"].get("pointer-events"), "none")
         hiding = [s for s, d in rules.items() if "transparent" in d.get("color", "")]
         self.assertEqual(hiding, [closed + ">input"])
+
+    def test_the_box_is_not_positioned(self):
+        # Gradio 4 places the arrow against the nearest positioned ancestor:
+        # a positioned box would move it over the text.
+        for sels, decls in css_rules(read(os.path.join(REPO, "style.css"))):
+            if any(s.endswith(".secondary-wrap[data-ld-choice]") for s in sels):
+                self.assertNotIn("position", decls)
 
 
 if __name__ == "__main__":

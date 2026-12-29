@@ -19,13 +19,16 @@
  * focus, and the DOM events below read the box again.
  *
  * Left alone: the language picker (its own names and flags) and the menus
- * whose choices are names of the user's files or styles, the same that
- * localization.js does not translate. No-op when no language is selected.
+ * whose choices are names of the user's files or styles: the ids listed in
+ * localization.js, except those whose list starts with the host's own "None",
+ * shown translated, and the name box of the styles editor.
+ * No-op when no language is selected.
  */
 (function () {
     "use strict";
 
     var has = Object.prototype.hasOwnProperty;
+    var WITH_NONE = { extras_upscaler_1: 1, extras_upscaler_2: 1, setting_sd_hypernetwork: 1 };
     var ATTR = "data-ld-choice";
     // Gradio 4: role="listbox". Gradio 3: neither role nor type.
     var INPUTS = ".secondary-wrap > input[role='listbox'], .secondary-wrap > input.border-none:not([role]):not([type])";
@@ -55,7 +58,8 @@
         var ids = typeof ignore_ids_for_localization !== "undefined" ? ignore_ids_for_localization : {};
         for (var el = input.parentElement; el; el = el.parentElement) {
             if (!el.id) continue;
-            if (el.id === "setting_localization" || has.call(ids, el.id)) return true;
+            if (el.id === "setting_localization" || /_styles_edit_select$/.test(el.id)) return true;
+            if (has.call(ids, el.id) && !has.call(WITH_NONE, el.id)) return true;
         }
         return false;
     }

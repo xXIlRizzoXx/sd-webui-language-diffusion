@@ -410,6 +410,11 @@ This means:
   fight you.
 - **You uninstall and reinstall** → the marker is gone with the folder,
   so the pin is added again on next launch.
+- **The extension folder is read-only** → the marker cannot be written,
+  and `"language_diffusion_pinned": true` is saved in `config.json`
+  instead. It survives a reinstall. Wherever this page says to delete
+  `.first-run-pinned`, change that `true` to `false` instead, with the
+  WebUI closed.
 - **`config.json` is reset** (some Forge Neo updates ask you to delete
   it) → the pin is added again on next launch, even if you had removed
   it: that choice was saved in the same file, so remove the pin again if
@@ -582,9 +587,10 @@ extension stays English if Language Diffusion isn't installed.
   rewrote stay for whoever still runs plus.9. The warnings about a LoRA
   the WebUI did not apply name the tab and the LoRA and stay in English,
   like the other status lines built on the spot. The guide's *Auto*
-  choice, the example words of its subject rows (typed into the prompt), the *None* shown in its LoRA menus (a
-  translated value could end up as a LoRA name) and the guide status lines
-  built on the spot stay in English.
+  choice, the example words of its subject rows (typed into the prompt) and
+  the guide status lines built on the spot stay in English. The *None* of
+  its LoRA menus is only drawn translated: the value stays `None`, so the
+  translation cannot end up as a LoRA name.
 - ADetailer Ultimate v26.2.0+plus.11, fixes only: the two new messages
   about a preset file that cannot be read are translated.
 
@@ -1004,7 +1010,7 @@ Gradio writes the value without firing any event, so each dropdown input
 gets its own `value` property, which calls the browser's one and then
 updates the attribute; `input`, `change` and `focusout` DOM events cover
 what the user types. The language picker is left alone, and so are the
-menus the WebUI's `localization.js` skips (checkpoints, styles, ...).
+menus of names given by the user (checkpoints, styles, ...).
 It adds no Gradio event listener and does nothing when no language is
 selected.
 
@@ -1520,7 +1526,7 @@ The UI text falls back to English the next time the UI is loaded if
 no other localization extension is installed. Your models,
 generations and prompts are untouched.
 
-Two settings stay behind in `config.json`:
+These settings stay behind in `config.json`:
 
 - The saved `localization` value (e.g. `it_IT`): it is not reset.
   After removal the **Localization** dropdown shows an empty box on
@@ -1529,6 +1535,9 @@ Two settings stay behind in `config.json`:
 - The `localization` entry in the **Quicksettings list**, added on the
   extension's first launch: the top bar still shows a plain
   **Localization** dropdown.
+- Only if the extension folder was read-only: the
+  `language_diffusion_pinned` line (see
+  [How the auto-pin works](#how-the-auto-pin-works)).
 
 Easiest: switch the picker to English before removing the extension.
 Then, if you don't want the dropdown in the top bar, open

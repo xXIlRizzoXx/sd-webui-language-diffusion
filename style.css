@@ -205,11 +205,9 @@ ul.options.forge-language-options li.item {
 
 /* The choice of a closed dropdown, translated (javascript/closed_dropdown_i18n.js).
  * The input keeps its English value: the translation is only drawn over it,
- * and the input's own text shows again while the box has the focus. */
-.secondary-wrap[data-ld-choice] {
-    position: relative;
-}
-
+ * and the input's own text shows again while the box has the focus. The box
+ * is not positioned: the arrow of Gradio 4 would move with it. The text stays
+ * where the flex row puts it, and the width leaves room for the arrow. */
 .secondary-wrap[data-ld-choice]:not(:focus-within) > input {
     color: transparent !important;
     -webkit-text-fill-color: transparent !important;
@@ -218,10 +216,9 @@ ul.options.forge-language-options li.item {
 .secondary-wrap[data-ld-choice]:not(:focus-within)::before {
     content: attr(data-ld-choice);
     position: absolute;
-    left: var(--spacing-sm); /* the margin of the input */
-    right: 1.6em; /* the arrow */
-    top: 50%;
-    transform: translateY(-50%);
+    align-self: center;
+    margin-left: var(--spacing-sm); /* the margin of the input */
+    max-width: calc(100% - 4.2em);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
