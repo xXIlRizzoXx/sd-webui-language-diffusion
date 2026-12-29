@@ -264,6 +264,18 @@
         return name;
     }
 
+    // Svelte reuses an option for another language while filtering, and the
+    // input keeps its element: without a name of ours (a locale of another
+    // extension) the title written for the previous language goes away.
+    function titleWithName(el, name) {
+        if (name) {
+            if (el.title !== name) el.title = name;
+        } else if (el._forgeTitle && el.title === el._forgeTitle) {
+            el.title = "";
+        }
+        el._forgeTitle = name;
+    }
+
     // Gradio 3 option: <li data-value=code><span>✓</span> code </li>. Write
     // the name into the bare text node that holds the choice, in place (Svelte
     // keeps a reference to it and data-value is what a click selects).
@@ -271,8 +283,8 @@
     // its "None" tooltip ("Do not do anything special") would land on English.
     function labelRawCodeOption(el) {
         const name = nameForRawCode(el.getAttribute("data-value"));
+        titleWithName(el, name);
         if (!name) return;
-        if (el.title !== name) el.title = name;
         const nodes = el.childNodes;
         for (let i = 0; i < nodes.length; i++) {
             const node = nodes[i];
@@ -501,10 +513,7 @@
                 // title English "Do not do anything special" ("None"). It
                 // clears the title when the list changes and re-checks it
                 // ~1 s later; this tick puts the name back first.
-                if (rawCodes) {
-                    const name = nameForRawCode(v);
-                    if (name && input.title !== name) input.title = name;
-                }
+                if (rawCodes) titleWithName(input, nameForRawCode(v));
                 // A pick of the language already shown changes nothing: once
                 // the list is closed and the input has lost the focus, forget
                 // it, so a later host update is not taken for that pick.
@@ -559,18 +568,10 @@
     // from Settings, so it is rendered in one place: the top bar, or the
     // Settings page when it is not pinned.
     function findDropdowns() {
-        const found = [];
-        const direct = document.getElementById("setting_localization");
-        if (direct) found.push(direct);
-        // Some Forge builds wrap the setting in a form-row container;
-        // also check anything with a matching aria-label or label text
-        // of "Localization" (handles future-proofing).
-        document
-            .querySelectorAll('[id*="localization" i], [id*="Localization"]')
-            .forEach((el) => {
-                if (!found.includes(el)) found.push(el);
-            });
-        return found;
+        // The exact id only: other extensions have settings with
+        // "localization" in their name (a list of files, for example), and
+        // those must get neither flags nor a page reload.
+        return Array.from(document.querySelectorAll('[id="setting_localization"]'));
     }
 
     function tryBind() {

@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 from _host import FakeHost, host_available, installed_gradio_version
 
@@ -113,6 +114,45 @@ class SetupScriptTests(unittest.TestCase):
         host.opts.quicksettings_list = []
         self.run_setup(host)
         self.assertEqual(host.opts.quicksettings_list, [])
+
+    def test_failed_save_is_not_taken_for_a_finished_first_run(self):
+        # config.json cannot be written: the pin is only in memory, also when
+        # Reload UI imports the script again, so the next launch must retry.
+        host = self.make_host(quicksettings=["sd_model_checkpoint"])
+        host.opts.save(host.config_file)
+        real_save = host.opts.save
+
+        def failing_save(*args, **kwargs):
+            raise PermissionError("read-only")
+
+        object.__setattr__(host.opts, "save", failing_save)
+        self.run_setup(host)
+        self.run_setup(host)
+        self.assertIn("localization", host.opts.quicksettings_list)
+        self.assertFalse(os.path.exists(host.marker))
+        object.__setattr__(host.opts, "save", real_save)
+        self.run_setup(host)  # writable again before another Reload UI
+        self.assertIn("localization", self.saved_quicksettings(host))
+        self.assertTrue(os.path.exists(host.marker))
+
+    def test_removed_pin_stays_removed_in_a_read_only_extension_folder(self):
+        host = self.make_host(quicksettings=["sd_model_checkpoint"])
+        real_open = open
+
+        def guarded_open(path, *args, **kwargs):
+            if path == host.marker:
+                raise PermissionError("read-only")
+            return real_open(path, *args, **kwargs)
+
+        with mock.patch("builtins.open", guarded_open):
+            self.run_setup(host)
+            self.assertFalse(os.path.exists(host.marker))
+            self.assertIn("localization", self.saved_quicksettings(host))
+            host.opts.quicksettings_list = ["sd_model_checkpoint"]
+            host.opts.save(host.config_file)
+            self.restart(host)
+            self.assertEqual(host.opts.quicksettings_list, ["sd_model_checkpoint"])
+            self.assert_language_reachable(host)
 
     def assert_language_reachable(self, host):
         # Mirror of the host's ui_settings.create_ui: a setting is rendered in

@@ -846,6 +846,8 @@ some startup housekeeping (items 4 and 5):
    immediately saves the config. Creates the marker file so subsequent
    launches do not re-add the pin — letting the user remove it via
    *Settings → User Interface → Quicksettings List* if they prefer.
+   If the extension folder is read-only, the same note is saved in
+   `config.json` as `language_diffusion_pinned`.
 
 4. **Locale rescan and head rebuild on language change.** Re-runs
    the host's `list_localizations()` so the choices list matches the
@@ -870,7 +872,7 @@ registered.
 
 ### `style.css`
 
-Targets three selectors only:
+Targets:
 
 - `#setting_localization` — Forge's stock localization dropdown
   element id. The dropdown is rendered in the quicksettings row, or on
@@ -881,6 +883,9 @@ Targets three selectors only:
 - `.secondary-wrap[data-ld-choice]` — the box of a closed dropdown whose
   choice has a translation; the attribute is set by
   `closed_dropdown_i18n.js`.
+- The top bar that holds the picker (`#quicksettings`): on recent Forge
+  Neo versions its two rows, the picker's refresh button, the other
+  pinned settings and, in a narrow window, the *Checkpoint* menu.
 
 Rules cover:
 
@@ -895,10 +900,10 @@ Rules cover:
 - Drawing the translated choice of a closed dropdown over the text of its
   input, which is transparent until the box gets the focus.
 
-**Nothing in this file changes the size or the layout of any other Gradio
-dropdown** — every rule is scoped to the localization dropdown's element
-id, to the extension's own marker class or to its `data-ld-choice`
-attribute.
+**Nothing in this file changes the size of any other Gradio dropdown**,
+with one exception: on recent Forge Neo versions, while a narrow window
+shows only the flag, the *Checkpoint* menu of the top bar gives up a few
+pixels so that the picker stays in the first row.
 
 ### `javascript/forge_language_flags.js`
 
@@ -953,8 +958,9 @@ The flag decorator + auto-reload trigger. Self-contained IIFE
    is saved only by **Apply settings**. Idempotent (the
    `data-forge-flag-bound` attribute guards re-binding).
 8. `findDropdowns()` — locates all instances of the localization
-   dropdown on the page by element id `setting_localization` and by
-   substring match on `id` (defensive against future Forge changes).
+   dropdown on the page by the exact element id `setting_localization`:
+   a setting of another extension with "localization" in its name is not
+   a language picker.
 9. `arm()` — bootstrap. On page load, polls for the dropdown to mount
    (every 100 ms, up to 80 attempts = 8 seconds). Once found, binds
    and stops polling.

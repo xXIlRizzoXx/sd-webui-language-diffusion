@@ -71,6 +71,15 @@ class PickerStyleTests(unittest.TestCase):
         self.assertEqual(len(room), 1)
         self.assertEqual(back, ["-" + room[0]])
 
+    def test_picker_width_is_set_only_in_the_top_bar(self):
+        # On the Settings page of AUTOMATIC1111 a narrow input leaves the arrow
+        # in the middle of a box as wide as the page.
+        for sels, decls in css_rules(read(os.path.join(REPO, "style.css"))):
+            for selector in sels:
+                if "#setting_localization" in selector and selector.endswith("input") and "width" in decls:
+                    with self.subTest(selector=selector):
+                        self.assertTrue(selector.startswith("#quicksettings"))
+
     def test_flag_only_picker_opens_a_full_list(self):
         # The class set by forge_language_flags.js in a narrow window hides the
         # name in the closed picker only; the list keeps flags and names.

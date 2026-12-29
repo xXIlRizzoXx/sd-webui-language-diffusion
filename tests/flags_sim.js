@@ -172,6 +172,10 @@ const foreignById = makeList("None", null, { id: "dropdown-options" });
 // The Settings page (tab "settings", gr.Tabs elem_id "settings") holds the
 // setting when it is not pinned to the quicksettings row.
 if (scenario === "settings-page") new El("div", { id: "tab_settings" }).appendChild(block);
+// A setting of another extension whose name contains "localization".
+const otherSetting = new El("div", { id: "setting_other_localization_file" });
+const otherWrap = otherSetting.appendChild(new El("div", { class: "wrap" }));
+otherWrap.appendChild(new El("input", { class: "border-none", value: "None" }));
 const refreshButton = new El("button", { id: "refresh_localization" });
 
 // ── globals ─────────────────────────────────────────────────────────
@@ -187,7 +191,12 @@ const sandbox = {
         readyState: "complete",
         getElementById: (id) =>
             !mounted ? null : id === "setting_localization" ? block : id === "dropdown-options" && scenario === "foreign-list" ? foreignById : null,
-        querySelectorAll: () => (mounted ? [block, refreshButton] : []),
+        querySelectorAll: (sel) => {
+            if (!mounted) return [];
+            const all = [block, refreshButton, otherSetting];
+            if (sel === '[id="setting_localization"]') return all.filter((e) => e.attrs.id === "setting_localization");
+            return all.filter((e) => /localization/i.test(e.attrs.id));
+        },
         createElement: (t) => new El(t),
         activeElement: null,
     },
@@ -238,6 +247,9 @@ function report(step) {
             inputValue: input.value,
             indicator: ind ? ind.dataset.forgeFlagCode : null,
             indicatorName: name ? name.textContent : null,
+            otherTouched: otherWrap.children.length > 1 || "forgeFlagBound" in otherSetting.dataset,
+            inputTitle: input.title || "",
+            optionTitles: ul.children.map((li) => li.title || ""),
             named: wrap.classList.has("forge-flag-named"),
             images: imgCount(ul),
             textWrites,
@@ -547,6 +559,11 @@ if (scenario === "missing-locale" || scenario === "missing-locale-enter") {
     input.fire("input");
     tick();
     report("refiltered");
+    choiceNodes[0].nodeValue = "xx_XX";
+    ul.children[0].attrs["data-value"] = "xx_XX";
+    input.fire("input");
+    tick();
+    report("refilteredUnknown");
     choiceNodes[0].nodeValue = "Nessuno";
     ul.children[0].attrs["data-value"] = "None";
     input.fire("input");

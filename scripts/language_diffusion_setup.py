@@ -67,6 +67,8 @@ from modules import shared
 
 _EXT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _FIRST_RUN_MARKER = os.path.join(_EXT_ROOT, ".first-run-pinned")
+# Key of config.json used when that file cannot be written.
+_FIRST_RUN_KEY = "language_diffusion_pinned"
 
 # Display labels for the language dropdown — autoglottonyms (the name
 # of each language in its own language) plus "English" for the
@@ -253,6 +255,10 @@ def pin_to_quicksettings_once() -> None:
     a list on every launch, keeping the user's entries: the hosts only
     render a list. Lists and tuples are left alone once the marker
     exists.
+
+    When the marker cannot be written (read-only extension folder) the
+    same note goes to config.json, under _FIRST_RUN_KEY: both hosts keep
+    the keys they do not know.
     """
     try:
         current = shared.opts.quicksettings_list
@@ -266,11 +272,16 @@ def pin_to_quicksettings_once() -> None:
 
     # Options.load() keeps only the saved keys: without quicksettings_list
     # config.json was reset, the user did not remove the pin.
-    first_run = not os.path.exists(_FIRST_RUN_MARKER) or "quicksettings_list" not in shared.opts.data
+    done_before = os.path.exists(_FIRST_RUN_MARKER) or shared.opts.data.get(_FIRST_RUN_KEY) is True
+    first_run = not done_before or "quicksettings_list" not in shared.opts.data
     if first_run and "localization" not in items:
         items.append("localization")
 
-    if isinstance(current, str) or items != list(current):
+    # Reload UI imports this script again without reading config.json: a list
+    # changed in memory whose save failed looks saved, so it is noted on the
+    # OptionInfo, which outlives the reload.
+    info = shared.opts.data_labels.get("quicksettings_list")
+    if isinstance(current, str) or items != list(current) or getattr(info, "_language_diffusion_unsaved", False):
         # Persist immediately so the change survives the launch even
         # if the user never clicks "Apply settings" again.
         try:
@@ -278,7 +289,11 @@ def pin_to_quicksettings_once() -> None:
             # --freeze-settings-in-sections, --freeze-specific-settings).
             shared.opts.quicksettings_list = items
             shared.opts.save(shared.config_filename)
+            if info is not None:
+                info._language_diffusion_unsaved = False
         except Exception:
+            if info is not None:
+                info._language_diffusion_unsaved = True
             # Frozen or persistence failed — don't claim "first run done"
             # so we retry next launch.
             return
@@ -299,7 +314,12 @@ def pin_to_quicksettings_once() -> None:
                 "'localization' on next launch.\n"
             )
     except Exception:
-        pass  # Best-effort; missing marker just means we retry next launch.
+        # Without a note the next launch would pin again what the user removed.
+        try:
+            shared.opts.data[_FIRST_RUN_KEY] = True
+            shared.opts.save(shared.config_filename)
+        except Exception:
+            pass  # Neither can be written: we retry next launch.
 
 
 def _localization_is_pinned() -> bool:

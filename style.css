@@ -2,7 +2,9 @@
  *
  * Scoped to Forge's stock localization dropdown (elem_id `setting_localization`)
  * and the `.forge-language-dropdown` class added by forge_language_flags.js
- * when it binds. Nothing in this file restyles any other Gradio dropdown.
+ * when it binds. Outside them, only the top bar that holds the picker (its
+ * rows, the refresh button and, in a narrow window, the checkpoint menu of
+ * Forge Neo) and the text of a closed dropdown (`data-ld-choice`).
  */
 
 /* The setup script pins `localization` to the quicksettings, so the
@@ -63,8 +65,12 @@
     order: 2;
 }
 
-#setting_localization input {
+/* Only in the top bar: on the Settings page the box is as wide as the page. */
+#quicksettings #setting_localization input {
     width: 9em;
+}
+
+#setting_localization input {
     cursor: pointer;
     padding-left: 2.2em;
 }

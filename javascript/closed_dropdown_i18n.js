@@ -55,7 +55,7 @@
         var ids = typeof ignore_ids_for_localization !== "undefined" ? ignore_ids_for_localization : {};
         for (var el = input.parentElement; el; el = el.parentElement) {
             if (!el.id) continue;
-            if (/localization/i.test(el.id) || has.call(ids, el.id)) return true;
+            if (el.id === "setting_localization" || has.call(ids, el.id)) return true;
         }
         return false;
     }

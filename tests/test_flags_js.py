@@ -129,6 +129,21 @@ class LanguagePickerScriptTests(unittest.TestCase):
             codes = set(re.findall(r"\b[a-z]{2,3}_[A-Z]{2}\b", f.read()))
         self.assertEqual(codes - _locale_codes(), {"xx_XX"})
 
+    def test_a_setting_of_another_extension_is_no_language_picker(self):
+        # Its id only contains "localization": no flag, no poller, no reload.
+        for gradio in ("gradio3", "gradio4"):
+            with self.subTest(gradio=gradio):
+                for step in self.simulate(gradio).values():
+                    self.assertFalse(step["otherTouched"], step["step"])
+
+    def test_unknown_locale_does_not_keep_the_name_of_another_language(self):
+        # Gradio 3: the option is reused while filtering, the input always.
+        steps = self.simulate("gradio3")
+        self.assertEqual(steps["refiltered"]["optionTitles"][0], "Italiano")
+        self.assertEqual(steps["refilteredUnknown"]["optionTitles"][0], "")
+        self.assertEqual(steps["english"]["inputTitle"], "Inglese")
+        self.assertEqual(steps["unknown"]["inputTitle"], "")
+
     def test_settings_page_instance_does_not_reload_before_apply(self):
         # Not pinned: the setting is on the Settings page, where a pick is
         # saved only by "Apply settings". Flags still apply there.
