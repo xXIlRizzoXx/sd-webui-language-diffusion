@@ -385,6 +385,7 @@
         const onSettingsPage = !!dropdown.closest("#tab_settings, #settings");
 
         updateInputIndicator(dropdown);
+        fitTopBar(dropdown);
 
         // The `userInteracted` flag is the most important guard
         // against spurious reloads. It only flips to true once the
@@ -526,6 +527,31 @@
                 setTimeout(triggerReload, 700);
             }, 200);
         }
+    }
+
+    // Narrow window on Forge Neo since December 2026 (two rows laid out as
+    // one line, see style.css): when the whole picker does not fit next to
+    // the checkpoint menus, show only its flag; when not even the flag fits,
+    // the picker goes below, where there is room for the whole of it.
+    function fitTopBar(picker) {
+        const rows = picker.closest("#quicksettings")?.querySelectorAll(".quicksettings_row");
+        if (!rows || rows.length < 2 || !rows[1].contains(picker) || typeof ResizeObserver !== "function") return;
+        const bar = picker.closest("#quicksettings");
+        const first = rows[0].firstElementChild;
+        if (!first) return;
+        const fits = () => picker.getBoundingClientRect().top < first.getBoundingClientRect().bottom;
+        const fit = () => {
+            bar.classList.remove("forge-flag-only");
+            // No size: the bar is inside a closed accordion.
+            if (!bar.offsetWidth || fits()) return;
+            bar.classList.add("forge-flag-only");
+            if (!fits()) bar.classList.remove("forge-flag-only");
+        };
+        // The items change size on their own too (UI Preset, translations).
+        // The picker is left out: it is what this function resizes.
+        const observer = new ResizeObserver(() => requestAnimationFrame(fit));
+        [bar, ...rows[0].children].forEach((el) => observer.observe(el));
+        fit();
     }
 
     // Locate the localization dropdown (elem_id="setting_localization").

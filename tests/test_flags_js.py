@@ -316,5 +316,51 @@ class LanguagePickerScriptTests(unittest.TestCase):
                 self.assertEqual(steps["foreign-closed"]["lists"], clean)
 
 
+# A top bar where the whole picker needs 1420 px and the flag alone 1080 px.
+FIT_SIM = """
+const cls = new Set(), log = [];
+let width = 0, observed = 0, notify;
+const bar = { classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c) }, get offsetWidth() { return width; } };
+const item = { getBoundingClientRect: () => ({ top: 0, bottom: 64 }) };
+const picker = {
+    getBoundingClientRect: () => ({ top: width >= (cls.has("forge-flag-only") ? 1080 : 1420) ? 0 : 79 }),
+    closest: () => bar,
+};
+const rows = [{ firstElementChild: item, children: [item] }, { contains: (el) => el === picker }];
+bar.querySelectorAll = () => (ROWS === 2 ? rows : []);
+const requestAnimationFrame = (f) => f();
+class ResizeObserver { constructor(f) { notify = f; } observe() { observed++; } }
+FUNCTION
+fitTopBar(picker);
+for (const w of [1900, 1300, 1000, 1300, 0, 1900]) {
+    width = w;
+    if (notify) notify();
+    log.push(cls.has("forge-flag-only"));
+}
+console.log(JSON.stringify({ log, observed }));
+"""
+
+
+@unittest.skipUnless(NODE, "Node.js not found: top bar fit check skipped")
+class TopBarFitTests(unittest.TestCase):
+    def fit(self, rows):
+        with open(FLAGS_JS, encoding="utf-8") as f:
+            text = f.read().replace("\r\n", "\n")
+        start = text.index("    function fitTopBar(")
+        function = text[start:text.index("\n    }\n", start) + 7]
+        script = FIT_SIM.replace("ROWS", str(rows)).replace("FUNCTION", function)
+        out = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def test_only_the_flag_when_the_name_does_not_fit(self):
+        # Wide: whole. Narrow: flag. Too narrow for the flag: whole, below.
+        # 0 is a closed accordion. The bar and the first row are watched.
+        self.assertEqual(self.fit(2), {"log": [False, True, False, True, False, False], "observed": 2})
+
+    def test_a_bar_with_one_row_is_left_alone(self):
+        self.assertEqual(self.fit(1), {"log": [False] * 6, "observed": 0})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -71,6 +71,19 @@ class PickerStyleTests(unittest.TestCase):
         self.assertEqual(len(room), 1)
         self.assertEqual(back, ["-" + room[0]])
 
+    def test_flag_only_picker_opens_a_full_list(self):
+        # The class set by forge_language_flags.js in a narrow window hides the
+        # name in the closed picker only; the list keeps flags and names.
+        rules = {s: decls for sels, decls in css_rules(read(os.path.join(REPO, "style.css"))) for s in sels
+                 if "forge-flag-only" in s}
+        for selector in rules:
+            with self.subTest(selector=selector):
+                self.assertTrue(selector.startswith("#quicksettings.forge-flag-only "))
+        bar = "#quicksettings.forge-flag-only "
+        self.assertEqual(rules[bar + ".quicksettings_row>#setting_localization input"].get("color"), "transparent")
+        self.assertEqual(rules[bar + "#setting_localization ul.options"].get("width"), "158px !important")
+        self.assertEqual(rules[bar + "#setting_localization ul.options li.item"], {"width": "100% !important"})
+
     @unittest.skipUnless(HOST_ROOT and os.path.isfile(os.path.join(HOST_ROOT, "modules", "ui_settings.py")),
                          "LD_HOST_ROOT not set: host layout check skipped")
     def test_picker_rule_reaches_the_host_top_bar(self):

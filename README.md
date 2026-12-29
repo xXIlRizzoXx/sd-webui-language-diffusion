@@ -320,7 +320,9 @@ the **right side of the top bar of the WebUI**. To pick a language:
 
 1. Look at the top bar of the WebUI. You will see a dropdown labelled
    **Language** on the far right, with a flag chip inside. In a
-   narrow window it moves to the line below.
+   narrow window recent Forge Neo versions show only the flag while it
+   is closed; when there is no room for that either, it moves to the
+   line below.
 2. Click it. You will see all the options, each with its national
    flag and the language's name in its own language (autoglottonyms):
    - 🇬🇧 English  *(source, no JSON loaded — internal value: "None")*
@@ -1468,9 +1470,10 @@ with the WebUI fork name and version.
   AUTOMATIC1111 and older Forge Neo versions,
   `#quicksettings .quicksettings_row>div#setting_localization` for recent
   Forge Neo versions. Those have a second row for the pinned settings:
-  a few more rules bring the picker back to the first one, and it goes
-  below only when the window is too narrow (or the browser is too old for
-  the CSS selector `:has()`). If it's in a strange position, you may
+  a few more rules bring the picker back to the first one. In a narrow
+  window it shows only the flag while it is closed, and it goes below only
+  when that does not fit either (or the browser is too old for the CSS
+  selector `:has()`). If it's in a strange position, you may
   have another extension or custom CSS interfering — try disabling other
   extensions one at a time to isolate the conflict.
 

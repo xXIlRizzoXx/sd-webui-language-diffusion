@@ -69,6 +69,39 @@
     padding-left: 2.2em;
 }
 
+/* Narrow window (class set by forge_language_flags.js): the closed picker
+ * shows only the flag, and the checkpoint menu gives up the last pixels
+ * needed to keep it in the first row. 24vw is the width of the host. */
+#quicksettings.forge-flag-only .quicksettings_row>#setting_localization input {
+    width: 3.6em;
+    padding-left: 0;
+    padding-right: 0;
+    color: transparent;
+    caret-color: transparent;
+}
+
+#quicksettings.forge-flag-only .quicksettings_row>#setting_sd_model_checkpoint {
+    flex: 1 1 12em;
+    max-width: calc(24vw + 24px);
+}
+
+#quicksettings.forge-flag-only .quicksettings_row>#setting_sd_model_checkpoint input {
+    width: 100%;
+}
+
+/* The open list keeps flags and full names. Gradio gives it the width of the
+ * input, so set a wider one and move it left, away from the window's edge. */
+#quicksettings.forge-flag-only #setting_localization ul.options {
+    width: 158px !important;
+    min-width: 158px;
+    max-width: none;
+    margin-left: -36px;
+}
+
+#quicksettings.forge-flag-only #setting_localization ul.options li.item {
+    width: 100% !important;
+}
+
 /* SVG flag injected by javascript/forge_language_flags.js. */
 img.forge-flag {
     display: inline-block;
