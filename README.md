@@ -1607,3 +1607,8 @@ appreciated.
 
 > Issues, PRs, and bug reports very welcome at
 > [github.com/xXIlRizzoXx/sd-webui-language-diffusion](https://github.com/xXIlRizzoXx/sd-webui-language-diffusion).
+
+The extension is directed by its owner, xXIlRizzoXx. Its code and its
+translations were written with **[Claude](https://www.anthropic.com/claude)**,
+Anthropic's coding assistant, except for the dictionaries contributed by the
+people named above. 🇮🇹
