@@ -319,9 +319,8 @@ On first launch, the extension also auto-pins the language picker to
 the **right side of the top bar of the WebUI**. To pick a language:
 
 1. Look at the top bar of the WebUI. You will see a dropdown labelled
-   **Language** on the far right, with a flag chip inside. On recent
-   Forge Neo versions the top bar has two rows: the picker is in the
-   second one, below UI Preset / Checkpoint / VAE.
+   **Language** on the far right, with a flag chip inside. In a
+   narrow window it moves to the line below.
 2. Click it. You will see all the options, each with its national
    flag and the language's name in its own language (autoglottonyms):
    - 🇬🇧 English  *(source, no JSON loaded — internal value: "None")*
@@ -880,14 +879,16 @@ Targets two selectors only:
 
 Rules cover:
 
-- Right-pinning the dropdown when it appears in the quicksettings row.
+- Right-pinning the dropdown when it appears in the quicksettings row,
+  and on recent Forge Neo versions laying out the two rows of the bar so
+  that it stays in the first one.
 - The flag indicator pinned inside the closed input.
 - The floating `<ul.options>` panel layout when the dropdown is open
   (extra padding, flex-aligned items).
 - Sizing of the inline SVG flag images (18×13 px, with a thin border
   for visibility on light backgrounds).
 
-**Nothing in this file affects any other Gradio dropdown** — every rule
+**Nothing in this file restyles any other Gradio dropdown** — every rule
 is scoped to the localization dropdown's element id or to the
 extension's own marker class.
 
@@ -1466,10 +1467,12 @@ with the WebUI fork name and version.
   quicksettings row: `#quicksettings>div#setting_localization` for
   AUTOMATIC1111 and older Forge Neo versions,
   `#quicksettings .quicksettings_row>div#setting_localization` for recent
-  Forge Neo versions, where it is in the second row of the top bar. If
-  it's in a strange position, you may have another extension or custom
-  CSS interfering — try disabling other extensions one at a time to
-  isolate the conflict.
+  Forge Neo versions. Those have a second row for the pinned settings:
+  a few more rules bring the picker back to the first one, and it goes
+  below only when the window is too narrow (or the browser is too old for
+  the CSS selector `:has()`). If it's in a strange position, you may
+  have another extension or custom CSS interfering — try disabling other
+  extensions one at a time to isolate the conflict.
 
 ---
 

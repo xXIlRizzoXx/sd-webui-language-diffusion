@@ -2,15 +2,14 @@
  *
  * Scoped to Forge's stock localization dropdown (elem_id `setting_localization`)
  * and the `.forge-language-dropdown` class added by forge_language_flags.js
- * when it binds. Nothing in this file touches any other Gradio dropdown.
+ * when it binds. Nothing in this file restyles any other Gradio dropdown.
  */
 
 /* The setup script pins `localization` to the quicksettings, so the
  * dropdown shows up in the top bar. Right-pin it there.
  * First selector: AUTOMATIC1111 and older Forge Neo, where #quicksettings
  * is the row itself. Second one: Forge Neo since December 2026, where it is
- * a column of two rows and the pinned settings are in the second row, below
- * UI Preset / Checkpoint / VAE.
+ * a column of two rows and the pinned settings are in the second one.
  * min-width is !important to beat AUTOMATIC1111's `#quicksettings >
  * div.gradio-dropdown { min-width: 24em !important }`; `unset` is the value
  * Forge Neo already applies to every item of the bar, so both hosts match. */
@@ -21,6 +20,47 @@
     max-width: 14em;
     flex: 0 0 auto;
     position: relative;
+}
+
+/* Forge Neo since December 2026 puts the pinned settings in a second row, so
+ * the picker had an empty row above it. Lay the two rows out as one line that
+ * wraps: the picker goes back to the far right of the first row, and below it
+ * only when the window is too narrow. Only while the picker is pinned; without
+ * :has() the browser keeps the two rows of the host. */
+#quicksettings:has(.quicksettings_row>#setting_localization) {
+    flex-flow: row wrap;
+    align-items: flex-start;
+    gap: 14px; /* the gap of the host's rows */
+}
+
+#quicksettings:has(.quicksettings_row>#setting_localization)>.quicksettings_row {
+    display: contents;
+}
+
+/* The refresh button stays next to the picker: the picker keeps room for it
+ * (its 35px and the gap), so they wrap together. */
+#quicksettings .quicksettings_row>div#setting_localization {
+    margin-right: 50px;
+}
+
+#quicksettings .quicksettings_row>#refresh_localization {
+    margin-left: -50px;
+}
+
+/* Other pinned settings keep the second row to themselves. The empty item
+ * breaks the line, so there are two gaps between the rows: half each. */
+#quicksettings:has(.quicksettings_row>#setting_localization):has(.quicksettings_row+.quicksettings_row>:not(#setting_localization, #refresh_localization)) {
+    row-gap: 7px;
+}
+
+#quicksettings:has(.quicksettings_row>#setting_localization):has(.quicksettings_row+.quicksettings_row>:not(#setting_localization, #refresh_localization))::after {
+    content: "";
+    flex: 0 0 100%;
+    order: 1;
+}
+
+#quicksettings:has(.quicksettings_row>#setting_localization)>.quicksettings_row+.quicksettings_row>:not(#setting_localization, #refresh_localization) {
+    order: 2;
 }
 
 #setting_localization input {
