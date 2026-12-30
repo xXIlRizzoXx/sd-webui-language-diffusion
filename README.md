@@ -35,7 +35,7 @@ labels such as Hires. fix, Prompt S/R, Full, Tab or Automatic (see
 
 | Author | Extension | Version checked | Translated |
 |---|---|---|:---:|
-| [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate) | v26.2.0+plus.11 | **99.6 %** |
+| [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate) | v26.2.0+plus.11.1 | **99.6 %** |
 | [xXIlRizzoXx](https://github.com/xXIlRizzoXx) | ⭐ [Metadata Removal](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) | v1.1.0 | **100 %** |
 | [AlUlkesh](https://github.com/AlUlkesh) | 📁 [Image Browser](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) | commit 4aff849 | **100 %** |
 | [DominikDoom](https://github.com/DominikDoom) | 🤝 [Tag Autocomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) | commit 42ad4a3 | **100 %** |
@@ -174,10 +174,10 @@ to **Stable Diffusion WebUI Forge — Neo**. It ships:
 
 - **Ten complete locale dictionaries** (Italian, Spanish, French, German,
   Simplified Chinese, Japanese, Brazilian Portuguese, Russian, Korean,
-  Polish), each translating 3695 UI strings end to end — labels,
+  Polish), each translating 3700 UI strings end to end — labels,
   dropdown choices, settings descriptions, tooltips, error messages,
   sub-tab names, modal text, for both the Forge Neo and the
-  AUTOMATIC1111 1.10 core UI. Includes 536 keys covering the panel and
+  AUTOMATIC1111 1.10 core UI. Includes 541 keys covering the panel and
   settings of the [ADetailer Ultimate](https://github.com/xXIlRizzoXx/adetailer-ultimate)
   extension (when installed) so the ADetailer panel translates in place
   with the rest of the UI (a few parts stay English by that extension's
@@ -225,10 +225,10 @@ entry in the Quicksettings list — see [Uninstall](#uninstall).
 | 한국어 | `localizations/ko_KR.json` | 🇰🇷 | full seed translation |
 | Polski | `localizations/pl_PL.json` | 🇵🇱 | full seed translation |
 
-Each non-English JSON is approximately 347–494 KB and contains every
+Each non-English JSON is approximately 348–496 KB and contains every
 English UI string that Forge's localization system can match against,
 mapped to its translation in that locale — the Forge Neo and
-AUTOMATIC1111 core UI (2368 keys), ADetailer Ultimate (536 keys),
+AUTOMATIC1111 core UI (2368 keys), ADetailer Ultimate (541 keys),
 Metadata Removal + Image Browser (173 keys) and six community
 extensions (618 keys); extension keys are used only
 if that extension is installed and are harmless otherwise. The core UI
@@ -494,7 +494,7 @@ extension stays English if Language Diffusion isn't installed.
 | Extension | Strings | Languages | Status |
 |-----------|:-------:|:---------:|--------|
 | 🌐 [Forge — Neo](https://github.com/Haoming02/sd-webui-forge-classic) + AUTOMATIC1111 1.10 **(core UI)** | 2368 | 10 | base coverage |
-| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.11 | 536 | **10 / 10** | ✅ verified |
+| ⭐ [**ADetailer Ultimate**](https://github.com/xXIlRizzoXx/adetailer-ultimate) v26.2.0+plus.11.1 | 541 | **10 / 10** | ✅ verified |
 | ⭐ [**Metadata Removal**](https://github.com/xXIlRizzoXx/sd-forge-metadata-removal) v1.1.0 | 50 | **10 / 10** | ✅ verified |
 | 📁 [**Image Browser**](https://github.com/AlUlkesh/stable-diffusion-webui-images-browser) commit 4aff849 (no tagged releases) | 127 | **10 / 10** | ✅ verified |
 | 🤝 [**Agent Scheduler**](https://github.com/LeonWGal/agent-scheduler-neo) (Forge Neo fork) commit f14b0b8 | 55 | **10 / 10** | ✅ verified |
@@ -593,6 +593,9 @@ extension stays English if Language Diffusion isn't installed.
   translation cannot end up as a LoRA name.
 - ADetailer Ultimate v26.2.0+plus.11, fixes only: the two new messages
   about a preset file that cannot be read are translated.
+- ADetailer Ultimate v26.2.0+plus.11.1, fixes only: the messages about a
+  preset file that cannot be read are translated for importing, saving,
+  deleting and renaming too.
 
 ### Not translated (kept in English on purpose)
 
@@ -795,16 +798,16 @@ sd-webui-language-diffusion/
 │   ├── forge_language_flags.js            ← flag decorator for the dropdown
 │   └── hints_i18n_patch.js                ← tooltip alias bridge, nested tooltips
 └── localizations/
-    ├── it_IT.json    ← Italiano                  ~382 KB
-    ├── es_ES.json    ← Español                   ~387 KB
-    ├── fr_FR.json    ← Français                  ~394 KB
-    ├── de_DE.json    ← Deutsch                   ~383 KB
-    ├── zh_CN.json    ← Simplified Chinese        ~347 KB
-    ├── ja_JP.json    ← 日本語                     ~408 KB
-    ├── pt_BR.json    ← Português (Brasil)        ~381 KB
-    ├── ru_RU.json    ← Русский                   ~494 KB
-    ├── ko_KR.json    ← 한국어                     ~386 KB
-    └── pl_PL.json    ← Polski                    ~375 KB
+    ├── it_IT.json    ← Italiano                  ~383 KB
+    ├── es_ES.json    ← Español                   ~388 KB
+    ├── fr_FR.json    ← Français                  ~395 KB
+    ├── de_DE.json    ← Deutsch                   ~384 KB
+    ├── zh_CN.json    ← Simplified Chinese        ~348 KB
+    ├── ja_JP.json    ← 日本語                     ~410 KB
+    ├── pt_BR.json    ← Português (Brasil)        ~382 KB
+    ├── ru_RU.json    ← Русский                   ~496 KB
+    ├── ko_KR.json    ← 한국어                     ~387 KB
+    └── pl_PL.json    ← Polski                    ~376 KB
 ```
 
 ### `install.py`

@@ -1784,6 +1784,15 @@ class LocaleFileTests(unittest.TestCase):
             "in the extension folder.": ("⚠️ ", "user_presets.json"),
             "⚠️ The preset file could not be read, so nothing was loaded: check user_presets.json "
             "in the extension folder.": ("⚠️ ", "user_presets.json"),
+            "⚠️ The preset file could not be read, so nothing was imported: check user_presets.json "
+            "in the extension folder.": ("⚠️ ", "user_presets.json"),
+            "⚠️ The preset file could not be read, so nothing was saved: check user_presets.json "
+            "in the extension folder.": ("⚠️ ", "user_presets.json"),
+            "⚠️ The preset file could not be read, so nothing was deleted: check user_presets.json "
+            "in the extension folder.": ("⚠️ ", "user_presets.json"),
+            "⚠️ The preset file could not be read, so nothing was renamed: check user_presets.json "
+            "in the extension folder.": ("⚠️ ", "user_presets.json"),
+            "(the preset file could not be read)": ("(", ")"),
         }
         for code, (_, data) in self.locales.items():
             for key, parts in kept.items():
